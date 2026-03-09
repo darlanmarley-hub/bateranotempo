@@ -172,12 +172,19 @@ export default function MetronomeView({
       <div className="flex flex-col items-center space-y-8">
         <div className="flex items-center space-x-4 sm:space-x-8">
           <button
-            onMouseDown={() => startBpmChange(-1)}
-            onMouseUp={stopBpmChange}
-            onMouseLeave={stopBpmChange}
-            onTouchStart={(e) => { e.preventDefault(); startBpmChange(-1); }}
-            onTouchEnd={(e) => { e.preventDefault(); stopBpmChange(); }}
-            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none"
+            onPointerDown={(e) => {
+              // Prevent default to avoid text selection/magnifier on some devices,
+              // but touch-none class handles most of it.
+              (e.target as HTMLElement).setPointerCapture(e.pointerId);
+              startBpmChange(-1);
+            }}
+            onPointerUp={(e) => {
+              (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+              stopBpmChange();
+            }}
+            onPointerLeave={stopBpmChange}
+            onPointerCancel={stopBpmChange}
+            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none touch-none"
           >
             <Minus className="w-8 h-8 sm:w-10 sm:h-10" />
           </button>
@@ -195,12 +202,17 @@ export default function MetronomeView({
           </div>
 
           <button
-            onMouseDown={() => startBpmChange(1)}
-            onMouseUp={stopBpmChange}
-            onMouseLeave={stopBpmChange}
-            onTouchStart={(e) => { e.preventDefault(); startBpmChange(1); }}
-            onTouchEnd={(e) => { e.preventDefault(); stopBpmChange(); }}
-            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none"
+            onPointerDown={(e) => {
+              (e.target as HTMLElement).setPointerCapture(e.pointerId);
+              startBpmChange(1);
+            }}
+            onPointerUp={(e) => {
+              (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+              stopBpmChange();
+            }}
+            onPointerLeave={stopBpmChange}
+            onPointerCancel={stopBpmChange}
+            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none touch-none"
           >
             <Plus className="w-8 h-8 sm:w-10 sm:h-10" />
           </button>
