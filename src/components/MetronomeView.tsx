@@ -99,7 +99,7 @@ export default function MetronomeView({
   };
 
   return (
-    <div className="flex flex-col items-center justify-start sm:justify-center w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-32 sm:pb-6 pt-8 sm:pt-6">
+    <div className="flex flex-col items-center justify-start w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-36 pt-8 sm:pt-6">
       {/* Visualizer & Accents */}
       <div className="flex flex-col items-center space-y-4 mb-8">
         <div className="flex space-x-4">
@@ -216,39 +216,46 @@ export default function MetronomeView({
         </div>
 
         {/* Subdivision */}
-        <div className="bg-zinc-900 rounded-2xl p-5 flex flex-col space-y-4 border border-zinc-800">
-          <div className="flex items-center justify-between">
+        <div className="bg-zinc-900 rounded-2xl p-4 sm:p-5 flex flex-col space-y-2 border border-zinc-800">
+          <div className="flex items-center justify-between mb-2">
             <span className="text-zinc-400 text-sm font-medium tracking-wide">Subdivisão</span>
-            <span className="text-yellow-500 font-bold text-xs bg-yellow-500/10 px-2 py-1 rounded-md">
-              {config.subdivision} {config.subdivision === 1 ? 'nota' : 'notas'} por tempo
+            <span className="text-yellow-500 font-bold text-xs bg-yellow-500/10 px-2 py-1 rounded-md uppercase tracking-wider">
+              {[
+                '',
+                'Semínima',
+                'Colcheia',
+                'Tercina',
+                'Semicolcheia',
+                'Quintina',
+                'Sextina',
+                'Septina',
+                'Fusa',
+              ][config.subdivision]}
             </span>
           </div>
           
-          <div 
-            className="flex space-x-3 overflow-x-auto pb-2 snap-x [&::-webkit-scrollbar]:hidden" 
-            style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-          >
+          <div className="grid grid-cols-4 gap-2 sm:gap-3">
             {[
-              { val: 1, label: 'Semínima', icon: '♩' },
-              { val: 2, label: 'Colcheia', icon: '♫' },
-              { val: 3, label: 'Tercina', icon: '3' },
-              { val: 4, label: 'Semicolcheia', icon: '♬' },
-              { val: 5, label: 'Quintina', icon: '5' },
-              { val: 6, label: 'Sextina', icon: '6' },
-              { val: 7, label: 'Septina', icon: '7' },
-              { val: 8, label: 'Fusa', icon: '8' },
+              { val: 1, icon: '♩' },
+              { val: 2, icon: '♫' },
+              { val: 3, icon: '3' },
+              { val: 4, icon: '♬' },
+              { val: 5, icon: '5' },
+              { val: 6, icon: '6' },
+              { val: 7, icon: '7' },
+              { val: 8, icon: '8' },
             ].map((sub) => (
               <button
                 key={sub.val}
                 onClick={() => handleSubdivisionChange(sub.val)}
-                className={`flex flex-col items-center justify-center min-w-[80px] h-20 rounded-xl snap-center transition-all duration-200 border ${
+                className={`flex flex-col items-center justify-center h-14 sm:h-16 rounded-xl transition-all duration-200 border ${
                   config.subdivision === sub.val
-                    ? 'bg-yellow-500 text-black border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.15)] scale-105'
+                    ? 'bg-yellow-500 text-black border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)] scale-105 z-10'
                     : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'
                 }`}
               >
-                <span className="text-2xl mb-1">{sub.icon}</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider opacity-90">{sub.label}</span>
+                <span className="text-2xl sm:text-3xl font-medium leading-none">{sub.icon}</span>
+                <span className="text-[10px] font-bold opacity-70 mt-1">{sub.val}</span>
               </button>
             ))}
           </div>

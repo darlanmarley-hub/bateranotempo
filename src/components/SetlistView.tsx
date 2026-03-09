@@ -145,7 +145,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   if (activeSetlist) {
     return (
-      <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-32 sm:pb-24">
+      <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
         <div className="flex items-center space-x-4">
           <button onClick={() => setActiveSetlistId(null)} className="p-2 bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
             <ChevronLeft size={24} />
@@ -267,7 +267,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   }
 
   return (
-    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-32 sm:pb-24">
+    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
       <div className="flex items-center space-x-3 mb-2">
         <FolderOpen size={28} className="text-yellow-500" />
         <h2 className="text-2xl font-black text-white tracking-tight">Meus Shows</h2>

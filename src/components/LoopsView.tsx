@@ -11,7 +11,7 @@ export interface Loop {
 
 export default function LoopsView() {
   const [loops, setLoops] = useState<Loop[]>([
-    { id: '1', name: 'Forró Raiz 01', style: 'Forró', audioUrl: '/forro-raiz-01.mp3', playbackRate: 1.0 },
+    { id: '1', name: 'Meu Loop', style: 'Geral', audioUrl: null, playbackRate: 1.0 },
   ]);
 
   const [activeLoopId, setActiveLoopId] = useState<string | null>(null);
@@ -81,7 +81,7 @@ export default function LoopsView() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-black p-4 sm:p-6 overflow-y-auto pb-24">
+    <div className="flex flex-col h-full bg-black p-4 sm:p-6 overflow-y-auto pb-36">
       <div className="flex items-center space-x-3 mb-6">
         <Repeat className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Loops</h2>
@@ -104,6 +104,17 @@ export default function LoopsView() {
                     
                     <div className="flex items-center justify-end space-x-2">
                       <div className="flex items-center space-x-4">
+                        {/* Upload Button */}
+                        <label className="cursor-pointer flex items-center justify-center p-3 bg-zinc-800 hover:bg-zinc-700 rounded-full transition-colors text-zinc-400 hover:text-white">
+                          <Upload size={18} />
+                          <input 
+                            type="file" 
+                            accept="audio/mp3,audio/wav,audio/ogg" 
+                            className="hidden" 
+                            onChange={(e) => handleFileUpload(loop.id, e)} 
+                          />
+                        </label>
+                        
                         {/* Speed Controls */}
                         <div className="flex items-center space-x-2 bg-zinc-950 rounded-lg p-1">
                           <button onClick={() => changeSpeed(loop.id, -0.05)} className="p-2 text-zinc-400 hover:text-white transition-colors">

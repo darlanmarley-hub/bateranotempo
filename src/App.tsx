@@ -144,7 +144,7 @@ export default function App() {
   ];
 
   return (
-    <div className="flex flex-col h-screen bg-black text-white font-sans overflow-hidden">
+    <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'metronome' && engineRef.current && (
