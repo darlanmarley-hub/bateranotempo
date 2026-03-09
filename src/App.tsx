@@ -11,8 +11,7 @@ export default function App() {
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
-  const [currentSubdivision, setCurrentSubdivision] = useState(0);
-  const [currentMeasure, setCurrentMeasure] = useState(0);
+  // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
   
   const [config, setConfig] = useState<MetronomeConfig>({
     bpm: 120,
@@ -74,12 +73,10 @@ export default function App() {
       engineRef.current = new MetronomeEngine();
       engineRef.current.onBeat = (beat, sub, isMuted, measure) => {
         if (!isMuted) {
-          setCurrentBeat(beat);
-          setCurrentSubdivision(sub);
+          setCurrentBeat(prev => prev !== beat ? beat : prev);
         } else {
-          setCurrentBeat(-1); // Visual indicator for muted
+          setCurrentBeat(prev => prev !== -1 ? -1 : prev); // Visual indicator for muted
         }
-        setCurrentMeasure(measure);
       };
       engineRef.current.onBpmChange = (newBpm) => {
         setConfig((prev) => ({ ...prev, bpm: newBpm }));
@@ -158,7 +155,6 @@ export default function App() {
             isPlaying={isPlaying}
             setIsPlaying={setIsPlaying}
             currentBeat={currentBeat}
-            currentSubdivision={currentSubdivision}
             onSaveClick={() => setIsSaveModalOpen(true)}
             activeSongName={activeSongName}
           />

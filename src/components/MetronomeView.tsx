@@ -6,11 +6,10 @@ import { motion } from 'motion/react';
 interface MetronomeViewProps {
   engine: MetronomeEngine;
   config: MetronomeConfig;
-  setConfig: (config: MetronomeConfig) => void;
+  setConfig: React.Dispatch<React.SetStateAction<MetronomeConfig>>;
   isPlaying: boolean;
   setIsPlaying: (playing: boolean) => void;
   currentBeat: number;
-  currentSubdivision: number;
   onSaveClick: () => void;
   activeSongName: string | null;
 }
@@ -22,7 +21,6 @@ export default function MetronomeView({
   isPlaying,
   setIsPlaying,
   currentBeat,
-  currentSubdivision,
   onSaveClick,
   activeSongName,
 }: MetronomeViewProps) {
@@ -39,11 +37,44 @@ export default function MetronomeView({
     }
   };
 
+  const bpmIntervalRef = useRef<number | null>(null);
+  const bpmTimeoutRef = useRef<number | null>(null);
+
   const handleBpmChange = (delta: number) => {
-    const newBpm = Math.max(30, Math.min(300, config.bpm + delta));
-    setConfig({ ...config, bpm: newBpm });
-    engine.setConfig({ bpm: newBpm });
+    setConfig(prev => {
+      const newBpm = Math.max(30, Math.min(300, prev.bpm + delta));
+      engine.setConfig({ bpm: newBpm });
+      return { ...prev, bpm: newBpm };
+    });
   };
+
+  const startBpmChange = (delta: number) => {
+    handleBpmChange(delta);
+    
+    stopBpmChange(); // clear any existing
+
+    bpmTimeoutRef.current = window.setTimeout(() => {
+      bpmIntervalRef.current = window.setInterval(() => {
+        handleBpmChange(delta);
+      }, 50); // 50ms interval for smooth continuous change
+    }, 400); // 400ms delay before continuous change starts
+  };
+
+  const stopBpmChange = () => {
+    if (bpmTimeoutRef.current !== null) {
+      clearTimeout(bpmTimeoutRef.current);
+      bpmTimeoutRef.current = null;
+    }
+    if (bpmIntervalRef.current !== null) {
+      clearInterval(bpmIntervalRef.current);
+      bpmIntervalRef.current = null;
+    }
+  };
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return stopBpmChange;
+  }, []);
 
   const handleBpmInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     const val = parseInt(e.target.value);
@@ -141,8 +172,12 @@ export default function MetronomeView({
       <div className="flex flex-col items-center space-y-8">
         <div className="flex items-center space-x-4 sm:space-x-8">
           <button
-            onClick={() => handleBpmChange(-1)}
-            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"
+            onMouseDown={() => startBpmChange(-1)}
+            onMouseUp={stopBpmChange}
+            onMouseLeave={stopBpmChange}
+            onTouchStart={(e) => { e.preventDefault(); startBpmChange(-1); }}
+            onTouchEnd={(e) => { e.preventDefault(); stopBpmChange(); }}
+            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none"
           >
             <Minus className="w-8 h-8 sm:w-10 sm:h-10" />
           </button>
@@ -160,8 +195,12 @@ export default function MetronomeView({
           </div>
 
           <button
-            onClick={() => handleBpmChange(1)}
-            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors"
+            onMouseDown={() => startBpmChange(1)}
+            onMouseUp={stopBpmChange}
+            onMouseLeave={stopBpmChange}
+            onTouchStart={(e) => { e.preventDefault(); startBpmChange(1); }}
+            onTouchEnd={(e) => { e.preventDefault(); stopBpmChange(); }}
+            className="p-3 sm:p-4 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors select-none"
           >
             <Plus className="w-8 h-8 sm:w-10 sm:h-10" />
           </button>
