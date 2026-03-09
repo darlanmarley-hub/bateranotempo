@@ -1,0 +1,281 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat } from 'lucide-react';
+import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
+import MetronomeView from './components/MetronomeView';
+import SmartFeaturesView from './components/SmartFeaturesView';
+import SetlistView, { Setlist } from './components/SetlistView';
+import LoopsView from './components/LoopsView';
+
+export default function App() {
+  const [activeTab, setActiveTab] = useState('metronome');
+  const engineRef = useRef<MetronomeEngine | null>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentBeat, setCurrentBeat] = useState(0);
+  const [currentSubdivision, setCurrentSubdivision] = useState(0);
+  const [currentMeasure, setCurrentMeasure] = useState(0);
+  
+  const [config, setConfig] = useState<MetronomeConfig>({
+    bpm: 120,
+    beatsPerMeasure: 4,
+    subdivision: 1,
+    accents: [0],
+    volume: 0.8,
+  });
+
+  const [smartFeatures, setSmartFeatures] = useState<SmartFeatures>({
+    progressiveBpm: { enabled: false, increaseBy: 5, intervalSeconds: 120 },
+    randomBpm: { enabled: false, minBpm: 80, maxBpm: 120, changeEveryMeasures: 4 },
+    dropMode: { enabled: false, playMeasures: 4, muteMeasures: 4 },
+    ghostMode: { enabled: false, activeBeats: [2, 4] },
+    readingMode: { enabled: false, totalMeasures: 16 },
+  });
+
+  const [setlists, setSetlists] = useState<Setlist[]>(() => {
+    const saved = localStorage.getItem('metronome_setlists');
+    if (saved) {
+      try {
+        return JSON.parse(saved);
+      } catch (e) {
+        console.error('Failed to parse setlists from localStorage', e);
+      }
+    }
+    return [
+      {
+        id: '1',
+        name: 'Show Principal',
+        songs: [
+          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, subdivision: 1 },
+          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, subdivision: 2 },
+        ]
+      }
+    ];
+  });
+
+  // Save setlists to localStorage whenever they change
+  useEffect(() => {
+    localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
+  }, [setlists]);
+
+  // Modal State
+  const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
+  const [saveSongName, setSaveSongName] = useState('');
+  const [saveSetlistId, setSaveSetlistId] = useState('');
+  const [newSetlistName, setNewSetlistName] = useState('');
+  const [activeSongName, setActiveSongName] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (setlists.length > 0 && !saveSetlistId) {
+      setSaveSetlistId(setlists[0].id);
+    }
+  }, [setlists, saveSetlistId]);
+
+  useEffect(() => {
+    if (!engineRef.current) {
+      engineRef.current = new MetronomeEngine();
+      engineRef.current.onBeat = (beat, sub, isMuted, measure) => {
+        if (!isMuted) {
+          setCurrentBeat(beat);
+          setCurrentSubdivision(sub);
+        } else {
+          setCurrentBeat(-1); // Visual indicator for muted
+        }
+        setCurrentMeasure(measure);
+      };
+      engineRef.current.onBpmChange = (newBpm) => {
+        setConfig((prev) => ({ ...prev, bpm: newBpm }));
+      };
+      engineRef.current.onStop = () => {
+        setIsPlaying(false);
+      };
+    }
+
+    return () => {
+      if (engineRef.current) {
+        engineRef.current.stop();
+      }
+    };
+  }, []);
+
+  const handleSaveToSetlist = () => {
+    if (!saveSongName.trim()) return;
+
+    let targetSetlistId = saveSetlistId;
+
+    // If "new" is selected, create a new setlist first
+    if (saveSetlistId === 'new') {
+      if (!newSetlistName.trim()) return;
+      const newSetlist: Setlist = {
+        id: Date.now().toString(),
+        name: newSetlistName,
+        songs: []
+      };
+      targetSetlistId = newSetlist.id;
+      setSetlists(prev => [...prev, newSetlist]);
+    }
+
+    const newSong = {
+      id: Date.now().toString(),
+      name: saveSongName,
+      bpm: config.bpm,
+      beatsPerMeasure: config.beatsPerMeasure,
+      subdivision: config.subdivision
+    };
+
+    setSetlists(prev => prev.map(s => {
+      if (s.id === targetSetlistId) {
+        return { ...s, songs: [...s.songs, newSong] };
+      }
+      return s;
+    }));
+
+    setIsSaveModalOpen(false);
+    setSaveSongName('');
+    setNewSetlistName('');
+    
+    // Optional: automatically switch to setlists tab to show it was saved
+    // setActiveTab('setlists');
+  };
+
+  const tabs = [
+    { id: 'metronome', icon: <Activity size={24} />, label: 'Metrônomo' },
+    { id: 'setlists', icon: <ListMusic size={24} />, label: 'Shows' },
+    { id: 'loops', icon: <Repeat size={24} />, label: 'Loops' },
+    { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
+  ];
+
+  return (
+    <div className="flex flex-col h-screen bg-black text-white font-sans overflow-hidden">
+      {/* Main Content Area */}
+      <div className="flex-1 overflow-hidden relative">
+        {activeTab === 'metronome' && engineRef.current && (
+          <MetronomeView
+            engine={engineRef.current}
+            config={config}
+            setConfig={(newConfig) => {
+              setConfig(newConfig);
+              setActiveSongName(null); // Clear active song when manually changed
+            }}
+            isPlaying={isPlaying}
+            setIsPlaying={setIsPlaying}
+            currentBeat={currentBeat}
+            currentSubdivision={currentSubdivision}
+            onSaveClick={() => setIsSaveModalOpen(true)}
+            activeSongName={activeSongName}
+          />
+        )}
+        {activeTab === 'smart' && engineRef.current && (
+          <SmartFeaturesView
+            engine={engineRef.current}
+            smartFeatures={smartFeatures}
+            setSmartFeatures={setSmartFeatures}
+          />
+        )}
+        {activeTab === 'setlists' && engineRef.current && (
+          <SetlistView
+            engine={engineRef.current}
+            config={config}
+            setConfig={setConfig}
+            setTab={setActiveTab}
+            setlists={setlists}
+            setSetlists={setSetlists}
+            onPlaySong={(song) => setActiveSongName(song.name)}
+            isPlaying={isPlaying}
+            setIsPlaying={setIsPlaying}
+            activeSongName={activeSongName}
+          />
+        )}
+        {activeTab === 'loops' && (
+          <LoopsView />
+        )}
+      </div>
+
+      {/* Bottom Navigation */}
+      <div className="fixed bottom-0 left-0 right-0 bg-zinc-950/80 backdrop-blur-xl border-t border-zinc-900 pb-safe z-40">
+        <div className="flex justify-around items-center h-20 px-2 sm:px-4">
+          {tabs.map((tab) => (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id)}
+              className={`flex flex-col items-center justify-center w-14 sm:w-16 h-16 rounded-2xl transition-all ${
+                activeTab === tab.id
+                  ? 'text-yellow-500 bg-yellow-500/10'
+                  : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
+              }`}
+            >
+              {tab.icon}
+              <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1">{tab.label}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Save Modal */}
+      {isSaveModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
+            <div className="flex justify-between items-center mb-6">
+              <h3 className="text-xl font-black text-white">Salvar no Show</h3>
+              <button onClick={() => setIsSaveModalOpen(false)} className="text-zinc-500 hover:text-white transition-colors">
+                <X size={24} />
+              </button>
+            </div>
+            
+            <div className="space-y-4">
+              <div>
+                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome da Música</label>
+                <input
+                  autoFocus
+                  type="text"
+                  value={saveSongName}
+                  onChange={e => setSaveSongName(e.target.value)}
+                  placeholder="Ex: Abertura do Show"
+                  className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Salvar em qual Show (Pasta)?</label>
+                <select
+                  value={saveSetlistId}
+                  onChange={e => setSaveSetlistId(e.target.value)}
+                  className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none appearance-none"
+                >
+                  {setlists.map(s => (
+                    <option key={s.id} value={s.id}>{s.name}</option>
+                  ))}
+                  <option value="new">+ Criar Novo Show</option>
+                </select>
+              </div>
+
+              {saveSetlistId === 'new' && (
+                <div>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Novo Show</label>
+                  <input
+                    type="text"
+                    value={newSetlistName}
+                    onChange={e => setNewSetlistName(e.target.value)}
+                    placeholder="Ex: Show de Sábado"
+                    className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-between bg-zinc-950 p-4 rounded-xl border border-zinc-800 mt-2">
+                <span className="text-zinc-400 text-sm">Andamento Atual:</span>
+                <span className="text-yellow-400 font-mono font-bold text-lg">{config.bpm} BPM • {config.beatsPerMeasure}/4</span>
+              </div>
+
+              <button
+                onClick={handleSaveToSetlist}
+                disabled={!saveSongName.trim() || (saveSetlistId === 'new' && !newSetlistName.trim())}
+                className="w-full py-4 rounded-xl font-bold bg-yellow-500 text-black hover:bg-yellow-400 transition-colors disabled:opacity-50 disabled:cursor-not-allowed mt-4"
+              >
+                Salvar Música
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

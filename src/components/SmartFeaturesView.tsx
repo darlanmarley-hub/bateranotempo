@@ -1,0 +1,231 @@
+import React, { useState } from 'react';
+import { Settings, TrendingUp, Shuffle, VolumeX, Ghost } from 'lucide-react';
+import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
+
+interface SmartFeaturesViewProps {
+  engine: MetronomeEngine;
+  smartFeatures: SmartFeatures;
+  setSmartFeatures: (features: SmartFeatures) => void;
+}
+
+export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatures }: SmartFeaturesViewProps) {
+  const updateFeature = (featureName: keyof SmartFeatures, updates: any) => {
+    const newFeatures = {
+      ...smartFeatures,
+      [featureName]: { ...smartFeatures[featureName], ...updates },
+    };
+    setSmartFeatures(newFeatures);
+    engine.setSmartFeatures(newFeatures);
+  };
+
+  return (
+    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-32 sm:pb-24">
+      <h2 className="text-2xl font-black text-white tracking-tight mb-4">Recursos Inteligentes</h2>
+
+      {/* Progressive BPM */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-blue-500/10 rounded-xl text-blue-400">
+              <TrendingUp size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">BPM Progressivo</h3>
+              <p className="text-zinc-500 text-xs">Aumenta o BPM automaticamente</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={smartFeatures.progressiveBpm.enabled}
+              onChange={(e) => updateFeature('progressiveBpm', { enabled: e.target.checked })}
+            />
+            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-500"></div>
+          </label>
+        </div>
+        {smartFeatures.progressiveBpm.enabled && (
+          <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Aumentar em</label>
+              <div className="flex items-center bg-zinc-950 rounded-xl px-3 py-2 border border-zinc-800">
+                <input
+                  type="number"
+                  value={smartFeatures.progressiveBpm.increaseBy}
+                  onChange={(e) => updateFeature('progressiveBpm', { increaseBy: parseInt(e.target.value) || 0 })}
+                  className="bg-transparent text-white w-full focus:outline-none font-mono text-center"
+                />
+                <span className="text-zinc-500 text-xs ml-2">BPM</span>
+              </div>
+            </div>
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">A cada</label>
+              <div className="flex items-center bg-zinc-950 rounded-xl px-3 py-2 border border-zinc-800">
+                <input
+                  type="number"
+                  value={smartFeatures.progressiveBpm.intervalSeconds}
+                  onChange={(e) => updateFeature('progressiveBpm', { intervalSeconds: parseInt(e.target.value) || 0 })}
+                  className="bg-transparent text-white w-full focus:outline-none font-mono text-center"
+                />
+                <span className="text-zinc-500 text-xs ml-2">seg</span>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Random BPM */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-purple-500/10 rounded-xl text-purple-400">
+              <Shuffle size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">BPM Aleatório</h3>
+              <p className="text-zinc-500 text-xs">Muda o BPM sozinho</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={smartFeatures.randomBpm.enabled}
+              onChange={(e) => updateFeature('randomBpm', { enabled: e.target.checked })}
+            />
+            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-500"></div>
+          </label>
+        </div>
+        {smartFeatures.randomBpm.enabled && (
+          <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mínimo</label>
+              <input
+                type="number"
+                value={smartFeatures.randomBpm.minBpm}
+                onChange={(e) => updateFeature('randomBpm', { minBpm: parseInt(e.target.value) || 0 })}
+                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+              />
+            </div>
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Máximo</label>
+              <input
+                type="number"
+                value={smartFeatures.randomBpm.maxBpm}
+                onChange={(e) => updateFeature('randomBpm', { maxBpm: parseInt(e.target.value) || 0 })}
+                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+              />
+            </div>
+            <div className="col-span-2">
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mudar a cada (compassos)</label>
+              <input
+                type="number"
+                value={smartFeatures.randomBpm.changeEveryMeasures}
+                onChange={(e) => updateFeature('randomBpm', { changeEveryMeasures: parseInt(e.target.value) || 0 })}
+                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Drop Mode */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-red-500/10 rounded-xl text-red-400">
+              <VolumeX size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Modo Drop</h3>
+              <p className="text-zinc-500 text-xs">Muta o click temporariamente</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={smartFeatures.dropMode.enabled}
+              onChange={(e) => updateFeature('dropMode', { enabled: e.target.checked })}
+            />
+            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-red-500"></div>
+          </label>
+        </div>
+        {smartFeatures.dropMode.enabled && (
+          <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tocar (compassos)</label>
+              <input
+                type="number"
+                value={smartFeatures.dropMode.playMeasures}
+                onChange={(e) => updateFeature('dropMode', { playMeasures: parseInt(e.target.value) || 0 })}
+                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+              />
+            </div>
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mutar (compassos)</label>
+              <input
+                type="number"
+                value={smartFeatures.dropMode.muteMeasures}
+                onChange={(e) => updateFeature('dropMode', { muteMeasures: parseInt(e.target.value) || 0 })}
+                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Ghost Mode */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-yellow-500/10 rounded-xl text-yellow-400">
+              <Ghost size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Metrônomo Fantasma</h3>
+              <p className="text-zinc-500 text-xs">Click apenas em tempos específicos</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={smartFeatures.ghostMode.enabled}
+              onChange={(e) => updateFeature('ghostMode', { enabled: e.target.checked })}
+            />
+            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-yellow-500"></div>
+          </label>
+        </div>
+        {smartFeatures.ghostMode.enabled && (
+          <div className="mt-4 pt-4 border-t border-zinc-800">
+            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-3 block">Tempos Ativos</label>
+            <div className="flex space-x-2">
+              {[1, 2, 3, 4].map((beat) => {
+                const isActive = smartFeatures.ghostMode.activeBeats.includes(beat);
+                return (
+                  <button
+                    key={beat}
+                    onClick={() => {
+                      const newBeats = isActive
+                        ? smartFeatures.ghostMode.activeBeats.filter((b) => b !== beat)
+                        : [...smartFeatures.ghostMode.activeBeats, beat].sort();
+                      updateFeature('ghostMode', { activeBeats: newBeats });
+                    }}
+                    className={`w-12 h-12 rounded-xl flex items-center justify-center font-bold text-lg transition-colors ${
+                      isActive
+                        ? 'bg-yellow-500 text-black'
+                        : 'bg-zinc-950 text-zinc-500 border border-zinc-800 hover:bg-zinc-800'
+                    }`}
+                  >
+                    {beat}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

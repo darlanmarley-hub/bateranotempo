@@ -1,0 +1,326 @@
+import React, { useState } from 'react';
+import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square } from 'lucide-react';
+import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
+
+export interface Song {
+  id: string;
+  name: string;
+  bpm: number;
+  beatsPerMeasure: number;
+  subdivision: number;
+}
+
+export interface Setlist {
+  id: string;
+  name: string;
+  songs: Song[];
+}
+
+interface SetlistViewProps {
+  engine: MetronomeEngine;
+  config: MetronomeConfig;
+  setConfig: (config: MetronomeConfig) => void;
+  setTab: (tab: string) => void;
+  setlists: Setlist[];
+  setSetlists: (setlists: Setlist[]) => void;
+  onPlaySong: (song: Song) => void;
+  isPlaying?: boolean;
+  setIsPlaying?: (playing: boolean) => void;
+  activeSongName?: string | null;
+}
+
+export default function SetlistView({ engine, config, setConfig, setTab, setlists, setSetlists, onPlaySong, isPlaying, setIsPlaying, activeSongName }: SetlistViewProps) {
+  const [activeSetlistId, setActiveSetlistId] = useState<string | null>(null);
+  const [newSetlistName, setNewSetlistName] = useState('');
+  const [isAddingSetlist, setIsAddingSetlist] = useState(false);
+
+  const [newSongName, setNewSongName] = useState('');
+  const [isAddingSong, setIsAddingSong] = useState(false);
+  const [editingSongId, setEditingSongId] = useState<string | null>(null);
+  const [editSongName, setEditSongName] = useState('');
+
+  const activeSetlist = setlists.find(s => s.id === activeSetlistId);
+
+  const handleCreateSetlist = () => {
+    if (!newSetlistName.trim()) return;
+    const newSetlist: Setlist = {
+      id: Date.now().toString(),
+      name: newSetlistName,
+      songs: []
+    };
+    setSetlists([...setlists, newSetlist]);
+    setNewSetlistName('');
+    setIsAddingSetlist(false);
+  };
+
+  const handleAddSong = () => {
+    if (!newSongName.trim() || !activeSetlist) return;
+    const newSong: Song = {
+      id: Date.now().toString(),
+      name: newSongName,
+      bpm: config.bpm,
+      beatsPerMeasure: config.beatsPerMeasure,
+      subdivision: config.subdivision
+    };
+    const updatedSetlists = setlists.map(s => {
+      if (s.id === activeSetlist.id) {
+        return { ...s, songs: [...s.songs, newSong] };
+      }
+      return s;
+    });
+    setSetlists(updatedSetlists);
+    setNewSongName('');
+    setIsAddingSong(false);
+  };
+
+  const handlePlaySong = (song: Song) => {
+    if (editingSongId) return; // Prevent playing while editing
+    
+    const isThisSongPlaying = isPlaying && activeSongName === song.name;
+
+    if (isThisSongPlaying) {
+      engine.stop();
+      if (setIsPlaying) setIsPlaying(false);
+    } else {
+      const newConfig = {
+        ...config,
+        bpm: song.bpm,
+        beatsPerMeasure: song.beatsPerMeasure,
+        subdivision: song.subdivision as any
+      };
+      engine.setConfig(newConfig);
+      setConfig(newConfig);
+      onPlaySong(song);
+      
+      engine.setSmartFeatures({ readingMode: { ...engine.smartFeatures.readingMode, enabled: false } });
+      engine.start();
+      if (setIsPlaying) setIsPlaying(true);
+    }
+  };
+
+  const handleEditSong = (song: Song) => {
+    setEditingSongId(song.id);
+    setEditSongName(song.name);
+  };
+
+  const handleSaveEditSong = (songId: string) => {
+    if (!activeSetlist || !editSongName.trim()) return;
+    const updatedSetlists = setlists.map(s => {
+      if (s.id === activeSetlist.id) {
+        return {
+          ...s,
+          songs: s.songs.map(song => 
+            song.id === songId ? { ...song, name: editSongName } : song
+          )
+        };
+      }
+      return s;
+    });
+    setSetlists(updatedSetlists);
+    setEditingSongId(null);
+  };
+
+  const handleCancelEditSong = () => {
+    setEditingSongId(null);
+    setEditSongName('');
+  };
+
+  const handleDeleteSong = (songId: string) => {
+    if (!activeSetlist) return;
+    const updatedSetlists = setlists.map(s => {
+      if (s.id === activeSetlist.id) {
+        return { ...s, songs: s.songs.filter(song => song.id !== songId) };
+      }
+      return s;
+    });
+    setSetlists(updatedSetlists);
+  };
+
+  const handleDeleteSetlist = (setId: string) => {
+    setSetlists(setlists.filter(s => s.id !== setId));
+    if (activeSetlistId === setId) {
+      setActiveSetlistId(null);
+    }
+  };
+
+  if (activeSetlist) {
+    return (
+      <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-32 sm:pb-24">
+        <div className="flex items-center space-x-4">
+          <button onClick={() => setActiveSetlistId(null)} className="p-2 bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
+            <ChevronLeft size={24} />
+          </button>
+          <h2 className="text-2xl font-black text-white tracking-tight">{activeSetlist.name}</h2>
+        </div>
+
+        <div className="space-y-3">
+          {activeSetlist.songs.length === 0 && !isAddingSong && (
+            <div className="text-center py-8 text-zinc-500">
+              Nenhuma música neste show ainda.
+            </div>
+          )}
+          {activeSetlist.songs.map((song, index) => (
+            <div 
+              key={song.id} 
+              onClick={() => handlePlaySong(song)}
+              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer hover:border-yellow-500/50 transition-colors space-y-3 sm:space-y-0"
+            >
+              <div className="flex items-center space-x-3 sm:space-x-4 w-full sm:w-auto">
+                <span className="text-zinc-600 font-black text-lg sm:text-xl w-6 text-center shrink-0">{index + 1}</span>
+                <div className="flex-1 min-w-0">
+                  {editingSongId === song.id ? (
+                    <input
+                      autoFocus
+                      type="text"
+                      value={editSongName}
+                      onChange={(e) => setEditSongName(e.target.value)}
+                      onClick={(e) => e.stopPropagation()}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') handleSaveEditSong(song.id);
+                        if (e.key === 'Escape') handleCancelEditSong();
+                      }}
+                      className="w-full bg-zinc-950 text-white rounded-lg px-3 py-1 border border-yellow-500 focus:outline-none text-sm sm:text-base"
+                    />
+                  ) : (
+                    <h4 className="text-white font-bold text-sm sm:text-base truncate">{song.name}</h4>
+                  )}
+                  <div className="flex space-x-2 mt-1">
+                    <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
+                    <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/4</span>
+                  </div>
+                </div>
+              </div>
+              <div className="flex items-center justify-end space-x-2 w-full sm:w-auto border-t border-zinc-800 sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 shrink-0">
+                {editingSongId === song.id ? (
+                  <>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleCancelEditSong(); }} 
+                      className="p-2 sm:p-3 text-zinc-500 hover:text-zinc-300 transition-colors"
+                    >
+                      <X size={20} />
+                    </button>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleSaveEditSong(song.id); }} 
+                      className="p-2 sm:p-3 text-yellow-500 hover:text-yellow-400 transition-colors"
+                    >
+                      <Save size={20} />
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleEditSong(song); }} 
+                      className="p-2 sm:p-3 text-zinc-600 hover:text-blue-400 transition-colors"
+                    >
+                      <Edit2 size={18} />
+                    </button>
+                    <button 
+                      onClick={(e) => { e.stopPropagation(); handleDeleteSong(song.id); }} 
+                      className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors"
+                    >
+                      <Trash2 size={20} />
+                    </button>
+                    <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center ${isPlaying && activeSongName === song.name ? 'bg-red-500/10 text-red-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+                      {isPlaying && activeSongName === song.name ? (
+                        <Square size={18} fill="currentColor" />
+                      ) : (
+                        <Play size={18} fill="currentColor" className="ml-1" />
+                      )}
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {!isAddingSong ? (
+          <button onClick={() => setIsAddingSong(true)} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
+            <Plus size={20} />
+            <span>Adicionar Música (Andamento Atual)</span>
+          </button>
+        ) : (
+          <div className="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 space-y-4">
+            <div>
+              <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome da Música</label>
+              <input
+                autoFocus
+                type="text"
+                value={newSongName}
+                onChange={e => setNewSongName(e.target.value)}
+                placeholder="Ex: Abertura do Show"
+                className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+              />
+            </div>
+            <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800">
+              <span className="text-zinc-400 text-sm">Andamento Atual:</span>
+              <span className="text-yellow-400 font-mono font-bold">{config.bpm} BPM • {config.beatsPerMeasure}/4</span>
+            </div>
+            <div className="flex space-x-3">
+              <button onClick={() => setIsAddingSong(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>
+              <button onClick={handleAddSong} className="flex-1 py-3 rounded-xl font-bold bg-yellow-500 text-black hover:bg-yellow-400 transition-colors">Salvar</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-32 sm:pb-24">
+      <div className="flex items-center space-x-3 mb-2">
+        <FolderOpen size={28} className="text-yellow-500" />
+        <h2 className="text-2xl font-black text-white tracking-tight">Meus Shows</h2>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4">
+        {setlists.map(setlist => (
+          <div key={setlist.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 sm:p-4 flex items-center justify-between hover:border-zinc-700 transition-colors cursor-pointer" onClick={() => setActiveSetlistId(setlist.id)}>
+            <div className="flex items-center space-x-3 sm:space-x-4">
+              <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 shrink-0">
+                <Folder size={18} className="sm:w-5 sm:h-5" />
+              </div>
+              <div className="min-w-0">
+                <h3 className="text-white font-bold text-base sm:text-lg truncate">{setlist.name}</h3>
+                <p className="text-zinc-500 text-xs sm:text-sm">{setlist.songs.length} {setlist.songs.length === 1 ? 'música' : 'músicas'}</p>
+              </div>
+            </div>
+            <button onClick={(e) => { e.stopPropagation(); handleDeleteSetlist(setlist.id); }} className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors shrink-0">
+              <Trash2 size={20} />
+            </button>
+          </div>
+        ))}
+        {setlists.length === 0 && !isAddingSetlist && (
+          <div className="text-center py-8 text-zinc-500">
+            Nenhum show criado.
+          </div>
+        )}
+      </div>
+
+      {!isAddingSetlist ? (
+        <button onClick={() => setIsAddingSetlist(true)} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2">
+          <Plus size={20} />
+          <span>Novo Show (Pasta)</span>
+        </button>
+      ) : (
+        <div className="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 space-y-4">
+          <div>
+            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Show</label>
+            <input
+              autoFocus
+              type="text"
+              value={newSetlistName}
+              onChange={e => setNewSetlistName(e.target.value)}
+              placeholder="Ex: Show de Sábado"
+              className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+            />
+          </div>
+          <div className="flex space-x-3">
+            <button onClick={() => setIsAddingSetlist(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>
+            <button onClick={handleCreateSetlist} className="flex-1 py-3 rounded-xl font-bold bg-yellow-500 text-black hover:bg-yellow-400 transition-colors">Criar</button>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
