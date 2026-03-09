@@ -87,7 +87,7 @@ export default function LoopsView() {
         <h2 className="text-2xl font-black text-white tracking-tight">Loops</h2>
       </div>
       
-      <audio ref={audioRef} loop />
+      <audio ref={audioRef} loop playsInline preload="auto" />
 
       <div className="space-y-8">
         {styles.map(style => (
