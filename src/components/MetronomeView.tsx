@@ -3,6 +3,58 @@ import { Play, Square, Plus, Minus, Settings, Music, Target, Trophy, ChevronDown
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from '../lib/MetronomeEngine';
 import { motion } from 'motion/react';
 
+const SubdivisionIcon = ({ count, isSixteenth = false, isThirtySecond = false, tuplet = null }: { count: number, isSixteenth?: boolean, isThirtySecond?: boolean, tuplet?: number | null }) => {
+  if (count === 1) {
+    return (
+      <svg viewBox="0 0 24 40" className="h-8 fill-current stroke-current">
+        <ellipse cx="12" cy="30" rx="4" ry="3" transform="rotate(-20 12 30)" stroke="none" />
+        <line x1="15.5" y1="30" x2="15.5" y2="10" strokeWidth="1.5" />
+      </svg>
+    );
+  }
+
+  const noteSpacing = 14;
+  const startX = 10;
+  const width = startX * 2 + (count - 1) * noteSpacing;
+  const endX = startX + (count - 1) * noteSpacing;
+  const midX = width / 2;
+
+  return (
+    <svg viewBox={`0 0 ${width} 40`} className="h-8 max-w-full fill-current stroke-current">
+      {Array.from({ length: count }).map((_, i) => {
+        const cx = startX + i * noteSpacing;
+        return (
+          <g key={i}>
+            <ellipse cx={cx} cy="30" rx="4" ry="3" transform={`rotate(-20 ${cx} 30)`} stroke="none" />
+            <line x1={cx + 3.5} y1="30" x2={cx + 3.5} y2="15" strokeWidth="1.5" />
+          </g>
+        );
+      })}
+      
+      {/* Beams */}
+      <line x1={startX + 3.5} y1="15" x2={endX + 3.5} y2="15" strokeWidth="2.5" />
+      {isSixteenth && (
+        <line x1={startX + 3.5} y1="19" x2={endX + 3.5} y2="19" strokeWidth="2.5" />
+      )}
+      {isThirtySecond && (
+        <>
+          <line x1={startX + 3.5} y1="19" x2={endX + 3.5} y2="19" strokeWidth="2.5" />
+          <line x1={startX + 3.5} y1="23" x2={endX + 3.5} y2="23" strokeWidth="2.5" />
+        </>
+      )}
+      
+      {/* Tuplet Bracket */}
+      {tuplet && (
+        <>
+          <path d={`M ${startX + 3.5} 10 L ${startX + 3.5} 6 L ${midX - 6} 6`} fill="none" strokeWidth="1" />
+          <text x={midX} y="9" fontSize="9" textAnchor="middle" stroke="none" fontWeight="bold" fontFamily="sans-serif">{tuplet}</text>
+          <path d={`M ${midX + 6} 6 L ${endX + 3.5} 6 L ${endX + 3.5} 10`} fill="none" strokeWidth="1" />
+        </>
+      )}
+    </svg>
+  );
+};
+
 interface MetronomeViewProps {
   engine: MetronomeEngine;
   config: MetronomeConfig;
@@ -285,28 +337,30 @@ export default function MetronomeView({
             </span>
           </div>
           
-          <div className="grid grid-cols-4 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
             {[
-              { val: 1, icon: '♩' },
-              { val: 2, icon: '♫' },
-              { val: 3, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">3</span>♫</span> },
-              { val: 4, icon: '♬' },
-              { val: 5, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">5</span>♬</span> },
-              { val: 6, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">6</span>♬</span> },
-              { val: 7, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">7</span>♬</span> },
-              { val: 8, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">8</span>♬</span> },
+              { val: 1, icon: <SubdivisionIcon count={1} /> },
+              { val: 2, icon: <SubdivisionIcon count={2} /> },
+              { val: 3, icon: <SubdivisionIcon count={3} tuplet={3} /> },
+              { val: 4, icon: <SubdivisionIcon count={4} isSixteenth /> },
+              { val: 5, icon: <SubdivisionIcon count={5} isSixteenth tuplet={5} /> },
+              { val: 6, icon: <SubdivisionIcon count={6} isSixteenth tuplet={6} /> },
+              { val: 7, icon: <SubdivisionIcon count={7} isSixteenth tuplet={7} /> },
+              { val: 8, icon: <SubdivisionIcon count={8} isThirtySecond /> },
             ].map((sub) => (
               <button
                 key={sub.val}
                 onClick={() => handleSubdivisionChange(sub.val)}
-                className={`flex flex-col items-center justify-center h-14 sm:h-16 rounded-xl transition-all duration-200 border ${
+                className={`flex flex-col items-center justify-center p-3 rounded-xl transition-all duration-200 border min-h-[80px] ${
                   config.subdivision === sub.val
                     ? 'bg-yellow-500 text-black border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)] scale-105 z-10'
                     : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'
                 }`}
               >
-                <span className="text-2xl sm:text-3xl font-medium leading-none mt-2">{sub.icon}</span>
-                <span className="text-[10px] font-bold opacity-70 mt-1">{sub.val}</span>
+                <div className="flex-1 flex items-center justify-center w-full">
+                  {sub.icon}
+                </div>
+                <span className="text-[10px] font-bold opacity-70 mt-2">{sub.val}</span>
               </button>
             ))}
           </div>
