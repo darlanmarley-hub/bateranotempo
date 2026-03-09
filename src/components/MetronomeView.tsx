@@ -289,12 +289,12 @@ export default function MetronomeView({
             {[
               { val: 1, icon: '♩' },
               { val: 2, icon: '♫' },
-              { val: 3, icon: '3' },
+              { val: 3, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">3</span>♫</span> },
               { val: 4, icon: '♬' },
-              { val: 5, icon: '5' },
-              { val: 6, icon: '6' },
-              { val: 7, icon: '7' },
-              { val: 8, icon: '8' },
+              { val: 5, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">5</span>♬</span> },
+              { val: 6, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">6</span>♬</span> },
+              { val: 7, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">7</span>♬</span> },
+              { val: 8, icon: <span className="relative"><span className="absolute -top-3.5 left-1/2 -translate-x-1/2 text-[12px] font-bold">8</span>♬</span> },
             ].map((sub) => (
               <button
                 key={sub.val}
@@ -305,7 +305,7 @@ export default function MetronomeView({
                     : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'
                 }`}
               >
-                <span className="text-2xl sm:text-3xl font-medium leading-none">{sub.icon}</span>
+                <span className="text-2xl sm:text-3xl font-medium leading-none mt-2">{sub.icon}</span>
                 <span className="text-[10px] font-bold opacity-70 mt-1">{sub.val}</span>
               </button>
             ))}
