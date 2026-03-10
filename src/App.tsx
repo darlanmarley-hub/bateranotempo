@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
 import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
+import RudimentsView from './components/RudimentsView';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('metronome');
@@ -148,6 +149,7 @@ export default function App() {
     { id: 'metronome', icon: <Activity size={24} />, label: 'Metrônomo' },
     { id: 'setlists', icon: <ListMusic size={24} />, label: 'Shows' },
     { id: 'loops', icon: <Repeat size={24} />, label: 'Loops' },
+    { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Rudimentos' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
   ];
 
@@ -193,6 +195,9 @@ export default function App() {
         )}
         {activeTab === 'loops' && (
           <LoopsView />
+        )}
+        {activeTab === 'rudiments' && (
+          <RudimentsView />
         )}
       </div>
 
