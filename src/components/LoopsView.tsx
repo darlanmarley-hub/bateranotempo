@@ -11,7 +11,7 @@ export interface Loop {
 
 // Hardcoded list of loops that come pre-installed with the app
 const PRE_INSTALLED_LOOPS: Loop[] = [
-  { id: '1', name: 'Forró 01', style: 'Forró', filename: 'forro-01.mp3', playbackRate: 1.0 },
+  { id: '1', name: 'Forró 01', style: 'Forró', filename: 'https://raw.githubusercontent.com/darlanmarley-hub/beat_master/main/public/loops/forro-01.mp3', playbackRate: 1.0 },
 ];
 
 export default function LoopsView() {
@@ -36,7 +36,7 @@ export default function LoopsView() {
       setIsPlaying(true);
       
       if (audioRef.current) {
-        const audioUrl = `/loops/${loop.filename}`;
+        const audioUrl = loop.filename.startsWith('http') ? loop.filename : `/loops/${loop.filename}`;
         if (currentAudioUrlRef.current !== audioUrl) {
           audioRef.current.src = audioUrl;
           currentAudioUrlRef.current = audioUrl;
