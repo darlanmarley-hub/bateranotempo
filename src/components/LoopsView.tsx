@@ -12,9 +12,10 @@ export interface Loop {
 
 // Hardcoded list of loops that come pre-installed with the app
 const PRE_INSTALLED_LOOPS: Loop[] = [
+  { id: '0', name: 'Samba', style: 'Samba', filename: 'https://www.dropbox.com/scl/fi/ibiiharc4tpui5i2wc502/samba-01.mp3?rlkey=m5p3z9qb570rx8l38nwuonf28&st=d8lh78yf&raw=1', playbackRate: 1.0, baseBpm: 70 },
   { id: '1', name: 'Forró', style: 'Forró', filename: 'https://www.dropbox.com/scl/fi/znwx7vf79gobtwobcefmz/forro-01.mp3?rlkey=ltuizz8p0c4la79vqjrco0ez2&st=kkqvmmgm&raw=1', playbackRate: 1.0, baseBpm: 100 },
   { id: '2', name: 'Xote', style: 'Xote', filename: 'https://www.dropbox.com/scl/fi/3zh21fzhsqy4nh37du21q/xote-01.mp3?rlkey=q02v42jh5nlge6rs8chq914ts&st=txqnjxe8&raw=1', playbackRate: 1.0, baseBpm: 80 },
-  { id: '3', name: 'Maracatu', style: 'Maracatu', filename: 'https://www.dropbox.com/scl/fi/2gk6xyzaei6aid94ug2ta/maracatu-01.mp3?rlkey=86k7oq7h5lk8rkw4q1a7zff87&st=8xsv1a1i&raw=1', playbackRate: 1.0, baseBpm: 90 },
+  { id: '3', name: 'Maracatu', style: 'Maracatu', filename: 'https://www.dropbox.com/scl/fi/2gk6xyzaei6aid94ug2ta/maracatu-01.mp3?rlkey=86k7oq7h5lk8rkw4q1a7zff87&st=8xsv1a1i&raw=1', playbackRate: 1.0, baseBpm: 95 },
   { id: '4', name: 'Ijexá', style: 'Ijexá', filename: 'https://www.dropbox.com/scl/fi/716qasyk52h28cev1hy57/ijexa.mp3?rlkey=bxnk5urq8yi2895pw4l1gz5ir&st=nunqv6w0&raw=1', playbackRate: 1.0, baseBpm: 90 },
 ];
 
