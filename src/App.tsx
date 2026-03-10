@@ -43,8 +43,8 @@ export default function App() {
         id: '1',
         name: 'Show Principal',
         songs: [
-          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, subdivision: 1 },
-          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, subdivision: 2 },
+          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, subdivision: 1, accents: [0] },
+          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, subdivision: 2, accents: [0] },
         ]
       }
     ];
@@ -115,7 +115,8 @@ export default function App() {
       name: saveSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
-      subdivision: config.subdivision
+      subdivision: config.subdivision,
+      accents: config.accents || [0]
     };
 
     setSetlists(prev => prev.map(s => {

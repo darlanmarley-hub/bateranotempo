@@ -8,6 +8,7 @@ export interface Song {
   bpm: number;
   beatsPerMeasure: number;
   subdivision: number;
+  accents: number[];
 }
 
 export interface Setlist {
@@ -60,7 +61,8 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       name: newSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
-      subdivision: config.subdivision
+      subdivision: config.subdivision,
+      accents: config.accents || [0]
     };
     const updatedSetlists = setlists.map(s => {
       if (s.id === activeSetlist.id) {
@@ -86,7 +88,8 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         ...config,
         bpm: song.bpm,
         beatsPerMeasure: song.beatsPerMeasure,
-        subdivision: song.subdivision as any
+        subdivision: song.subdivision as any,
+        accents: song.accents || [0]
       };
       engine.setConfig(newConfig);
       setConfig(newConfig);

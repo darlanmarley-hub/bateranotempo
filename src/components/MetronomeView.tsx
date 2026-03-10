@@ -184,12 +184,12 @@ export default function MetronomeView({
   return (
     <div className="flex flex-col items-center justify-start w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-36 pt-8 sm:pt-6">
       {/* Visualizer & Accents */}
-      <div className="flex flex-col items-center space-y-4 mb-8">
-        <div className="flex space-x-4">
+      <div className="flex flex-col items-center space-y-4 mb-8 w-full">
+        <div className="flex flex-wrap justify-center gap-2 sm:gap-4 max-w-full px-2">
           {Array.from({ length: config.beatsPerMeasure }).map((_, i) => (
-            <div key={i} className="flex flex-col items-center space-y-3">
+            <div key={i} className="flex flex-col items-center space-y-2 sm:space-y-3 mb-2">
               <motion.div
-                className={`w-4 h-4 rounded-full ${
+                className={`w-3 h-3 sm:w-4 sm:h-4 rounded-full ${
                   currentBeat === i 
                     ? (config.accents.includes(i) ? 'bg-yellow-400 scale-125' : 'bg-zinc-400 scale-125') 
                     : (config.accents.includes(i) ? 'bg-yellow-500/50' : 'bg-zinc-700')
@@ -199,7 +199,7 @@ export default function MetronomeView({
               />
               <button
                 onClick={() => toggleAccent(i)}
-                className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-colors ${
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-colors ${
                   config.accents.includes(i)
                     ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/50'
                     : 'bg-zinc-900 text-zinc-500 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-300'
