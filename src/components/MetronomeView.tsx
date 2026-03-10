@@ -284,20 +284,25 @@ export default function MetronomeView({
       </div>
 
       {/* Actions */}
-      <div className="flex flex-col sm:flex-row space-y-3 sm:space-y-0 sm:space-x-4 w-full max-w-xs sm:max-w-none justify-center">
+      <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 w-full max-w-xs sm:max-w-none justify-center items-start">
         <button
           onClick={handleTapTempo}
           className="px-6 py-3 rounded-full border border-zinc-700 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-all font-medium tracking-wide uppercase text-sm w-full sm:w-auto"
         >
           Tap Tempo
         </button>
-        <button
-          onClick={onSaveClick}
-          className="px-6 py-3 rounded-full border border-yellow-500 text-yellow-500 hover:bg-yellow-500 hover:text-black transition-all font-medium tracking-wide uppercase text-sm flex items-center justify-center space-x-2 w-full sm:w-auto"
-        >
-          <Save size={16} />
-          <span>Salvar no Show</span>
-        </button>
+        <div className="flex flex-col items-center space-y-2 w-full sm:w-auto">
+          <button
+            onClick={onSaveClick}
+            className="px-6 py-3 rounded-full border border-yellow-500 text-yellow-500 hover:bg-yellow-500 hover:text-black transition-all font-medium tracking-wide uppercase text-sm flex items-center justify-center space-x-2 w-full"
+          >
+            <Save size={16} />
+            <span>Salvar no Show</span>
+          </button>
+          <span className="text-[10px] text-zinc-500 font-medium uppercase tracking-wider text-center">
+            Crie primeiro sua pasta em "shows"
+          </span>
+        </div>
       </div>
 
       {/* Controls Grid */}
