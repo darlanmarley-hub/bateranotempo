@@ -7,12 +7,15 @@ export interface Loop {
   style: string;
   filename: string;
   playbackRate: number;
+  baseBpm: number;
 }
 
 // Hardcoded list of loops that come pre-installed with the app
 const PRE_INSTALLED_LOOPS: Loop[] = [
-  { id: '1', name: 'Forró', style: 'Forró', filename: 'https://www.dropbox.com/scl/fi/znwx7vf79gobtwobcefmz/forro-01.mp3?rlkey=ltuizz8p0c4la79vqjrco0ez2&st=kkqvmmgm&raw=1', playbackRate: 1.0 },
-  { id: '2', name: 'Xote', style: 'Xote', filename: 'https://www.dropbox.com/scl/fi/3zh21fzhsqy4nh37du21q/xote-01.mp3?rlkey=q02v42jh5nlge6rs8chq914ts&st=txqnjxe8&raw=1', playbackRate: 1.0 },
+  { id: '1', name: 'Forró', style: 'Forró', filename: 'https://www.dropbox.com/scl/fi/znwx7vf79gobtwobcefmz/forro-01.mp3?rlkey=ltuizz8p0c4la79vqjrco0ez2&st=kkqvmmgm&raw=1', playbackRate: 1.0, baseBpm: 100 },
+  { id: '2', name: 'Xote', style: 'Xote', filename: 'https://www.dropbox.com/scl/fi/3zh21fzhsqy4nh37du21q/xote-01.mp3?rlkey=q02v42jh5nlge6rs8chq914ts&st=txqnjxe8&raw=1', playbackRate: 1.0, baseBpm: 80 },
+  { id: '3', name: 'Maracatu', style: 'Maracatu', filename: 'https://www.dropbox.com/scl/fi/2gk6xyzaei6aid94ug2ta/maracatu-01.mp3?rlkey=86k7oq7h5lk8rkw4q1a7zff87&st=8xsv1a1i&raw=1', playbackRate: 1.0, baseBpm: 90 },
+  { id: '4', name: 'Ijexá', style: 'Ijexá', filename: 'https://www.dropbox.com/scl/fi/716qasyk52h28cev1hy57/ijexa.mp3?rlkey=bxnk5urq8yi2895pw4l1gz5ir&st=nunqv6w0&raw=1', playbackRate: 1.0, baseBpm: 90 },
 ];
 
 export default function LoopsView() {
@@ -69,10 +72,22 @@ export default function LoopsView() {
     }
   }, [loops, activeLoopId]);
 
-  const changeSpeed = (loopId: string, delta: number) => {
+  // Cleanup audio on unmount
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.src = '';
+      }
+    };
+  }, []);
+
+  const changeBpm = (loopId: string, deltaBpm: number) => {
     setLoops(prevLoops => prevLoops.map(l => {
       if (l.id === loopId) {
-        const newRate = Math.max(0.5, Math.min(2.0, l.playbackRate + delta));
+        const currentBpm = Math.round(l.baseBpm * l.playbackRate);
+        const newBpm = Math.max(30, Math.min(300, currentBpm + deltaBpm));
+        const newRate = newBpm / l.baseBpm;
         
         if (activeLoopId === loopId && audioRef.current) {
           audioRef.current.playbackRate = newRate;
@@ -83,9 +98,10 @@ export default function LoopsView() {
     }));
   };
 
-  const setSpeed = (loopId: string, newRate: number) => {
+  const setBpm = (loopId: string, newBpm: number) => {
     setLoops(prevLoops => prevLoops.map(l => {
       if (l.id === loopId) {
+        const newRate = newBpm / l.baseBpm;
         if (activeLoopId === loopId && audioRef.current) {
           audioRef.current.playbackRate = newRate;
         }
@@ -142,21 +158,24 @@ export default function LoopsView() {
                       <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">Andamento</span>
                       <div className="flex items-center space-x-3">
                         <button 
-                          onClick={() => setSpeed(loop.id, 1.0)}
+                          onClick={() => setBpm(loop.id, loop.baseBpm)}
                           className="flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider bg-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-700 px-3 py-1.5 rounded-lg transition-colors"
                         >
                           <RotateCcw size={12} />
                           <span>Reset</span>
                         </button>
-                        <span className="text-2xl sm:text-3xl font-black text-yellow-500 font-mono w-24 text-right">
-                          {loop.playbackRate.toFixed(2)}x
-                        </span>
+                        <div className="flex flex-col items-end">
+                          <span className="text-2xl sm:text-3xl font-black text-yellow-500 font-mono text-right">
+                            {Math.round(loop.baseBpm * loop.playbackRate)} BPM
+                          </span>
+                          <span className="text-[10px] text-zinc-500 font-mono mt-[-4px]">{loop.playbackRate.toFixed(2)}x</span>
+                        </div>
                       </div>
                     </div>
 
                     <div className="flex items-center space-x-3 sm:space-x-4">
                       <button 
-                        onClick={() => changeSpeed(loop.id, -0.05)} 
+                        onClick={() => changeBpm(loop.id, -1)} 
                         className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 active:scale-95"
                       >
                         <Minus size={24} />
@@ -164,16 +183,16 @@ export default function LoopsView() {
                       
                       <input 
                         type="range" 
-                        min="0.5" 
-                        max="2.0" 
-                        step="0.01"
-                        value={loop.playbackRate}
-                        onChange={(e) => setSpeed(loop.id, parseFloat(e.target.value))}
+                        min={Math.round(loop.baseBpm * 0.5)} 
+                        max={Math.round(loop.baseBpm * 2.0)} 
+                        step="1"
+                        value={Math.round(loop.baseBpm * loop.playbackRate)}
+                        onChange={(e) => setBpm(loop.id, parseInt(e.target.value))}
                         className="flex-1 h-3 bg-zinc-800 rounded-full appearance-none cursor-pointer accent-yellow-500"
                       />
                       
                       <button 
-                        onClick={() => changeSpeed(loop.id, 0.05)} 
+                        onClick={() => changeBpm(loop.id, 1)} 
                         className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 active:scale-95"
                       >
                         <Plus size={24} />

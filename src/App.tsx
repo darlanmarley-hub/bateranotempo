@@ -56,6 +56,14 @@ export default function App() {
     localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
   }, [setlists]);
 
+  // Stop metronome when changing tabs
+  useEffect(() => {
+    if (engineRef.current && isPlaying) {
+      engineRef.current.stop();
+      setIsPlaying(false);
+    }
+  }, [activeTab]);
+
   // Modal State
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [saveSongName, setSaveSongName] = useState('');
