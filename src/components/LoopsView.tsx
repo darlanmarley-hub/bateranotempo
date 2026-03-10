@@ -11,7 +11,8 @@ export interface Loop {
 
 // Hardcoded list of loops that come pre-installed with the app
 const PRE_INSTALLED_LOOPS: Loop[] = [
-  { id: '1', name: 'Forró 01', style: 'Forró', filename: 'https://www.dropbox.com/scl/fi/znwx7vf79gobtwobcefmz/forro-01.mp3?rlkey=ltuizz8p0c4la79vqjrco0ez2&st=kkqvmmgm&raw=1', playbackRate: 1.0 },
+  { id: '1', name: 'Forró', style: 'Forró', filename: 'https://www.dropbox.com/scl/fi/znwx7vf79gobtwobcefmz/forro-01.mp3?rlkey=ltuizz8p0c4la79vqjrco0ez2&st=kkqvmmgm&raw=1', playbackRate: 1.0 },
+  { id: '2', name: 'Xote', style: 'Xote', filename: 'https://www.dropbox.com/scl/fi/3zh21fzhsqy4nh37du21q/xote-01.mp3?rlkey=q02v42jh5nlge6rs8chq914ts&st=txqnjxe8&raw=1', playbackRate: 1.0 },
 ];
 
 export default function LoopsView() {
@@ -36,7 +37,7 @@ export default function LoopsView() {
       setIsPlaying(true);
       
       if (audioRef.current) {
-        const audioUrl = loop.filename.startsWith('http') ? loop.filename : `/loops/${loop.filename}`;
+        const audioUrl = loop.filename;
         if (currentAudioUrlRef.current !== audioUrl) {
           audioRef.current.src = audioUrl;
           currentAudioUrlRef.current = audioUrl;
