@@ -11,7 +11,7 @@ export interface Loop {
 
 // Hardcoded list of loops that come pre-installed with the app
 const PRE_INSTALLED_LOOPS: Loop[] = [
-  { id: '1', name: 'Forró 01', style: 'Forró', filename: 'forró-01.mp3', playbackRate: 1.0 },
+  { id: '1', name: 'Forró 01', style: 'Forró', filename: 'forro-01.mp3', playbackRate: 1.0 },
 ];
 
 export default function LoopsView() {
@@ -28,49 +28,45 @@ export default function LoopsView() {
   const togglePlay = (loop: Loop) => {
     if (activeLoopId === loop.id && isPlaying) {
       setIsPlaying(false);
+      if (audioRef.current) {
+        audioRef.current.pause();
+      }
     } else {
       setActiveLoopId(loop.id);
       setIsPlaying(true);
+      
+      if (audioRef.current) {
+        const audioUrl = `/loops/${loop.filename}`;
+        if (currentAudioUrlRef.current !== audioUrl) {
+          audioRef.current.src = audioUrl;
+          currentAudioUrlRef.current = audioUrl;
+          audioRef.current.load(); // Force load on mobile
+        }
+        audioRef.current.playbackRate = loop.playbackRate;
+        
+        const playPromise = audioRef.current.play();
+        if (playPromise !== undefined) {
+          playPromise.catch(e => {
+            console.error("Audio play error:", e);
+            setIsPlaying(false);
+            if (e.name === 'NotSupportedError' || e.message.includes('src')) {
+              alert(`Arquivo de áudio não encontrado ou formato não suportado: ${loop.filename}`);
+            }
+          });
+        }
+      }
     }
   };
 
+  // Keep playback rate in sync if it changes while playing
   useEffect(() => {
     if (audioRef.current && activeLoopId) {
       const loop = loops.find(l => l.id === activeLoopId);
       if (loop) {
-        // Points to the public/loops folder
-        const audioUrl = `/loops/${loop.filename}`;
-        let srcChanged = false;
-        
-        if (currentAudioUrlRef.current !== audioUrl) {
-          audioRef.current.src = audioUrl;
-          currentAudioUrlRef.current = audioUrl;
-          srcChanged = true;
-        }
-        
         audioRef.current.playbackRate = loop.playbackRate;
-        
-        if (isPlaying) {
-          if (srcChanged || audioRef.current.paused) {
-            audioRef.current.play().catch(e => {
-              console.error("Audio play error:", e);
-              // Handle missing file gracefully
-              if (e.name === 'NotSupportedError' || e.message.includes('src')) {
-                alert(`Arquivo de áudio não encontrado: ${loop.filename}\n\nPara que este loop funcione, você precisa fazer o upload do arquivo '${loop.filename}' para a pasta 'public/loops/' no editor de código.`);
-                setIsPlaying(false);
-              }
-            });
-          }
-        } else {
-          if (!audioRef.current.paused) {
-            audioRef.current.pause();
-          }
-        }
       }
-    } else if (audioRef.current) {
-      audioRef.current.pause();
     }
-  }, [activeLoopId, isPlaying, loops]);
+  }, [loops, activeLoopId]);
 
   const changeSpeed = (loopId: string, delta: number) => {
     setLoops(prevLoops => prevLoops.map(l => {

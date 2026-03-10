@@ -9,6 +9,7 @@ import LoopsView from './components/LoopsView';
 export default function App() {
   const [activeTab, setActiveTab] = useState('metronome');
   const engineRef = useRef<MetronomeEngine | null>(null);
+  const [isEngineReady, setIsEngineReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
   // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
@@ -84,6 +85,7 @@ export default function App() {
       engineRef.current.onStop = () => {
         setIsPlaying(false);
       };
+      setIsEngineReady(true);
     }
 
     return () => {
