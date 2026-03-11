@@ -196,6 +196,7 @@ export default function App() {
             engine={engineRef.current}
             smartFeatures={smartFeatures}
             setSmartFeatures={setSmartFeatures}
+            isPlaying={isPlaying}
           />
         )}
         {activeTab === 'setlists' && engineRef.current && (

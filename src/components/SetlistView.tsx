@@ -26,7 +26,7 @@ interface SetlistViewProps {
   setConfig: (config: MetronomeConfig) => void;
   setTab: (tab: string) => void;
   setlists: Setlist[];
-  setSetlists: (setlists: Setlist[]) => void;
+  setSetlists: React.Dispatch<React.SetStateAction<Setlist[]>>;
   onPlaySong: (song: Song) => void;
   isPlaying?: boolean;
   setIsPlaying?: (playing: boolean) => void;
@@ -250,6 +250,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
               {(provided) => (
                 <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
                   {activeSetlist.songs.map((song, index) => (
+                    // @ts-ignore
                     <Draggable key={song.id} draggableId={song.id} index={index}>
                       {(provided, snapshot) => (
                         <div 

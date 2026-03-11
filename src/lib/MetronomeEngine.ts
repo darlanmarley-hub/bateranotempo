@@ -33,6 +33,9 @@ export interface SmartFeatures {
     enabled: boolean;
     totalMeasures: number;
   };
+  aiAnalysis: {
+    enabled: boolean;
+  };
 }
 
 export class MetronomeEngine {
@@ -60,6 +63,7 @@ export class MetronomeEngine {
     dropMode: { enabled: false, playMeasures: 4, muteMeasures: 4 },
     ghostMode: { enabled: false, activeBeats: [] },
     readingMode: { enabled: false, totalMeasures: 16 },
+    aiAnalysis: { enabled: false },
   };
 
   // Tracking for smart features
@@ -67,9 +71,19 @@ export class MetronomeEngine {
   private lastProgressiveUpdate = 0;
   private isCurrentlyMuted = false;
 
+  // AI Analysis state
+  private micStream: MediaStream | null = null;
+  private micSource: MediaStreamAudioSourceNode | null = null;
+  private analyser: AnalyserNode | null = null;
+  private analysisInterval: number | null = null;
+  private expectedBeats: { time: number, beat: number }[] = [];
+  private precisionHistory: number[] = [];
+  private lastHitTime = 0;
+
   public onBeat?: (beat: number, subdivision: number, isMuted: boolean, measureCount: number) => void;
   public onBpmChange?: (bpm: number) => void;
   public onStop?: () => void;
+  public onAnalysisUpdate?: (data: { status: 'adiantando' | 'atrasando' | 'preciso' | 'ouvindo', precision: number }) => void;
 
   constructor() {}
 
@@ -91,6 +105,10 @@ export class MetronomeEngine {
     this.currentSubdivision = 0;
     this.measureCount = 0;
     this.isCurrentlyMuted = false;
+    this.precisionHistory = [];
+    if (this.onAnalysisUpdate) {
+      this.onAnalysisUpdate({ status: 'ouvindo', precision: 0 });
+    }
     this.lastProgressiveUpdate = this.audioContext!.currentTime;
     this.nextNoteTime = this.audioContext!.currentTime + 0.05;
     this.scheduler();
@@ -109,7 +127,117 @@ export class MetronomeEngine {
   }
 
   public setSmartFeatures(newFeatures: Partial<SmartFeatures>) {
+    const wasAiEnabled = this.smartFeatures.aiAnalysis?.enabled;
     this.smartFeatures = { ...this.smartFeatures, ...newFeatures };
+    
+    if (this.smartFeatures.aiAnalysis?.enabled && !wasAiEnabled) {
+      this.startMic();
+    } else if (!this.smartFeatures.aiAnalysis?.enabled && wasAiEnabled) {
+      this.stopMic();
+    }
+  }
+
+  private startMic() {
+    if (!navigator.mediaDevices) return;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+      this.micStream = stream;
+      this.initAudioContext();
+      if (this.audioContext) {
+        this.micSource = this.audioContext.createMediaStreamSource(stream);
+        this.analyser = this.audioContext.createAnalyser();
+        this.analyser.fftSize = 256;
+        this.micSource.connect(this.analyser);
+        this.startAnalysis();
+      }
+    }).catch(err => console.error("Mic access denied", err));
+  }
+
+  private stopMic() {
+    if (this.micStream) {
+      this.micStream.getTracks().forEach(t => t.stop());
+      this.micStream = null;
+    }
+    if (this.micSource) {
+      this.micSource.disconnect();
+      this.micSource = null;
+    }
+    if (this.analyser) {
+      this.analyser.disconnect();
+      this.analyser = null;
+    }
+    if (this.analysisInterval) {
+      window.clearInterval(this.analysisInterval);
+      this.analysisInterval = null;
+    }
+    this.precisionHistory = [];
+    if (this.onAnalysisUpdate) {
+      this.onAnalysisUpdate({ status: 'ouvindo', precision: 0 });
+    }
+  }
+
+  private startAnalysis() {
+    if (!this.analyser) return;
+    const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+    
+    this.analysisInterval = window.setInterval(() => {
+      if (!this.isPlaying) return;
+      
+      this.analyser!.getByteTimeDomainData(dataArray);
+      let max = 0;
+      for (let i = 0; i < dataArray.length; i++) {
+        const val = Math.abs(dataArray[i] - 128);
+        if (val > max) max = val;
+      }
+      
+      const now = this.audioContext!.currentTime;
+      // Threshold for drum hit (adjust if needed, 50 out of 128 is ~40% volume)
+      if (max > 40 && now - this.lastHitTime > 0.1) {
+        this.lastHitTime = now;
+        this.handleDrumHit(now);
+      }
+    }, 10);
+  }
+
+  private handleDrumHit(hitTime: number) {
+    if (this.expectedBeats.length === 0) return;
+    
+    let closestBeat = this.expectedBeats[0];
+    let minDiff = Math.abs(hitTime - closestBeat.time);
+    
+    for (let i = 1; i < this.expectedBeats.length; i++) {
+      const diff = Math.abs(hitTime - this.expectedBeats[i].time);
+      if (diff < minDiff) {
+        minDiff = diff;
+        closestBeat = this.expectedBeats[i];
+      }
+    }
+    
+    // If the closest beat is too far away (e.g., > 0.3s), ignore it
+    if (minDiff > 0.3) return;
+    
+    // Calculate precision (0 to 100%)
+    // Let's say 0 diff = 100%, 0.1 diff = 0%
+    let precision = Math.max(0, 100 - (minDiff / 0.1) * 100);
+    
+    let status: 'adiantando' | 'atrasando' | 'preciso' = 'preciso';
+    if (minDiff > 0.03) { // 30ms tolerance for "preciso"
+      if (hitTime < closestBeat.time) {
+        status = 'adiantando';
+      } else {
+        status = 'atrasando';
+      }
+    }
+    
+    this.precisionHistory.push(precision);
+    if (this.precisionHistory.length > 8) this.precisionHistory.shift();
+    const avgPrecision = this.precisionHistory.reduce((a, b) => a + b, 0) / this.precisionHistory.length;
+    
+    if (this.onAnalysisUpdate) {
+      this.onAnalysisUpdate({
+        status,
+        precision: Math.round(avgPrecision)
+      });
+    }
   }
 
   private nextNote() {
@@ -166,6 +294,13 @@ export class MetronomeEngine {
 
   private scheduleNote(beatNumber: number, subdivisionNumber: number, time: number) {
     this.checkProgressiveBpm();
+
+    // Track expected beats for AI Analysis (only main beats, not subdivisions)
+    if (subdivisionNumber === 0) {
+      this.expectedBeats.push({ time, beat: beatNumber });
+      const now = this.audioContext!.currentTime;
+      this.expectedBeats = this.expectedBeats.filter(b => b.time > now - 1 && b.time < now + 2);
+    }
 
     let isMuted = this.isCurrentlyMuted;
 
