@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
+import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 
 export interface Song {
   id: string;
@@ -9,11 +10,13 @@ export interface Song {
   beatsPerMeasure: number;
   subdivision: number;
   accents: number[];
+  practiceTime?: number;
 }
 
 export interface Setlist {
   id: string;
   name: string;
+  type?: 'show' | 'study';
   songs: Song[];
 }
 
@@ -27,11 +30,12 @@ interface SetlistViewProps {
   onPlaySong: (song: Song) => void;
   isPlaying?: boolean;
   setIsPlaying?: (playing: boolean) => void;
-  activeSongName?: string | null;
+  activeSongId?: string | null;
 }
 
-export default function SetlistView({ engine, config, setConfig, setTab, setlists, setSetlists, onPlaySong, isPlaying, setIsPlaying, activeSongName }: SetlistViewProps) {
+export default function SetlistView({ engine, config, setConfig, setTab, setlists, setSetlists, onPlaySong, isPlaying, setIsPlaying, activeSongId }: SetlistViewProps) {
   const [activeSetlistId, setActiveSetlistId] = useState<string | null>(null);
+  const [viewType, setViewType] = useState<'show' | 'study'>('show');
   const [newSetlistName, setNewSetlistName] = useState('');
   const [isAddingSetlist, setIsAddingSetlist] = useState(false);
 
@@ -42,11 +46,77 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   const activeSetlist = setlists.find(s => s.id === activeSetlistId);
 
+  // Practice Timer Logic
+  const [activeSessionTime, setActiveSessionTime] = useState(0);
+  const sessionTimerRef = useRef<number | null>(null);
+  const lastTickRef = useRef<number>(Date.now());
+  const accumulatedTimeRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (isPlaying && activeSongId && activeSetlist?.type === 'study') {
+      lastTickRef.current = Date.now();
+      setActiveSessionTime(0); // Reset local session time when starting
+      accumulatedTimeRef.current = 0;
+      
+      sessionTimerRef.current = window.setInterval(() => {
+        const now = Date.now();
+        const delta = Math.floor((now - lastTickRef.current) / 1000);
+        if (delta > 0) {
+          lastTickRef.current = now;
+          accumulatedTimeRef.current += delta;
+          setActiveSessionTime(accumulatedTimeRef.current);
+        }
+      }, 1000);
+    } else {
+      if (sessionTimerRef.current) {
+        clearInterval(sessionTimerRef.current);
+        sessionTimerRef.current = null;
+      }
+      
+      // Save accumulated time to setlists when stopping
+      if (accumulatedTimeRef.current > 0 && activeSongId && activeSetlist?.type === 'study') {
+        const timeToSave = accumulatedTimeRef.current;
+        setSetlists(prevSetlists => prevSetlists.map(s => {
+          if (s.id === activeSetlist.id) {
+            return {
+              ...s,
+              songs: s.songs.map(song =>
+                song.id === activeSongId
+                  ? { ...song, practiceTime: (song.practiceTime || 0) + timeToSave }
+                  : song
+              )
+            };
+          }
+          return s;
+        }));
+        accumulatedTimeRef.current = 0;
+        setActiveSessionTime(0);
+      }
+    }
+
+    return () => {
+      if (sessionTimerRef.current) {
+        clearInterval(sessionTimerRef.current);
+        sessionTimerRef.current = null;
+      }
+    };
+  }, [isPlaying, activeSongId, activeSetlist?.id, activeSetlist?.type, setSetlists]);
+
+  const formatTime = (seconds: number) => {
+    const h = Math.floor(seconds / 3600);
+    const m = Math.floor((seconds % 3600) / 60);
+    const s = seconds % 60;
+    if (h > 0) return `${h}h ${m}m ${s}s`;
+    if (m > 0) return `${m}m ${s}s`;
+    return `${s}s`;
+  };
+
   const handleCreateSetlist = () => {
     if (!newSetlistName.trim()) return;
     const newSetlist: Setlist = {
       id: Date.now().toString(),
       name: newSetlistName,
+      type: viewType,
       songs: []
     };
     setSetlists([...setlists, newSetlist]);
@@ -78,7 +148,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handlePlaySong = (song: Song) => {
     if (editingSongId) return; // Prevent playing while editing
     
-    const isThisSongPlaying = isPlaying && activeSongName === song.name;
+    const isThisSongPlaying = isPlaying && activeSongId === song.id;
 
     if (isThisSongPlaying) {
       engine.stop();
@@ -146,6 +216,18 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     }
   };
 
+  const handleDragEnd = (result: DropResult) => {
+    if (!result.destination || !activeSetlist) return;
+    const items = Array.from(activeSetlist.songs);
+    const [reorderedItem] = items.splice(result.source.index, 1);
+    items.splice(result.destination.index, 0, reorderedItem);
+
+    const updatedSetlists = setlists.map(s =>
+      s.id === activeSetlist.id ? { ...s, songs: items } : s
+    );
+    setSetlists(updatedSetlists);
+  };
+
   if (activeSetlist) {
     return (
       <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
@@ -159,82 +241,106 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         <div className="space-y-3">
           {activeSetlist.songs.length === 0 && !isAddingSong && (
             <div className="text-center py-8 text-zinc-500">
-              Nenhuma música neste show ainda.
+              Nenhuma música neste {activeSetlist.type === 'study' ? 'estudo' : 'show'} ainda.
             </div>
           )}
-          {activeSetlist.songs.map((song, index) => (
-            <div 
-              key={song.id} 
-              onClick={() => handlePlaySong(song)}
-              className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer hover:border-yellow-500/50 transition-colors space-y-3 sm:space-y-0"
-            >
-              <div className="flex items-center space-x-3 sm:space-x-4 w-full sm:w-auto">
-                <span className="text-zinc-600 font-black text-lg sm:text-xl w-6 text-center shrink-0">{index + 1}</span>
-                <div className="flex-1 min-w-0">
-                  {editingSongId === song.id ? (
-                    <input
-                      autoFocus
-                      type="text"
-                      value={editSongName}
-                      onChange={(e) => setEditSongName(e.target.value)}
-                      onClick={(e) => e.stopPropagation()}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') handleSaveEditSong(song.id);
-                        if (e.key === 'Escape') handleCancelEditSong();
-                      }}
-                      className="w-full bg-zinc-950 text-white rounded-lg px-3 py-1 border border-yellow-500 focus:outline-none text-sm sm:text-base"
-                    />
-                  ) : (
-                    <h4 className="text-white font-bold text-sm sm:text-base truncate">{song.name}</h4>
-                  )}
-                  <div className="flex space-x-2 mt-1">
-                    <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
-                    <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/4</span>
-                  </div>
-                </div>
-              </div>
-              <div className="flex items-center justify-end space-x-2 w-full sm:w-auto border-t border-zinc-800 sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 shrink-0">
-                {editingSongId === song.id ? (
-                  <>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleCancelEditSong(); }} 
-                      className="p-2 sm:p-3 text-zinc-500 hover:text-zinc-300 transition-colors"
-                    >
-                      <X size={20} />
-                    </button>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleSaveEditSong(song.id); }} 
-                      className="p-2 sm:p-3 text-yellow-500 hover:text-yellow-400 transition-colors"
-                    >
-                      <Save size={20} />
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleEditSong(song); }} 
-                      className="p-2 sm:p-3 text-zinc-600 hover:text-blue-400 transition-colors"
-                    >
-                      <Edit2 size={18} />
-                    </button>
-                    <button 
-                      onClick={(e) => { e.stopPropagation(); handleDeleteSong(song.id); }} 
-                      className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors"
-                    >
-                      <Trash2 size={20} />
-                    </button>
-                    <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center ${isPlaying && activeSongName === song.name ? 'bg-red-500/10 text-red-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
-                      {isPlaying && activeSongName === song.name ? (
-                        <Square size={18} fill="currentColor" />
-                      ) : (
-                        <Play size={18} fill="currentColor" className="ml-1" />
+          
+          <DragDropContext onDragEnd={handleDragEnd}>
+            <Droppable droppableId="songs">
+              {(provided) => (
+                <div {...provided.droppableProps} ref={provided.innerRef} className="space-y-3">
+                  {activeSetlist.songs.map((song, index) => (
+                    <Draggable key={song.id} draggableId={song.id} index={index}>
+                      {(provided, snapshot) => (
+                        <div 
+                          ref={provided.innerRef}
+                          {...provided.draggableProps}
+                          onClick={() => handlePlaySong(song)}
+                          className={`bg-zinc-900 border ${snapshot.isDragging ? 'border-yellow-500 shadow-xl z-50' : 'border-zinc-800'} rounded-2xl p-3 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between cursor-pointer hover:border-yellow-500/50 transition-colors space-y-3 sm:space-y-0`}
+                        >
+                          <div className="flex items-center space-x-3 sm:space-x-4 w-full sm:w-auto">
+                            <div {...provided.dragHandleProps} className="text-zinc-600 hover:text-white cursor-grab active:cursor-grabbing p-1">
+                              <GripVertical size={20} />
+                            </div>
+                            <span className="text-zinc-600 font-black text-lg sm:text-xl w-6 text-center shrink-0">{index + 1}</span>
+                            <div className="flex-1 min-w-0">
+                              {editingSongId === song.id ? (
+                                <input
+                                  autoFocus
+                                  type="text"
+                                  value={editSongName}
+                                  onChange={(e) => setEditSongName(e.target.value)}
+                                  onClick={(e) => e.stopPropagation()}
+                                  onKeyDown={(e) => {
+                                    if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                    if (e.key === 'Escape') handleCancelEditSong();
+                                  }}
+                                  className="w-full bg-zinc-950 text-white rounded-lg px-3 py-1 border border-yellow-500 focus:outline-none text-sm sm:text-base"
+                                />
+                              ) : (
+                                <h4 className="text-white font-bold text-sm sm:text-base truncate">{song.name}</h4>
+                              )}
+                              <div className="flex flex-wrap items-center gap-2 mt-1">
+                                <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
+                                <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/4</span>
+                                {activeSetlist.type === 'study' && (
+                                  <span className="bg-blue-500/10 text-blue-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md flex items-center">
+                                    <Clock size={10} className="mr-1" />
+                                    {formatTime((song.practiceTime || 0) + (activeSongId === song.id ? activeSessionTime : 0))}
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                          <div className="flex items-center justify-end space-x-2 w-full sm:w-auto border-t border-zinc-800 sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 shrink-0">
+                            {editingSongId === song.id ? (
+                              <>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleCancelEditSong(); }} 
+                                  className="p-2 sm:p-3 text-zinc-500 hover:text-zinc-300 transition-colors"
+                                >
+                                  <X size={20} />
+                                </button>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleSaveEditSong(song.id); }} 
+                                  className="p-2 sm:p-3 text-yellow-500 hover:text-yellow-400 transition-colors"
+                                >
+                                  <Save size={20} />
+                                </button>
+                              </>
+                            ) : (
+                              <>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleEditSong(song); }} 
+                                  className="p-2 sm:p-3 text-zinc-600 hover:text-blue-400 transition-colors"
+                                >
+                                  <Edit2 size={18} />
+                                </button>
+                                <button 
+                                  onClick={(e) => { e.stopPropagation(); handleDeleteSong(song.id); }} 
+                                  className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors"
+                                >
+                                  <Trash2 size={20} />
+                                </button>
+                                <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-full flex items-center justify-center ${isPlaying && activeSongId === song.id ? 'bg-red-500/10 text-red-500' : 'bg-yellow-500/10 text-yellow-500'}`}>
+                                  {isPlaying && activeSongId === song.id ? (
+                                    <Square size={18} fill="currentColor" />
+                                  ) : (
+                                    <Play size={18} fill="currentColor" className="ml-1" />
+                                  )}
+                                </div>
+                              </>
+                            )}
+                          </div>
+                        </div>
                       )}
-                    </div>
-                  </>
-                )}
-              </div>
-            </div>
-          ))}
+                    </Draggable>
+                  ))}
+                  {provided.placeholder}
+                </div>
+              )}
+            </Droppable>
+          </DragDropContext>
         </div>
 
         {!isAddingSong ? (
@@ -273,11 +379,26 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
       <div className="flex items-center space-x-3 mb-2">
         <FolderOpen size={28} className="text-yellow-500" />
-        <h2 className="text-2xl font-black text-white tracking-tight">Meus Shows</h2>
+        <h2 className="text-2xl font-black text-white tracking-tight">Repertório</h2>
+      </div>
+
+      <div className="flex bg-zinc-900 rounded-xl p-1">
+        <button
+          onClick={() => setViewType('show')}
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${viewType === 'show' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Shows
+        </button>
+        <button
+          onClick={() => setViewType('study')}
+          className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${viewType === 'study' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Estudos
+        </button>
       </div>
 
       <div className="grid grid-cols-1 gap-4">
-        {setlists.map(setlist => (
+        {setlists.filter(s => (s.type || 'show') === viewType).map(setlist => (
           <div key={setlist.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 sm:p-4 flex items-center justify-between hover:border-zinc-700 transition-colors cursor-pointer" onClick={() => setActiveSetlistId(setlist.id)}>
             <div className="flex items-center space-x-3 sm:space-x-4">
               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 shrink-0">
@@ -293,9 +414,9 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
             </button>
           </div>
         ))}
-        {setlists.length === 0 && !isAddingSetlist && (
+        {setlists.filter(s => (s.type || 'show') === viewType).length === 0 && !isAddingSetlist && (
           <div className="text-center py-8 text-zinc-500">
-            Nenhum show criado.
+            Nenhum {viewType === 'show' ? 'show' : 'estudo'} criado.
           </div>
         )}
       </div>
@@ -303,18 +424,18 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       {!isAddingSetlist ? (
         <button onClick={() => setIsAddingSetlist(true)} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2">
           <Plus size={20} />
-          <span>Novo Show (Pasta)</span>
+          <span>Novo {viewType === 'show' ? 'Show' : 'Estudo'} (Pasta)</span>
         </button>
       ) : (
         <div className="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 space-y-4">
           <div>
-            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Show</label>
+            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do {viewType === 'show' ? 'Show' : 'Estudo'}</label>
             <input
               autoFocus
               type="text"
               value={newSetlistName}
               onChange={e => setNewSetlistName(e.target.value)}
-              placeholder="Ex: Show de Sábado"
+              placeholder={viewType === 'show' ? "Ex: Show de Sábado" : "Ex: Rotina de Aquecimento"}
               className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
             />
           </div>

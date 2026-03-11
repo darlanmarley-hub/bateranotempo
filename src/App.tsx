@@ -35,7 +35,9 @@ export default function App() {
     const saved = localStorage.getItem('metronome_setlists');
     if (saved) {
       try {
-        return JSON.parse(saved);
+        const parsed = JSON.parse(saved);
+        // Ensure legacy setlists have a type
+        return parsed.map((s: Setlist) => ({ ...s, type: s.type || 'show' }));
       } catch (e) {
         console.error('Failed to parse setlists from localStorage', e);
       }
@@ -44,9 +46,18 @@ export default function App() {
       {
         id: '1',
         name: 'Show Principal',
+        type: 'show',
         songs: [
           { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, subdivision: 1, accents: [0] },
           { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, subdivision: 2, accents: [0] },
+        ]
+      },
+      {
+        id: '2',
+        name: 'Rotina de Aquecimento',
+        type: 'study',
+        songs: [
+          { id: 's3', name: 'Single Strokes', bpm: 90, beatsPerMeasure: 4, subdivision: 2, accents: [0] },
         ]
       }
     ];
@@ -68,15 +79,19 @@ export default function App() {
   // Modal State
   const [isSaveModalOpen, setIsSaveModalOpen] = useState(false);
   const [saveSongName, setSaveSongName] = useState('');
+  const [saveType, setSaveType] = useState<'show' | 'study'>('show');
   const [saveSetlistId, setSaveSetlistId] = useState('');
   const [newSetlistName, setNewSetlistName] = useState('');
-  const [activeSongName, setActiveSongName] = useState<string | null>(null);
+  const [activeSongId, setActiveSongId] = useState<string | null>(null);
 
   useEffect(() => {
-    if (setlists.length > 0 && !saveSetlistId) {
-      setSaveSetlistId(setlists[0].id);
+    const filteredSetlists = setlists.filter(s => (s.type || 'show') === saveType);
+    if (filteredSetlists.length > 0 && !filteredSetlists.find(s => s.id === saveSetlistId)) {
+      setSaveSetlistId(filteredSetlists[0].id);
+    } else if (filteredSetlists.length === 0) {
+      setSaveSetlistId('new');
     }
-  }, [setlists, saveSetlistId]);
+  }, [setlists, saveSetlistId, saveType]);
 
   useEffect(() => {
     if (!engineRef.current) {
@@ -115,6 +130,7 @@ export default function App() {
       const newSetlist: Setlist = {
         id: Date.now().toString(),
         name: newSetlistName,
+        type: saveType,
         songs: []
       };
       targetSetlistId = newSetlist.id;
@@ -153,6 +169,9 @@ export default function App() {
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
   ];
 
+  const activeSong = setlists.flatMap(s => s.songs).find(s => s.id === activeSongId);
+  const activeSongName = activeSong ? activeSong.name : null;
+
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
       {/* Main Content Area */}
@@ -163,7 +182,7 @@ export default function App() {
             config={config}
             setConfig={(newConfig) => {
               setConfig(newConfig);
-              setActiveSongName(null); // Clear active song when manually changed
+              setActiveSongId(null); // Clear active song when manually changed
             }}
             isPlaying={isPlaying}
             setIsPlaying={setIsPlaying}
@@ -187,10 +206,10 @@ export default function App() {
             setTab={setActiveTab}
             setlists={setlists}
             setSetlists={setSetlists}
-            onPlaySong={(song) => setActiveSongName(song.name)}
+            onPlaySong={(song) => setActiveSongId(song.id)}
             isPlaying={isPlaying}
             setIsPlaying={setIsPlaying}
-            activeSongName={activeSongName}
+            activeSongId={activeSongId}
           />
         )}
         {activeTab === 'loops' && (
@@ -226,47 +245,62 @@ export default function App() {
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm">
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl w-full max-w-md p-6 shadow-2xl">
             <div className="flex justify-between items-center mb-6">
-              <h3 className="text-xl font-black text-white">Salvar no Show</h3>
+              <h3 className="text-xl font-black text-white">Salvar</h3>
               <button onClick={() => setIsSaveModalOpen(false)} className="text-zinc-500 hover:text-white transition-colors">
                 <X size={24} />
               </button>
             </div>
             
             <div className="space-y-4">
+              <div className="flex bg-zinc-950 rounded-xl p-1 border border-zinc-800">
+                <button
+                  onClick={() => setSaveType('show')}
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${saveType === 'show' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+                >
+                  Show
+                </button>
+                <button
+                  onClick={() => setSaveType('study')}
+                  className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${saveType === 'study' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+                >
+                  Estudo
+                </button>
+              </div>
+
               <div>
-                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome da Música</label>
+                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome da Música / Exercício</label>
                 <input
                   autoFocus
                   type="text"
                   value={saveSongName}
                   onChange={e => setSaveSongName(e.target.value)}
-                  placeholder="Ex: Abertura do Show"
+                  placeholder={saveType === 'show' ? "Ex: Abertura do Show" : "Ex: Aquecimento 1"}
                   className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Salvar em qual Show (Pasta)?</label>
+                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Salvar em qual {saveType === 'show' ? 'Show' : 'Estudo'} (Pasta)?</label>
                 <select
                   value={saveSetlistId}
                   onChange={e => setSaveSetlistId(e.target.value)}
                   className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none appearance-none"
                 >
-                  {setlists.map(s => (
+                  {setlists.filter(s => (s.type || 'show') === saveType).map(s => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
-                  <option value="new">+ Criar Novo Show</option>
+                  <option value="new">+ Criar Novo {saveType === 'show' ? 'Show' : 'Estudo'}</option>
                 </select>
               </div>
 
               {saveSetlistId === 'new' && (
                 <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Novo Show</label>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Novo {saveType === 'show' ? 'Show' : 'Estudo'}</label>
                   <input
                     type="text"
                     value={newSetlistName}
                     onChange={e => setNewSetlistName(e.target.value)}
-                    placeholder="Ex: Show de Sábado"
+                    placeholder={saveType === 'show' ? "Ex: Show de Sábado" : "Ex: Rotina Diária"}
                     className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
                   />
                 </div>
