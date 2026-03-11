@@ -1,26 +1,47 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus } from 'lucide-react';
 
 export interface Rudiment {
   id: string;
   name: string;
-  imageUrl: string;
-  audioUrl: string;
+  imageUrl?: string;
+  videoUrl?: string;
+  audioUrl?: string;
+  visualizer?: {
+    bpm: number;
+    offsetSeconds: number;
+    notesPerBeat: number; // e.g., 4 for 16th notes
+    notes: { x: number; y: number }[]; // X and Y percentages (0-100)
+  };
 }
+
+// Mapeamento aproximado das 16 notas na imagem do Single Stroke Roll
+const singleStrokeNotes = Array.from({ length: 16 }).map((_, i) => {
+  const startX = 10.5;
+  const endX = 89.5;
+  const gap = 3.5; // Espaço extra no meio
+  const step = (endX - startX - gap) / 15;
+  return {
+    x: startX + (i * step) + (i >= 8 ? gap : 0),
+    y: 42
+  };
+});
 
 // Placeholder list of rudiments. You can update the URLs when you have them!
 const RUDIMENTS: Rudiment[] = [
   {
     id: '1',
     name: 'Single Stroke Roll',
-    imageUrl: 'https://www.dropbox.com/scl/fi/5jrt2jgc5h3ew99uh82bw/single-stroke-roll.jpeg?rlkey=1bm266ehck1w956kpbbklpqlc&st=oubalhon&raw=1',
-    audioUrl: 'https://www.dropbox.com/scl/fi/i5dfd0u91041t515ulkv2/Single-Stroke-Roll.mp3?rlkey=vurrygnmrlyvncsic7c14e5v0&st=d0k330ae&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/fo1g7d285d8i0crc537jr/single-stroke.mp4?rlkey=vtz5es1r3wbnzvn9quv0nqwvo&st=4u1456o3&raw=1',
   }
 ];
 
 export default function RudimentsView() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Cleanup audio on unmount
@@ -33,23 +54,63 @@ export default function RudimentsView() {
     };
   }, []);
 
+  // Update playback rate when it changes
+  useEffect(() => {
+    if (activeId) {
+      const rudiment = RUDIMENTS.find(r => r.id === activeId);
+      if (rudiment?.videoUrl) {
+        const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
+        if (videoEl) videoEl.playbackRate = playbackRate;
+      } else if (audioRef.current) {
+        audioRef.current.playbackRate = playbackRate;
+      }
+    }
+  }, [playbackRate, activeId]);
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
+  };
+
   const togglePlay = (rudiment: Rudiment) => {
-    if (!rudiment.audioUrl) {
-      alert('O áudio para este rudimento ainda não foi adicionado.');
+    if (!rudiment.audioUrl && !rudiment.videoUrl) {
+      alert('A mídia para este rudimento ainda não foi adicionada.');
       return;
     }
 
     if (activeId === rudiment.id && isPlaying) {
       setIsPlaying(false);
-      if (audioRef.current) {
+      if (rudiment.videoUrl) {
+        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+        videoEl?.pause();
+      } else if (audioRef.current) {
         audioRef.current.pause();
       }
     } else {
       setActiveId(rudiment.id);
       setIsPlaying(true);
       
-      if (audioRef.current) {
+      if (rudiment.videoUrl) {
+        audioRef.current?.pause();
+        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+        if (videoEl) {
+          videoEl.currentTime = 0;
+          videoEl.playbackRate = playbackRate;
+          const playPromise = videoEl.play();
+          if (playPromise !== undefined) {
+            playPromise.catch(e => {
+              console.error("Video play error:", e);
+              setIsPlaying(false);
+            });
+          }
+        }
+      } else if (audioRef.current && rudiment.audioUrl) {
+        // Pause any playing videos
+        document.querySelectorAll('video').forEach(v => v.pause());
+        
         audioRef.current.src = rudiment.audioUrl;
+        audioRef.current.playbackRate = playbackRate;
         audioRef.current.load();
         
         const playPromise = audioRef.current.play();
@@ -57,7 +118,7 @@ export default function RudimentsView() {
           playPromise.catch(e => {
             console.error("Audio play error:", e);
             setIsPlaying(false);
-            alert(`Erro ao reproduzir o áudio: ${rudiment.audioUrl}`);
+            alert(`Erro ao reproduzir o áudio.`);
           });
         }
       }
@@ -73,55 +134,136 @@ export default function RudimentsView() {
       
       <audio 
         ref={audioRef} 
-        onEnded={() => setIsPlaying(false)} 
+        onEnded={() => {
+          setIsPlaying(false);
+          setCurrentTime(0);
+        }}
+        onTimeUpdate={handleTimeUpdate}
         playsInline 
         preload="auto" 
       />
 
       <div className="space-y-6">
-        {RUDIMENTS.map(rudiment => (
-          <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
-            <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
-            
-            {/* Image Container */}
-            <div className="w-full bg-white rounded-2xl overflow-hidden flex items-center justify-center min-h-[120px] border border-zinc-800/50 p-4">
-              {rudiment.imageUrl ? (
-                <img 
-                  src={rudiment.imageUrl} 
-                  alt={`Partitura de ${rudiment.name}`} 
-                  className="w-full h-auto object-contain rounded-xl" 
-                  referrerPolicy="no-referrer" 
-                />
-              ) : (
-                <span className="text-zinc-500 text-sm font-medium uppercase tracking-wider">Imagem não disponível</span>
-              )}
-            </div>
+        {RUDIMENTS.map(rudiment => {
+          // Calculate which note should be highlighted
+          let activeNoteIndex = -1;
 
-            {/* Play Button */}
-            <div className="flex justify-end">
-              <button 
-                onClick={() => togglePlay(rudiment)}
-                className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg ${
-                  activeId === rudiment.id && isPlaying 
-                    ? 'bg-red-500 text-white shadow-red-500/20' 
-                    : 'bg-yellow-500 text-black shadow-yellow-500/20'
-                }`}
-              >
-                {activeId === rudiment.id && isPlaying ? (
-                  <>
-                    <Square size={20} fill="currentColor" />
-                    <span>Parar Áudio</span>
-                  </>
-                ) : (
-                  <>
-                    <Play size={20} fill="currentColor" />
-                    <span>Ouvir Exemplo</span>
-                  </>
-                )}
-              </button>
+          if (rudiment.visualizer && activeId === rudiment.id && isPlaying) {
+            const timePerNote = 60 / rudiment.visualizer.bpm / rudiment.visualizer.notesPerBeat;
+            const timeSinceStart = currentTime - rudiment.visualizer.offsetSeconds;
+            if (timeSinceStart >= 0) {
+              activeNoteIndex = Math.floor(timeSinceStart / timePerNote);
+            }
+          }
+
+          return (
+            <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
+              <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
+              
+              {/* Media Container */}
+              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-4">
+                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl aspect-[16/6] sm:aspect-[16/4.5] bg-white flex items-center justify-center">
+                  {rudiment.videoUrl ? (
+                    <video
+                      id={`video-${rudiment.id}`}
+                      src={rudiment.videoUrl}
+                      className="w-full h-full object-cover scale-[1.35] sm:scale-[1.25] block pointer-events-none"
+                      playsInline
+                      onPlay={() => {
+                        setActiveId(rudiment.id);
+                        setIsPlaying(true);
+                        audioRef.current?.pause();
+                      }}
+                      onPause={() => {
+                        if (activeId === rudiment.id) setIsPlaying(false);
+                      }}
+                      onEnded={() => {
+                        if (activeId === rudiment.id) setIsPlaying(false);
+                      }}
+                    />
+                  ) : rudiment.imageUrl ? (
+                    <>
+                      <img 
+                        src={rudiment.imageUrl} 
+                        alt={`Partitura de ${rudiment.name}`} 
+                        className="w-full h-auto block rounded-xl" 
+                        referrerPolicy="no-referrer" 
+                      />
+                      {/* Visualizer Overlay */}
+                      {rudiment.visualizer && activeId === rudiment.id && isPlaying && (
+                        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                          {rudiment.visualizer.notes.map((note, index) => {
+                            const isActive = index === activeNoteIndex;
+                            return (
+                              <div
+                                key={index}
+                                className={`absolute w-4 h-4 sm:w-6 sm:h-6 rounded-full -ml-2 -mt-2 sm:-ml-3 sm:-mt-3 transition-all duration-75 shadow-lg ${
+                                  isActive 
+                                    ? 'bg-yellow-500 scale-100 opacity-90 shadow-yellow-500/50' 
+                                    : 'bg-yellow-500/0 scale-50 opacity-0'
+                                }`}
+                                style={{ left: `${note.x}%`, top: `${note.y}%` }}
+                              />
+                            );
+                          })}
+                        </div>
+                      )}
+                    </>
+                  ) : (
+                    <div className="min-h-[120px] flex items-center justify-center">
+                      <span className="text-zinc-500 text-sm font-medium uppercase tracking-wider">Imagem não disponível</span>
+                    </div>
+                  )}
+                </div>
+              </div>
+
+              {/* Controls */}
+              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                {/* Speed Control */}
+                <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Velocidade</span>
+                  <button 
+                    onClick={() => setPlaybackRate(p => Math.max(0.25, p - 0.25))} 
+                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
+                    disabled={playbackRate <= 0.25}
+                  >
+                    <Minus size={18} />
+                  </button>
+                  <span className="text-sm font-bold text-white w-12 text-center">{playbackRate}x</span>
+                  <button 
+                    onClick={() => setPlaybackRate(p => Math.min(2.0, p + 0.25))} 
+                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
+                    disabled={playbackRate >= 2.0}
+                  >
+                    <Plus size={18} />
+                  </button>
+                </div>
+
+                {/* Play Button */}
+                <button 
+                  onClick={() => togglePlay(rudiment)}
+                  className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
+                    activeId === rudiment.id && isPlaying 
+                      ? 'bg-red-500 text-white shadow-red-500/20' 
+                      : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                  }`}
+                >
+                  {activeId === rudiment.id && isPlaying ? (
+                    <>
+                      <Square size={20} fill="currentColor" />
+                      <span>Parar Áudio</span>
+                    </>
+                  ) : (
+                    <>
+                      <Play size={20} fill="currentColor" />
+                      <span>Ouvir Exemplo</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );
