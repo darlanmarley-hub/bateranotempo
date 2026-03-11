@@ -1,5 +1,5 @@
 {
-  "name": "BeatMaster",
+  "name": "Batera no Tempo",
   "description": "O metrônomo definitivo para bateristas e músicos, com treinador de groove, ritmos brasileiros e análise de tempo.",
   "requestFramePermissions": [
     "microphone"

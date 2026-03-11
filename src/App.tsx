@@ -6,6 +6,7 @@ import SmartFeaturesView from './components/SmartFeaturesView';
 import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
+import Logo from './components/Logo';
 
 export default function App() {
   const [activeTab, setActiveTab] = useState('metronome');
@@ -155,6 +156,11 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
+      {/* Global Header */}
+      <div className="flex items-center justify-center h-16 border-b border-zinc-900 bg-black shrink-0 z-10">
+        <Logo />
+      </div>
+
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'metronome' && engineRef.current && (

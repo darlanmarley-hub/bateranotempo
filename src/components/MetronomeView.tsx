@@ -182,7 +182,7 @@ export default function MetronomeView({
   };
 
   return (
-    <div className="flex flex-col items-center justify-start w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-36 pt-8 sm:pt-6">
+    <div className="flex flex-col items-center justify-start w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-36 pt-4 sm:pt-4">
       {/* Visualizer & Accents */}
       <div className="flex flex-col items-center space-y-4 mb-8 w-full">
         <div className="flex flex-wrap justify-center gap-2 sm:gap-4 max-w-full px-2">
