@@ -1,23 +1,36 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, BrainCircuit, Activity } from 'lucide-react';
+import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square } from 'lucide-react';
 import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
+
+const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, className?: string }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+    <ellipse cx="10" cy="16" rx="3.5" ry="2.5" transform="rotate(-20 10 16)" fill="currentColor" stroke="none" />
+    <line x1="13" y1="16" x2="13" y2="4" strokeWidth="2" />
+  </svg>
+);
 
 interface SmartFeaturesViewProps {
   engine: MetronomeEngine;
   smartFeatures: SmartFeatures;
   setSmartFeatures: (features: SmartFeatures) => void;
   isPlaying: boolean;
+  setIsPlaying: (playing: boolean) => void;
 }
 
-export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatures, isPlaying }: SmartFeaturesViewProps) {
+export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatures, isPlaying, setIsPlaying }: SmartFeaturesViewProps) {
   const [analysisData, setAnalysisData] = useState<{ status: 'adiantando' | 'atrasando' | 'preciso' | 'ouvindo', precision: number }>({ status: 'ouvindo', precision: 0 });
+  const [micVolume, setMicVolume] = useState(0);
 
   useEffect(() => {
     engine.onAnalysisUpdate = (data) => {
       setAnalysisData(data);
     };
+    engine.onMicVolume = (vol) => {
+      setMicVolume(vol);
+    };
     return () => {
       engine.onAnalysisUpdate = undefined;
+      engine.onMicVolume = undefined;
     };
   }, [engine]);
 
@@ -36,22 +49,34 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
     engine.setSmartFeatures(newFeatures);
   };
 
+  const togglePlay = () => {
+    if (isPlaying) {
+      engine.stop();
+      setIsPlaying(false);
+    } else {
+      engine.start();
+      setIsPlaying(true);
+    }
+  };
+
   return (
-    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-36">
-      <h2 className="text-2xl font-black text-white tracking-tight mb-4">Recursos Inteligentes</h2>
+    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-64">
+      <div className="flex items-center justify-between mb-4">
+        <h2 className="text-2xl font-black text-white tracking-tight">Recursos Inteligentes</h2>
+      </div>
 
       {/* AI Analysis */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 relative overflow-hidden">
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 relative overflow-hidden shrink-0">
         {smartFeatures.aiAnalysis?.enabled && (
           <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-emerald-500 via-yellow-500 to-emerald-500 animate-pulse"></div>
         )}
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-emerald-500/10 rounded-xl text-emerald-400">
-              <BrainCircuit size={24} />
+              <QuarterNoteIcon size={24} />
             </div>
             <div>
-              <h3 className="text-white font-semibold">Análise de Tempo IA</h3>
+              <h3 className="text-white font-semibold">Análise de Tempo</h3>
               <p className="text-zinc-500 text-xs">Escuta e analisa sua precisão</p>
             </div>
           </div>
@@ -67,17 +92,22 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
         </div>
         {smartFeatures.aiAnalysis?.enabled && (
           <div className="mt-4 pt-4 border-t border-zinc-800 flex flex-col items-center justify-center space-y-4">
-            {!isPlaying ? (
-              <div className="text-zinc-500 text-sm text-center">
-                Dê o play no metrônomo para iniciar a análise.
-              </div>
-            ) : (
+            {/* Always show result if we have one, or if playing */}
+            {(isPlaying || analysisData.status !== 'ouvindo') && (
               <>
                 <div className="flex items-center space-x-2">
-                  <Activity size={16} className={analysisData.status === 'ouvindo' ? 'text-zinc-500 animate-pulse' : 'text-emerald-500'} />
+                  <Activity size={16} className={isPlaying && analysisData.status === 'ouvindo' ? 'text-zinc-500 animate-pulse' : 'text-emerald-500'} />
                   <span className="text-zinc-400 text-sm uppercase tracking-wider font-bold">
-                    {analysisData.status === 'ouvindo' ? 'Ouvindo...' : 'Status'}
+                    {!isPlaying ? 'Último Resultado' : analysisData.status === 'ouvindo' ? 'Ouvindo...' : 'Status'}
                   </span>
+                </div>
+
+                {/* Mic Volume Indicator */}
+                <div className="w-full max-w-xs h-2 bg-zinc-800 rounded-full overflow-hidden mt-2">
+                  <div 
+                    className="h-full bg-emerald-500 transition-all duration-75" 
+                    style={{ width: `${micVolume}%` }}
+                  ></div>
                 </div>
                 
                 {analysisData.status !== 'ouvindo' && (
@@ -95,12 +125,30 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
                 )}
               </>
             )}
+
+            <div className="flex flex-col items-center space-y-3 mt-4">
+              {!isPlaying && analysisData.status === 'ouvindo' && (
+                <div className="text-zinc-500 text-sm text-center">
+                  Dê o play no metrônomo para iniciar a análise.
+                </div>
+              )}
+              <button
+                onClick={togglePlay}
+                className={`flex items-center justify-center w-14 h-14 rounded-full transition-all shadow-lg ${
+                  isPlaying 
+                    ? 'bg-red-500 hover:bg-red-400 text-white shadow-red-500/20' 
+                    : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-yellow-500/20'
+                }`}
+              >
+                {isPlaying ? <Square size={24} className="fill-current" /> : <Play size={24} className="fill-current ml-1" />}
+              </button>
+            </div>
           </div>
         )}
       </div>
 
       {/* Progressive BPM */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-blue-500/10 rounded-xl text-blue-400">
@@ -152,7 +200,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
       </div>
 
       {/* Random BPM */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-purple-500/10 rounded-xl text-purple-400">
@@ -207,7 +255,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
       </div>
 
       {/* Drop Mode */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-red-500/10 rounded-xl text-red-400">
@@ -253,7 +301,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
       </div>
 
       {/* Ghost Mode */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800">
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-3">
             <div className="p-2 bg-yellow-500/10 rounded-xl text-yellow-400">

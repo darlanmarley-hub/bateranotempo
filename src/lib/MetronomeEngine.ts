@@ -84,6 +84,7 @@ export class MetronomeEngine {
   public onBpmChange?: (bpm: number) => void;
   public onStop?: () => void;
   public onAnalysisUpdate?: (data: { status: 'adiantando' | 'atrasando' | 'preciso' | 'ouvindo', precision: number }) => void;
+  public onMicVolume?: (volume: number) => void;
 
   constructor() {}
 
@@ -190,10 +191,17 @@ export class MetronomeEngine {
       }
       
       const now = this.audioContext!.currentTime;
-      // Threshold for drum hit (adjust if needed, 50 out of 128 is ~40% volume)
-      if (max > 40 && now - this.lastHitTime > 0.1) {
+      // Threshold for drum hit (lowered to 5 for better sensitivity)
+      if (max > 5 && now - this.lastHitTime > 0.1) {
         this.lastHitTime = now;
         this.handleDrumHit(now);
+      }
+      
+      // Send volume update for UI
+      if (this.onMicVolume) {
+        // volume from 0 to 100
+        const volume = Math.min(100, Math.round((max / 128) * 100));
+        this.onMicVolume(volume);
       }
     }, 10);
   }
@@ -201,27 +209,28 @@ export class MetronomeEngine {
   private handleDrumHit(hitTime: number) {
     if (this.expectedBeats.length === 0) return;
     
+    // Compensate for typical Bluetooth/WebAudio input latency (approx 60ms)
+    const LATENCY_COMPENSATION = 0.06;
+    const adjustedHitTime = hitTime - LATENCY_COMPENSATION;
+    
     let closestBeat = this.expectedBeats[0];
-    let minDiff = Math.abs(hitTime - closestBeat.time);
+    let minDiff = Math.abs(adjustedHitTime - closestBeat.time);
     
     for (let i = 1; i < this.expectedBeats.length; i++) {
-      const diff = Math.abs(hitTime - this.expectedBeats[i].time);
+      const diff = Math.abs(adjustedHitTime - this.expectedBeats[i].time);
       if (diff < minDiff) {
         minDiff = diff;
         closestBeat = this.expectedBeats[i];
       }
     }
     
-    // If the closest beat is too far away (e.g., > 0.3s), ignore it
-    if (minDiff > 0.3) return;
-    
     // Calculate precision (0 to 100%)
-    // Let's say 0 diff = 100%, 0.1 diff = 0%
-    let precision = Math.max(0, 100 - (minDiff / 0.1) * 100);
+    // Let's say 0 diff = 100%, 0.15 diff = 0%
+    let precision = Math.max(0, 100 - (minDiff / 0.15) * 100);
     
     let status: 'adiantando' | 'atrasando' | 'preciso' = 'preciso';
-    if (minDiff > 0.03) { // 30ms tolerance for "preciso"
-      if (hitTime < closestBeat.time) {
+    if (minDiff > 0.05) { // 50ms tolerance for "preciso"
+      if (adjustedHitTime < closestBeat.time) {
         status = 'adiantando';
       } else {
         status = 'atrasando';

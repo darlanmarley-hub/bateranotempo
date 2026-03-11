@@ -68,11 +68,13 @@ export default function App() {
     localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
   }, [setlists]);
 
-  // Stop metronome when changing tabs
+  // Stop metronome when changing to tabs that have their own audio
   useEffect(() => {
     if (engineRef.current && isPlaying) {
-      engineRef.current.stop();
-      setIsPlaying(false);
+      if (activeTab === 'loops' || activeTab === 'rudiments') {
+        engineRef.current.stop();
+        setIsPlaying(false);
+      }
     }
   }, [activeTab]);
 
@@ -197,6 +199,7 @@ export default function App() {
             smartFeatures={smartFeatures}
             setSmartFeatures={setSmartFeatures}
             isPlaying={isPlaying}
+            setIsPlaying={setIsPlaying}
           />
         )}
         {activeTab === 'setlists' && engineRef.current && (
