@@ -55,7 +55,7 @@ export default function RudimentsView() {
   const [activeId, setActiveId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [playbackRate, setPlaybackRate] = useState(1);
+  const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -73,14 +73,15 @@ export default function RudimentsView() {
   useEffect(() => {
     if (activeId) {
       const rudiment = RUDIMENTS.find(r => r.id === activeId);
+      const rate = playbackRates[activeId] || 1;
       if (rudiment?.videoUrl) {
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
-        if (videoEl) videoEl.playbackRate = playbackRate;
+        if (videoEl) videoEl.playbackRate = rate;
       } else if (audioRef.current) {
-        audioRef.current.playbackRate = playbackRate;
+        audioRef.current.playbackRate = rate;
       }
     }
-  }, [playbackRate, activeId]);
+  }, [playbackRates, activeId]);
 
   const handleTimeUpdate = () => {
     if (audioRef.current) {
@@ -118,7 +119,7 @@ export default function RudimentsView() {
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
         if (videoEl) {
           videoEl.currentTime = 0;
-          videoEl.playbackRate = playbackRate;
+          videoEl.playbackRate = playbackRates[rudiment.id] || 1;
           const playPromise = videoEl.play();
           if (playPromise !== undefined) {
             playPromise.catch(e => {
@@ -132,7 +133,7 @@ export default function RudimentsView() {
         document.querySelectorAll('video').forEach(v => v.pause());
         
         audioRef.current.src = rudiment.audioUrl;
-        audioRef.current.playbackRate = playbackRate;
+        audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
         audioRef.current.load();
         
         const playPromise = audioRef.current.play();
@@ -245,17 +246,17 @@ export default function RudimentsView() {
                 <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
                   <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Velocidade</span>
                   <button 
-                    onClick={() => setPlaybackRate(p => Math.max(0.25, p - 0.25))} 
+                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.max(0.25, (prev[rudiment.id] || 1) - 0.25) }))} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={playbackRate <= 0.25}
+                    disabled={(playbackRates[rudiment.id] || 1) <= 0.25}
                   >
                     <Minus size={18} />
                   </button>
-                  <span className="text-sm font-bold text-white w-12 text-center">{playbackRate}x</span>
+                  <span className="text-sm font-bold text-white w-12 text-center">{playbackRates[rudiment.id] || 1}x</span>
                   <button 
-                    onClick={() => setPlaybackRate(p => Math.min(2.0, p + 0.25))} 
+                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.min(2.0, (prev[rudiment.id] || 1) + 0.25) }))} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={playbackRate >= 2.0}
+                    disabled={(playbackRates[rudiment.id] || 1) >= 2.0}
                   >
                     <Plus size={18} />
                   </button>
