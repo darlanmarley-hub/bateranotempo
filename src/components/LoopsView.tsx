@@ -131,12 +131,8 @@ export default function LoopsView() {
             onChange={(e) => setSelectedLoopId(e.target.value)}
             className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
           >
-            {styles.map(style => (
-              <optgroup key={style} label={style} className="bg-zinc-900 text-zinc-400 font-bold">
-                {loops.filter(l => l.style === style).map(loop => (
-                  <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
-                ))}
-              </optgroup>
+            {loops.map(loop => (
+              <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
             ))}
           </select>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
