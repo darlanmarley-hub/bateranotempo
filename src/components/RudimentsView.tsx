@@ -33,6 +33,21 @@ const RUDIMENTS: Rudiment[] = [
     id: '1',
     name: 'Single Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/fo1g7d285d8i0crc537jr/single-stroke.mp4?rlkey=vtz5es1r3wbnzvn9quv0nqwvo&st=4u1456o3&raw=1',
+  },
+  {
+    id: '2',
+    name: 'Single Stroke Four',
+    videoUrl: 'https://www.dropbox.com/scl/fi/rk5cv8c9f96k9u00water/single-stroke-four.mp4?rlkey=xpiz1spkodj7sx5ydj75h7qyv&st=7etk43bt&raw=1',
+  },
+  {
+    id: '3',
+    name: 'Single Stroke Seven',
+    videoUrl: 'https://www.dropbox.com/scl/fi/3v4xix2mfc1yvbom5mjgl/single-stroke-seven.mp4?rlkey=vx1b6nbew1rxi1n7qu1mf9cbj&st=zc7ufbm5&raw=1',
+  },
+  {
+    id: '4',
+    name: 'Double Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/14e3nrdnfe0qijo222gqn/double-stroke-roll.mp4?rlkey=x2okkwu5s7t8apwr6x838keg0&st=56wy73ck&raw=1',
   }
 ];
 
@@ -93,6 +108,13 @@ export default function RudimentsView() {
       
       if (rudiment.videoUrl) {
         audioRef.current?.pause();
+        
+        // Pause any playing videos
+        document.querySelectorAll('video').forEach(v => {
+          v.pause();
+          v.currentTime = 0;
+        });
+
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
         if (videoEl) {
           videoEl.currentTime = 0;
