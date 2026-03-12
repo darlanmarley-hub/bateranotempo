@@ -48,11 +48,17 @@ const RUDIMENTS: Rudiment[] = [
     id: '4',
     name: 'Double Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/14e3nrdnfe0qijo222gqn/double-stroke-roll.mp4?rlkey=x2okkwu5s7t8apwr6x838keg0&st=56wy73ck&raw=1',
+  },
+  {
+    id: '5',
+    name: 'Triple Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/woicfb0jmiab4j1tkmslq/triple-stroke-roll.mp4?rlkey=fs6tapsclol4gha7cxjba0jaw&st=l1qk4v80&raw=1',
   }
 ];
 
 export default function RudimentsView() {
   const [activeId, setActiveId] = useState<string | null>(null);
+  const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
@@ -166,8 +172,27 @@ export default function RudimentsView() {
         preload="auto" 
       />
 
+      <div className="mb-6 relative">
+        <label htmlFor="rudiment-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">Selecione o Rudimento</label>
+        <div className="relative">
+          <select
+            id="rudiment-select"
+            value={selectedRudimentId}
+            onChange={(e) => setSelectedRudimentId(e.target.value)}
+            className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
+          >
+            {RUDIMENTS.map(rudiment => (
+              <option key={rudiment.id} value={rudiment.id} className="text-white font-medium">{rudiment.name}</option>
+            ))}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
+            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+          </div>
+        </div>
+      </div>
+
       <div className="space-y-6">
-        {RUDIMENTS.map(rudiment => {
+        {RUDIMENTS.filter(r => r.id === selectedRudimentId).map(rudiment => {
           // Calculate which note should be highlighted
           let activeNoteIndex = -1;
 

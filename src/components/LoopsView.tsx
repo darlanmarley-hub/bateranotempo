@@ -22,6 +22,7 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
 export default function LoopsView() {
   const [loops, setLoops] = useState<Loop[]>(PRE_INSTALLED_LOOPS);
   const [activeLoopId, setActiveLoopId] = useState<string | null>(null);
+  const [selectedLoopId, setSelectedLoopId] = useState<string>(PRE_INSTALLED_LOOPS[0].id);
   const [isPlaying, setIsPlaying] = useState(false);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -121,14 +122,33 @@ export default function LoopsView() {
       
       <audio ref={audioRef} loop playsInline preload="auto" />
 
+      <div className="mb-6 relative">
+        <label htmlFor="loop-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">Selecione o Loop</label>
+        <div className="relative">
+          <select
+            id="loop-select"
+            value={selectedLoopId}
+            onChange={(e) => setSelectedLoopId(e.target.value)}
+            className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
+          >
+            {styles.map(style => (
+              <optgroup key={style} label={style} className="bg-zinc-900 text-zinc-400 font-bold">
+                {loops.filter(l => l.style === style).map(loop => (
+                  <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
+                ))}
+              </optgroup>
+            ))}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
+            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+          </div>
+        </div>
+      </div>
+
       <div className="space-y-8">
-        {styles.map(style => (
-          <div key={style} className="space-y-4">
-            <h3 className="text-xl font-bold text-yellow-500 border-b border-zinc-800 pb-2">{style}</h3>
-            <div className="space-y-6">
-              {loops.filter(l => l.style === style).map(loop => (
-                <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
-                  {/* Header: Title and Play Button */}
+        {loops.filter(l => l.id === selectedLoopId).map(loop => (
+          <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
+            {/* Header: Title and Play Button */}
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-4 overflow-hidden">
                       <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
@@ -201,9 +221,6 @@ export default function LoopsView() {
                     </div>
                   </div>
                 </div>
-              ))}
-            </div>
-          </div>
         ))}
       </div>
     </div>
