@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Repeat } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus } from 'lucide-react';
 
 export interface Rudiment {
   id: string;
@@ -62,7 +62,6 @@ export default function RudimentsView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
-  const [loopingRudiments, setLoopingRudiments] = useState<Record<string, boolean>>({});
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -165,15 +164,8 @@ export default function RudimentsView() {
         <audio 
           ref={audioRef} 
           onEnded={() => {
-            if (activeId && loopingRudiments[activeId]) {
-              if (audioRef.current) {
-                audioRef.current.currentTime = 0;
-                audioRef.current.play().catch(e => console.error("Audio loop play error:", e));
-              }
-            } else {
-              setIsPlaying(false);
-              setCurrentTime(0);
-            }
+            setIsPlaying(false);
+            setCurrentTime(0);
           }}
           onTimeUpdate={handleTimeUpdate}
           playsInline 
@@ -225,7 +217,6 @@ export default function RudimentsView() {
                       src={rudiment.videoUrl}
                       className="w-full h-full object-cover scale-[1.35] sm:scale-[1.25] block pointer-events-none"
                       playsInline
-                      loop={loopingRudiments[rudiment.id] || false}
                       onPlay={() => {
                         setActiveId(rudiment.id);
                         setIsPlaying(true);
@@ -276,38 +267,23 @@ export default function RudimentsView() {
 
               {/* Controls */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
-                <div className="flex flex-wrap items-center justify-center sm:justify-start gap-4 w-full sm:w-auto">
-                  {/* Speed Control */}
-                  <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2">
-                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Velocidade</span>
-                    <button 
-                      onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.max(0.25, (prev[rudiment.id] || 1) - 0.25) }))} 
-                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                      disabled={(playbackRates[rudiment.id] || 1) <= 0.25}
-                    >
-                      <Minus size={18} />
-                    </button>
-                    <span className="text-sm font-bold text-white w-12 text-center">{playbackRates[rudiment.id] || 1}x</span>
-                    <button 
-                      onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.min(2.0, (prev[rudiment.id] || 1) + 0.25) }))} 
-                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                      disabled={(playbackRates[rudiment.id] || 1) >= 2.0}
-                    >
-                      <Plus size={18} />
-                    </button>
-                  </div>
-
-                  {/* Loop Toggle */}
-                  <button
-                    onClick={() => setLoopingRudiments(prev => ({ ...prev, [rudiment.id]: !prev[rudiment.id] }))}
-                    className={`flex items-center space-x-2 px-4 py-2 rounded-full font-bold transition-colors text-sm ${
-                      loopingRudiments[rudiment.id]
-                        ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/50'
-                        : 'bg-zinc-800/50 text-zinc-400 border border-transparent hover:text-white'
-                    }`}
+                {/* Speed Control */}
+                <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Velocidade</span>
+                  <button 
+                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.max(0.25, (prev[rudiment.id] || 1) - 0.25) }))} 
+                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
+                    disabled={(playbackRates[rudiment.id] || 1) <= 0.25}
                   >
-                    <Repeat size={16} />
-                    <span>Loop</span>
+                    <Minus size={18} />
+                  </button>
+                  <span className="text-sm font-bold text-white w-12 text-center">{playbackRates[rudiment.id] || 1}x</span>
+                  <button 
+                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.min(2.0, (prev[rudiment.id] || 1) + 0.25) }))} 
+                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
+                    disabled={(playbackRates[rudiment.id] || 1) >= 2.0}
+                  >
+                    <Plus size={18} />
                   </button>
                 </div>
 
