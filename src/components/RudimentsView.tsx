@@ -162,12 +162,12 @@ export default function RudimentsView() {
               
               {/* Media Container */}
               <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2">
-                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl aspect-[16/5] sm:aspect-[16/3.5] bg-white flex items-center justify-center">
+                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl aspect-[16/6] sm:aspect-[16/4.5] bg-white flex items-center justify-center">
                   {rudiment.videoUrl ? (
                     <video
                       id={`video-${rudiment.id}`}
                       src={rudiment.videoUrl}
-                      className="w-full h-full object-cover scale-[1.6] sm:scale-[1.5] block pointer-events-none"
+                      className="w-full h-full object-cover scale-[1.35] sm:scale-[1.25] block pointer-events-none"
                       playsInline
                       onPlay={() => {
                         setActiveId(rudiment.id);
