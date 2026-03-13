@@ -53,6 +53,36 @@ const RUDIMENTS: Rudiment[] = [
     id: '5',
     name: 'Triple Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/woicfb0jmiab4j1tkmslq/triple-stroke-roll.mp4?rlkey=fs6tapsclol4gha7cxjba0jaw&st=l1qk4v80&raw=1',
+  },
+  {
+    id: '6',
+    name: 'Five Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/nsrese6afywyw5226c35t/five-stroke-roll.mp4?rlkey=ld59vze76xqwl0j1pbe8od3yr&st=riz80bxg&raw=1',
+  },
+  {
+    id: '7',
+    name: 'Five Stroke Roll (Triplet)',
+    videoUrl: 'https://www.dropbox.com/scl/fi/31c7zs60120wjugi5xiwl/five-stroke-roll-Triplet.mp4?rlkey=370pznhua169swbwwarv120lj&st=ppvga91p&raw=1',
+  },
+  {
+    id: '8',
+    name: 'Six Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/jtx2z0buylhp0hqhbe6b6/six-stroke-roll.mp4?rlkey=bfc9p2pgxg6e1g0sw5x8kw06o&st=4933eyyn&raw=1',
+  },
+  {
+    id: '9',
+    name: 'Seven Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/jnuead4r0d99l16p9q6fa/seven-stroke-roll.mp4?rlkey=xl2mvpvl41jkt142fckcbvemu&st=98uqoyun&raw=1',
+  },
+  {
+    id: '10',
+    name: 'Seven Stroke Roll (Triplet)',
+    videoUrl: 'https://www.dropbox.com/scl/fi/5om4gg51s4t2x6smbxydj/seven-stroke-roll-triplet.mp4?rlkey=kwouon1m6zez7ore7t6tscf6k&st=qn1ssmd3&raw=1',
+  },
+  {
+    id: '11',
+    name: 'Nine Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/476gtwhfh128a6nn1uwvc/nine-stroke-roll.mp4?rlkey=kb8tupf5frasrrwltonkdxaxz&st=o4vayug8&raw=1',
   }
 ];
 
