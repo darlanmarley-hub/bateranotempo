@@ -17,6 +17,8 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
   { id: '2', name: 'Xote', style: 'Xote', filename: 'https://www.dropbox.com/scl/fi/3zh21fzhsqy4nh37du21q/xote-01.mp3?rlkey=q02v42jh5nlge6rs8chq914ts&st=txqnjxe8&raw=1', playbackRate: 1.0, baseBpm: 80 },
   { id: '3', name: 'Maracatu', style: 'Maracatu', filename: 'https://www.dropbox.com/scl/fi/2gk6xyzaei6aid94ug2ta/maracatu-01.mp3?rlkey=86k7oq7h5lk8rkw4q1a7zff87&st=8xsv1a1i&raw=1', playbackRate: 1.0, baseBpm: 95 },
   { id: '4', name: 'Ijexá', style: 'Ijexá', filename: 'https://www.dropbox.com/scl/fi/716qasyk52h28cev1hy57/ijexa.mp3?rlkey=bxnk5urq8yi2895pw4l1gz5ir&st=nunqv6w0&raw=1', playbackRate: 1.0, baseBpm: 90 },
+  { id: '5', name: 'Worship', style: 'Worship', filename: 'https://www.dropbox.com/scl/fi/qbe8m5jtyc7gjv390ojqi/Intense-44-Adagio-Worship-Percussion-Loop-70BPM-PreciseKeys-128k.mp3?rlkey=o6eth7ixhzj1fesplqhxbrtdy&st=dxs4lmhr&raw=1', playbackRate: 1.0, baseBpm: 70 },
+  { id: '6', name: 'Rock', style: 'Rock', filename: 'https://www.dropbox.com/scl/fi/06tw71pf228m955ckc6xh/Play-Along-Pop-Rock-2-Click-100BPM-10-MIN-Batera-na-Igreja-128k.mp3?rlkey=nzqj9thdicdgg15mvwtgg54m6&st=g4jzn6p6&raw=1', playbackRate: 1.0, baseBpm: 100 },
 ];
 
 export default function LoopsView() {
@@ -114,7 +116,7 @@ export default function LoopsView() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-black p-4 sm:p-6 overflow-y-auto pb-36">
+    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-40">
       <div className="flex items-center space-x-3 mb-6">
         <Repeat className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Loops Inclusos</h2>

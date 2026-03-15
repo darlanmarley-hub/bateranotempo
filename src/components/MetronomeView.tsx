@@ -157,15 +157,15 @@ export default function MetronomeView({
     }
   };
 
-  const handleTimeSignatureChange = (beats: number) => {
+  const handleTimeSignatureChange = (beats: number, unit: number = 4) => {
     // When changing time signature, keep accents that are still within bounds
     const newAccents = config.accents.filter(a => a < beats);
     // If we removed the only accent, maybe add beat 0 back if it was there, but let's just keep it simple
     if (newAccents.length === 0 && config.accents.length > 0) {
       newAccents.push(0);
     }
-    setConfig({ ...config, beatsPerMeasure: beats, accents: newAccents });
-    engine.setConfig({ beatsPerMeasure: beats, accents: newAccents });
+    setConfig({ ...config, beatsPerMeasure: beats, beatUnit: unit, accents: newAccents });
+    engine.setConfig({ beatsPerMeasure: beats, beatUnit: unit, accents: newAccents });
   };
 
   const toggleAccent = (beatIndex: number) => {
@@ -183,7 +183,7 @@ export default function MetronomeView({
   };
 
   return (
-    <div className="flex flex-col items-center justify-start w-full h-full p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-36 pt-8 sm:pt-8">
+    <div className="absolute inset-0 flex flex-col items-center justify-start p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-40 pt-8 sm:pt-8">
       <Logo className="mb-2 sm:mb-4" />
       {/* Visualizer & Accents */}
       <div className="flex flex-col items-center space-y-4 mb-8 w-full">
@@ -308,18 +308,31 @@ export default function MetronomeView({
       </div>
 
       {/* Controls Grid */}
-      <div className="flex flex-col w-full max-w-md mt-4 sm:mt-8 space-y-4">
+      <div className="flex flex-col w-full max-w-md md:max-w-4xl mt-4 sm:mt-8 space-y-4">
         {/* Time Signature */}
-        <div className="bg-zinc-900 rounded-2xl p-4 flex items-center justify-between border border-zinc-800">
+        <div className="bg-zinc-900 rounded-2xl p-4 flex items-center justify-between border border-zinc-800 md:max-w-md md:mx-auto md:w-full">
           <span className="text-zinc-400 text-sm font-medium tracking-wide">Compasso</span>
           <select
-            value={config.beatsPerMeasure}
-            onChange={(e) => handleTimeSignatureChange(parseInt(e.target.value))}
+            value={`${config.beatsPerMeasure}/${config.beatUnit || 4}`}
+            onChange={(e) => {
+              const [beats, unit] = e.target.value.split('/').map(Number);
+              handleTimeSignatureChange(beats, unit);
+            }}
             className="bg-zinc-800 text-white text-lg font-bold focus:outline-none text-center rounded-lg px-4 py-2 cursor-pointer border border-zinc-700 hover:border-zinc-600 transition-colors"
           >
-            {[2, 3, 4, 5, 6, 7, 8, 9, 12].map((b) => (
-              <option key={b} value={b}>
-                {b}/4
+            {[
+              { b: 2, u: 4 },
+              { b: 3, u: 4 },
+              { b: 4, u: 4 },
+              { b: 5, u: 4 },
+              { b: 6, u: 4 },
+              { b: 7, u: 4 },
+              { b: 8, u: 4 },
+              { b: 9, u: 4 },
+              { b: 12, u: 4 }
+            ].map(({ b, u }) => (
+              <option key={`${b}/${u}`} value={`${b}/${u}`}>
+                {b}/{u}
               </option>
             ))}
           </select>
@@ -344,7 +357,7 @@ export default function MetronomeView({
             </span>
           </div>
           
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-3">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-8 gap-2 sm:gap-3">
             {[
               { val: 1, icon: <SubdivisionIcon count={1} /> },
               { val: 2, icon: <SubdivisionIcon count={2} /> },

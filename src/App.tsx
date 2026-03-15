@@ -18,6 +18,7 @@ export default function App() {
   const [config, setConfig] = useState<MetronomeConfig>({
     bpm: 120,
     beatsPerMeasure: 4,
+    beatUnit: 4,
     subdivision: 1,
     accents: [0],
     volume: 0.8,
@@ -48,8 +49,8 @@ export default function App() {
         name: 'Show Principal',
         type: 'show',
         songs: [
-          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, subdivision: 1, accents: [0] },
-          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, subdivision: 2, accents: [0] },
+          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, beatUnit: 4, subdivision: 1, accents: [0] },
+          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, beatUnit: 4, subdivision: 2, accents: [0] },
         ]
       },
       {
@@ -57,7 +58,7 @@ export default function App() {
         name: 'Rotina de Aquecimento',
         type: 'study',
         songs: [
-          { id: 's3', name: 'Single Strokes', bpm: 90, beatsPerMeasure: 4, subdivision: 2, accents: [0] },
+          { id: 's3', name: 'Single Strokes', bpm: 90, beatsPerMeasure: 4, beatUnit: 4, subdivision: 2, accents: [0] },
         ]
       }
     ];
@@ -144,6 +145,7 @@ export default function App() {
       name: saveSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
+      beatUnit: config.beatUnit,
       subdivision: config.subdivision,
       accents: config.accents || [0]
     };
@@ -312,7 +314,7 @@ export default function App() {
 
               <div className="flex items-center justify-between bg-zinc-950 p-4 rounded-xl border border-zinc-800 mt-2">
                 <span className="text-zinc-400 text-sm">Andamento Atual:</span>
-                <span className="text-yellow-400 font-mono font-bold text-lg">{config.bpm} BPM • {config.beatsPerMeasure}/4</span>
+                <span className="text-yellow-400 font-mono font-bold text-lg">{config.bpm} BPM • {config.beatsPerMeasure}/{config.beatUnit || 4}</span>
               </div>
 
               <button

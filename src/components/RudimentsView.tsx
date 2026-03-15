@@ -185,7 +185,7 @@ export default function RudimentsView() {
   };
 
   return (
-    <div className="flex flex-col h-full bg-black p-4 sm:p-6 overflow-y-auto pb-36">
+    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-40">
       <div className="flex items-center space-x-3 mb-6">
         <BookOpen className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">40 Rudimentos</h2>

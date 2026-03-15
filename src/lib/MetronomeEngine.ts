@@ -3,6 +3,7 @@ export type Subdivision = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
 export interface MetronomeConfig {
   bpm: number;
   beatsPerMeasure: number;
+  beatUnit?: number;
   subdivision: Subdivision;
   accents: number[]; // Array of 0-indexed beat numbers that are accented
   volume: number;
@@ -52,6 +53,7 @@ export class MetronomeEngine {
   public config: MetronomeConfig = {
     bpm: 120,
     beatsPerMeasure: 4,
+    beatUnit: 4,
     subdivision: 1,
     accents: [0],
     volume: 0.8,

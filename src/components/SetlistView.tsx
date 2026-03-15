@@ -8,6 +8,7 @@ export interface Song {
   name: string;
   bpm: number;
   beatsPerMeasure: number;
+  beatUnit?: number;
   subdivision: number;
   accents: number[];
   practiceTime?: number;
@@ -131,6 +132,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       name: newSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
+      beatUnit: config.beatUnit,
       subdivision: config.subdivision,
       accents: config.accents || [0]
     };
@@ -158,6 +160,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         ...config,
         bpm: song.bpm,
         beatsPerMeasure: song.beatsPerMeasure,
+        beatUnit: song.beatUnit || 4,
         subdivision: song.subdivision as any,
         accents: song.accents || [0]
       };
@@ -230,7 +233,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   if (activeSetlist) {
     return (
-      <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
+      <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-40">
         <div className="flex items-center space-x-4">
           <button onClick={() => setActiveSetlistId(null)} className="p-2 bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
             <ChevronLeft size={24} />
@@ -283,7 +286,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                               )}
                               <div className="flex flex-wrap items-center gap-2 mt-1">
                                 <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
-                                <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/4</span>
+                                <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/{song.beatUnit || 4}</span>
                                 {activeSetlist.type === 'study' && (
                                   <span className="bg-blue-500/10 text-blue-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md flex items-center">
                                     <Clock size={10} className="mr-1" />
@@ -364,7 +367,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
             </div>
             <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800">
               <span className="text-zinc-400 text-sm">Andamento Atual:</span>
-              <span className="text-yellow-400 font-mono font-bold">{config.bpm} BPM • {config.beatsPerMeasure}/4</span>
+              <span className="text-yellow-400 font-mono font-bold">{config.bpm} BPM • {config.beatsPerMeasure}/{config.beatUnit || 4}</span>
             </div>
             <div className="flex space-x-3">
               <button onClick={() => setIsAddingSong(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>
@@ -377,7 +380,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   }
 
   return (
-    <div className="flex flex-col w-full h-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-36">
+    <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-40">
       <div className="flex items-center space-x-3 mb-2">
         <FolderOpen size={28} className="text-yellow-500" />
         <h2 className="text-2xl font-black text-white tracking-tight">Repertório</h2>
