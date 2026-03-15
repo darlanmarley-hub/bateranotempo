@@ -83,6 +83,21 @@ const RUDIMENTS: Rudiment[] = [
     id: '11',
     name: 'Nine Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/476gtwhfh128a6nn1uwvc/nine-stroke-roll.mp4?rlkey=kb8tupf5frasrrwltonkdxaxz&st=o4vayug8&raw=1',
+  },
+  {
+    id: '12',
+    name: 'Ten Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/asexazk51o87p3xtge5dv/ten-stroke-roll.mp4?rlkey=q2k2pmsyssf2blpai27chzop8&st=p3iawbwi&raw=1',
+  },
+  {
+    id: '13',
+    name: 'Eleven Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/dcdqlsp4ias9h0gkhfesd/eleven-stroke-roll.mp4?rlkey=ejrvr9krfcatzg66x7et1v0do&st=z3qp6x0r&raw=1',
+  },
+  {
+    id: '14',
+    name: 'Thirteen Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/qdlkg84clz2ls7zhyh9x4/thirteen-stroke-roll.mp4?rlkey=52qarcz0tld3rvqjmo9r8khpm&st=vr6a3g5d&raw=1',
   }
 ];
 
