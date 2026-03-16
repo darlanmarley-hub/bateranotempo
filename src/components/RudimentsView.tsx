@@ -218,6 +218,7 @@ export default function RudimentsView() {
         />
 
       <div className="mb-6 relative">
+        <h3 className="text-xl font-black text-white mb-4">40 RUDIMENTOS</h3>
         <label htmlFor="rudiment-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">Selecione o Rudimento</label>
         <div className="relative">
           <select
