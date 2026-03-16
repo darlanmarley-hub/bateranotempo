@@ -169,7 +169,7 @@ export default function App() {
     { id: 'metronome', icon: <Activity size={24} />, label: 'Metrônomo' },
     { id: 'setlists', icon: <ListMusic size={24} />, label: 'Shows' },
     { id: 'loops', icon: <Repeat size={24} />, label: 'Loops' },
-    { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Rudimentos' },
+    { id: 'rudiments', icon: <BookOpen size={24} />, label: 'ESTUDOS' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
   ];
 
