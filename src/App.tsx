@@ -30,6 +30,12 @@ export default function App() {
     dropMode: { enabled: false, playMeasures: 4, muteMeasures: 4 },
     ghostMode: { enabled: false, activeBeats: [2, 4] },
     readingMode: { enabled: false, totalMeasures: 16 },
+    aiAnalysis: { enabled: false },
+    programmedSequence: {
+      enabled: false,
+      step1: { measures: 4, beatsPerMeasure: 4, sound: 'default' },
+      step2: { measures: 4, beatsPerMeasure: 4, sound: 'woodblock' },
+    },
   });
 
   const [setlists, setSetlists] = useState<Setlist[]>(() => {

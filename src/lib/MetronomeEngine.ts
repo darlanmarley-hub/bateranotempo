@@ -37,6 +37,19 @@ export interface SmartFeatures {
   aiAnalysis: {
     enabled: boolean;
   };
+  programmedSequence: {
+    enabled: boolean;
+    step1: {
+      measures: number;
+      beatsPerMeasure: number;
+      sound: 'default' | 'woodblock' | 'cowbell';
+    };
+    step2: {
+      measures: number;
+      beatsPerMeasure: number;
+      sound: 'default' | 'woodblock' | 'cowbell';
+    };
+  };
 }
 
 export class MetronomeEngine {
@@ -66,12 +79,19 @@ export class MetronomeEngine {
     ghostMode: { enabled: false, activeBeats: [] },
     readingMode: { enabled: false, totalMeasures: 16 },
     aiAnalysis: { enabled: false },
+    programmedSequence: {
+      enabled: false,
+      step1: { measures: 4, beatsPerMeasure: 4, sound: 'default' },
+      step2: { measures: 4, beatsPerMeasure: 4, sound: 'woodblock' },
+    },
   };
 
   // Tracking for smart features
   private measureCount = 0;
   private lastProgressiveUpdate = 0;
   private isCurrentlyMuted = false;
+  private currentSequenceStep: 1 | 2 = 1;
+  private sequenceMeasureCount = 0;
 
   // AI Analysis state
   private micStream: MediaStream | null = null;
@@ -108,6 +128,13 @@ export class MetronomeEngine {
     this.currentSubdivision = 0;
     this.measureCount = 0;
     this.isCurrentlyMuted = false;
+    this.currentSequenceStep = 1;
+    this.sequenceMeasureCount = 0;
+    
+    if (this.smartFeatures.programmedSequence?.enabled) {
+      this.config.beatsPerMeasure = this.smartFeatures.programmedSequence.step1.beatsPerMeasure;
+    }
+
     this.precisionHistory = [];
     if (this.onAnalysisUpdate) {
       this.onAnalysisUpdate({ status: 'ouvindo', precision: 0 });
@@ -271,6 +298,26 @@ export class MetronomeEngine {
   }
 
   private handleMeasureChange() {
+    // Programmed Sequence logic
+    if (this.smartFeatures.programmedSequence?.enabled) {
+      this.sequenceMeasureCount++;
+      const currentStepConfig = this.currentSequenceStep === 1 
+        ? this.smartFeatures.programmedSequence.step1 
+        : this.smartFeatures.programmedSequence.step2;
+        
+      if (this.sequenceMeasureCount >= currentStepConfig.measures) {
+        // Switch step
+        this.currentSequenceStep = this.currentSequenceStep === 1 ? 2 : 1;
+        this.sequenceMeasureCount = 0;
+        
+        // Update beatsPerMeasure for the new step
+        const nextStepConfig = this.currentSequenceStep === 1 
+          ? this.smartFeatures.programmedSequence.step1 
+          : this.smartFeatures.programmedSequence.step2;
+        this.config.beatsPerMeasure = nextStepConfig.beatsPerMeasure;
+      }
+    }
+
     // Drop Mode logic
     if (this.smartFeatures.dropMode.enabled) {
       const cycleLength = this.smartFeatures.dropMode.playMeasures + this.smartFeatures.dropMode.muteMeasures;
@@ -351,6 +398,23 @@ export class MetronomeEngine {
       } else {
         freq = 1000; // normal beat
       }
+    }
+
+    let soundType = 'default';
+    if (this.smartFeatures.programmedSequence?.enabled) {
+      soundType = this.currentSequenceStep === 1 
+        ? this.smartFeatures.programmedSequence.step1.sound 
+        : this.smartFeatures.programmedSequence.step2.sound;
+    }
+
+    if (soundType === 'woodblock') {
+      osc.type = 'square';
+      freq = freq * 0.8;
+    } else if (soundType === 'cowbell') {
+      osc.type = 'triangle';
+      freq = freq * 1.5;
+    } else {
+      osc.type = 'sine';
     }
 
     osc.frequency.value = freq;
