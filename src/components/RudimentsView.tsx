@@ -101,9 +101,19 @@ const RUDIMENTS: Rudiment[] = [
   }
 ];
 
+const POZZOLI_STUDIES: Rudiment[] = [
+  {
+    id: 'p1',
+    name: 'Pozzoli - Série 1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/hoovuwcrom8s11ghtrvmy/pozzoli-serie-1.mp4?rlkey=ll4jr8m09uwu5be55ldpalodq&st=n95yqoam&raw=1',
+  }
+];
+
 export default function RudimentsView() {
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'pozzoli'>('rudiments');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
+  const [selectedPozzoliId, setSelectedPozzoliId] = useState<string>(POZZOLI_STUDIES[0].id);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
@@ -123,7 +133,7 @@ export default function RudimentsView() {
   // Update playback rate when it changes
   useEffect(() => {
     if (activeId) {
-      const rudiment = RUDIMENTS.find(r => r.id === activeId);
+      const rudiment = [...RUDIMENTS, ...POZZOLI_STUDIES].find(r => r.id === activeId);
       const rate = playbackRates[activeId] || 1;
       if (rudiment?.videoUrl) {
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
@@ -142,7 +152,7 @@ export default function RudimentsView() {
 
   const togglePlay = (rudiment: Rudiment) => {
     if (!rudiment.audioUrl && !rudiment.videoUrl) {
-      alert('A mídia para este rudimento ainda não foi adicionada.');
+      alert('A mídia para este estudo ainda não foi adicionada.');
       return;
     }
 
@@ -217,18 +227,46 @@ export default function RudimentsView() {
           preload="auto" 
         />
 
+      <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6">
+        <button
+          onClick={() => {
+            setActiveCategory('rudiments');
+            setIsPlaying(false);
+          }}
+          className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          40 Rudimentos
+        </button>
+        <button
+          onClick={() => {
+            setActiveCategory('pozzoli');
+            setIsPlaying(false);
+          }}
+          className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${activeCategory === 'pozzoli' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Pozzoli
+        </button>
+      </div>
+
       <div className="mb-6 relative">
-        <h3 className="text-xl font-black text-white mb-4">40 RUDIMENTOS</h3>
-        <label htmlFor="rudiment-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">Selecione o Rudimento</label>
+        <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
+          {activeCategory === 'rudiments' ? 'Selecione o Rudimento' : 'Selecione a Série'}
+        </label>
         <div className="relative">
           <select
-            id="rudiment-select"
-            value={selectedRudimentId}
-            onChange={(e) => setSelectedRudimentId(e.target.value)}
+            id="study-select"
+            value={activeCategory === 'rudiments' ? selectedRudimentId : selectedPozzoliId}
+            onChange={(e) => {
+              if (activeCategory === 'rudiments') {
+                setSelectedRudimentId(e.target.value);
+              } else {
+                setSelectedPozzoliId(e.target.value);
+              }
+            }}
             className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
           >
-            {RUDIMENTS.map(rudiment => (
-              <option key={rudiment.id} value={rudiment.id} className="text-white font-medium">{rudiment.name}</option>
+            {(activeCategory === 'rudiments' ? RUDIMENTS : POZZOLI_STUDIES).map(study => (
+              <option key={study.id} value={study.id} className="text-white font-medium">{study.name}</option>
             ))}
           </select>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -238,7 +276,9 @@ export default function RudimentsView() {
       </div>
 
       <div className="space-y-6">
-        {RUDIMENTS.filter(r => r.id === selectedRudimentId).map(rudiment => {
+        {(activeCategory === 'rudiments' ? RUDIMENTS : POZZOLI_STUDIES)
+          .filter(r => r.id === (activeCategory === 'rudiments' ? selectedRudimentId : selectedPozzoliId))
+          .map(rudiment => {
           // Calculate which note should be highlighted
           let activeNoteIndex = -1;
 
@@ -256,12 +296,12 @@ export default function RudimentsView() {
               
               {/* Media Container */}
               <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2">
-                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl aspect-[16/6] sm:aspect-[16/4.5] bg-white flex items-center justify-center">
+                <div className={`relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center ${activeCategory === 'pozzoli' ? 'aspect-video' : 'aspect-[16/6] sm:aspect-[16/4.5]'}`}>
                   {rudiment.videoUrl ? (
                     <video
                       id={`video-${rudiment.id}`}
                       src={rudiment.videoUrl}
-                      className="w-full h-full object-cover scale-[1.35] sm:scale-[1.25] block pointer-events-none"
+                      className={`w-full h-full block pointer-events-none ${activeCategory === 'pozzoli' ? 'object-contain scale-100' : 'object-cover scale-[1.35] sm:scale-[1.25]'}`}
                       playsInline
                       onPlay={() => {
                         setActiveId(rudiment.id);
