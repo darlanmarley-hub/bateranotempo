@@ -44,6 +44,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const [isAddingSong, setIsAddingSong] = useState(false);
   const [editingSongId, setEditingSongId] = useState<string | null>(null);
   const [editSongName, setEditSongName] = useState('');
+  const [editSongBpm, setEditSongBpm] = useState(120);
 
   const activeSetlist = setlists.find(s => s.id === activeSetlistId);
 
@@ -177,6 +178,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handleEditSong = (song: Song) => {
     setEditingSongId(song.id);
     setEditSongName(song.name);
+    setEditSongBpm(song.bpm);
   };
 
   const handleSaveEditSong = (songId: string) => {
@@ -186,7 +188,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         return {
           ...s,
           songs: s.songs.map(song => 
-            song.id === songId ? { ...song, name: editSongName } : song
+            song.id === songId ? { ...song, name: editSongName, bpm: editSongBpm } : song
           )
         };
       }
@@ -269,31 +271,54 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                             <span className="text-zinc-600 font-black text-lg sm:text-xl w-6 text-center shrink-0">{index + 1}</span>
                             <div className="flex-1 min-w-0">
                               {editingSongId === song.id ? (
-                                <input
-                                  autoFocus
-                                  type="text"
-                                  value={editSongName}
-                                  onChange={(e) => setEditSongName(e.target.value)}
-                                  onClick={(e) => e.stopPropagation()}
-                                  onKeyDown={(e) => {
-                                    if (e.key === 'Enter') handleSaveEditSong(song.id);
-                                    if (e.key === 'Escape') handleCancelEditSong();
-                                  }}
-                                  className="w-full bg-zinc-950 text-white rounded-lg px-3 py-1 border border-yellow-500 focus:outline-none text-sm sm:text-base"
-                                />
+                                <div className="flex flex-col space-y-2">
+                                  <input
+                                    autoFocus
+                                    type="text"
+                                    value={editSongName}
+                                    onChange={(e) => setEditSongName(e.target.value)}
+                                    onClick={(e) => e.stopPropagation()}
+                                    onKeyDown={(e) => {
+                                      if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                      if (e.key === 'Escape') handleCancelEditSong();
+                                    }}
+                                    className="w-full bg-zinc-950 text-white rounded-lg px-3 py-1 border border-yellow-500 focus:outline-none text-sm sm:text-base"
+                                    placeholder="Nome da música/estudo"
+                                  />
+                                  <div className="flex items-center space-x-2">
+                                    <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider">BPM:</span>
+                                    <input
+                                      type="number"
+                                      value={editSongBpm}
+                                      onChange={(e) => setEditSongBpm(Number(e.target.value))}
+                                      onClick={(e) => e.stopPropagation()}
+                                      onKeyDown={(e) => {
+                                        if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                        if (e.key === 'Escape') handleCancelEditSong();
+                                      }}
+                                      className="w-20 bg-zinc-950 text-yellow-400 font-mono font-bold rounded-lg px-2 py-1 border border-yellow-500 focus:outline-none text-sm"
+                                      min="20"
+                                      max="300"
+                                    />
+                                  </div>
+                                </div>
                               ) : (
                                 <h4 className="text-white font-bold text-sm sm:text-base truncate">{song.name}</h4>
                               )}
-                              <div className="flex flex-wrap items-center gap-2 mt-1">
-                                <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
-                                <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/{song.beatUnit || 4}</span>
-                                {activeSetlist.type === 'study' && (
-                                  <span className="bg-blue-500/10 text-blue-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md flex items-center">
-                                    <Clock size={10} className="mr-1" />
+                              {editingSongId !== song.id && (
+                                <div className="flex flex-wrap items-center gap-2 mt-2">
+                                  <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
+                                  <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/{song.beatUnit || 4}</span>
+                                </div>
+                              )}
+                              {activeSetlist.type === 'study' && editingSongId !== song.id && (
+                                <div className="mt-3 inline-flex">
+                                  <span className="bg-blue-500/20 text-blue-400 text-xl sm:text-2xl font-mono font-black px-4 py-2 rounded-xl flex items-center shadow-lg border border-blue-500/30">
+                                    <Clock size={24} className="mr-3" />
                                     {formatTime((song.practiceTime || 0) + (activeSongId === song.id ? activeSessionTime : 0))}
                                   </span>
-                                )}
-                              </div>
+                                </div>
+                              )}
                             </div>
                           </div>
                           <div className="flex items-center justify-end space-x-2 w-full sm:w-auto border-t border-zinc-800 sm:border-t-0 pt-3 sm:pt-0 mt-2 sm:mt-0 shrink-0">
