@@ -95,6 +95,8 @@ export default function App() {
 
   useEffect(() => {
     const filteredSetlists = setlists.filter(s => (s.type || 'show') === saveType);
+    if (saveSetlistId === 'new') return;
+    
     if (filteredSetlists.length > 0 && !filteredSetlists.find(s => s.id === saveSetlistId)) {
       setSaveSetlistId(filteredSetlists[0].id);
     } else if (filteredSetlists.length === 0) {
@@ -166,6 +168,7 @@ export default function App() {
     setIsSaveModalOpen(false);
     setSaveSongName('');
     setNewSetlistName('');
+    setSaveSetlistId(targetSetlistId);
     
     // Optional: automatically switch to setlists tab to show it was saved
     // setActiveTab('setlists');

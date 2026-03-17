@@ -301,9 +301,6 @@ export default function MetronomeView({
             <Save size={16} />
             <span>Salvar no Show</span>
           </button>
-          <span className="text-[10px] text-red-500 font-medium uppercase tracking-wider text-center">
-            Crie primeiro sua pasta em "shows"
-          </span>
         </div>
       </div>
 
