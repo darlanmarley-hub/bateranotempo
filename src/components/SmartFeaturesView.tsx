@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers } from 'lucide-react';
+import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers, Minus, Plus } from 'lucide-react';
 import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
 
 const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, className?: string }) => (
@@ -7,6 +7,26 @@ const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, classNa
     <ellipse cx="10" cy="16" rx="3.5" ry="2.5" transform="rotate(-20 10 16)" fill="currentColor" stroke="none" />
     <line x1="13" y1="16" x2="13" y2="4" strokeWidth="2" />
   </svg>
+);
+
+const Stepper = ({ value, onChange, min = 1, max = 999, suffix = "" }: { value: number, onChange: (val: number) => void, min?: number, max?: number, suffix?: string }) => (
+  <div className="flex items-center justify-between bg-zinc-950 rounded-xl border border-zinc-800 overflow-hidden">
+    <button
+      onClick={() => onChange(Math.max(min, value - 1))}
+      className="p-3 text-zinc-400 hover:text-white hover:bg-zinc-800 active:bg-zinc-700 transition-colors"
+    >
+      <Minus size={16} />
+    </button>
+    <span className="text-white font-mono font-bold text-center flex-1">
+      {value}{suffix}
+    </span>
+    <button
+      onClick={() => onChange(Math.min(max, value + 1))}
+      className="p-3 text-zinc-400 hover:text-white hover:bg-zinc-800 active:bg-zinc-700 transition-colors"
+    >
+      <Plus size={16} />
+    </button>
+  </div>
 );
 
 interface SmartFeaturesViewProps {
@@ -174,26 +194,135 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
           <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Aumentar em</label>
-              <div className="flex items-center bg-zinc-950 rounded-xl px-3 py-2 border border-zinc-800">
-                <input
-                  type="number"
-                  value={smartFeatures.progressiveBpm.increaseBy}
-                  onChange={(e) => updateFeature('progressiveBpm', { increaseBy: parseInt(e.target.value) || 0 })}
-                  className="bg-transparent text-white w-full focus:outline-none font-mono text-center"
-                />
-                <span className="text-zinc-500 text-xs ml-2">BPM</span>
-              </div>
+              <Stepper
+                value={smartFeatures.progressiveBpm.increaseBy}
+                onChange={(val) => updateFeature('progressiveBpm', { increaseBy: val })}
+                min={1}
+                max={50}
+                suffix=" BPM"
+              />
             </div>
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">A cada</label>
-              <div className="flex items-center bg-zinc-950 rounded-xl px-3 py-2 border border-zinc-800">
-                <input
-                  type="number"
-                  value={smartFeatures.progressiveBpm.intervalSeconds}
-                  onChange={(e) => updateFeature('progressiveBpm', { intervalSeconds: parseInt(e.target.value) || 0 })}
-                  className="bg-transparent text-white w-full focus:outline-none font-mono text-center"
-                />
-                <span className="text-zinc-500 text-xs ml-2">seg</span>
+              <Stepper
+                value={smartFeatures.progressiveBpm.intervalSeconds}
+                onChange={(val) => updateFeature('progressiveBpm', { intervalSeconds: val })}
+                min={1}
+                max={600}
+                suffix=" seg"
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Programmed Sequence */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
+              <Layers size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Sequência Programada</h3>
+              <p className="text-zinc-500 text-xs">Alterne compassos e timbres</p>
+            </div>
+          </div>
+          <label className="relative inline-flex items-center cursor-pointer">
+            <input
+              type="checkbox"
+              className="sr-only peer"
+              checked={smartFeatures.programmedSequence?.enabled || false}
+              onChange={(e) => updateFeature('programmedSequence', { enabled: e.target.checked })}
+            />
+            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
+          </label>
+        </div>
+        {smartFeatures.programmedSequence?.enabled && (
+          <div className="mt-4 pt-4 border-t border-zinc-800 space-y-6">
+            {/* Step 1 */}
+            <div className="space-y-3">
+              <h4 className="text-indigo-400 font-bold text-sm uppercase tracking-wider">Passo 1</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Compassos</label>
+                  <Stepper
+                    value={smartFeatures.programmedSequence?.step1?.measures || 4}
+                    onChange={(val) => updateFeature('programmedSequence', { 
+                      step1: { ...(smartFeatures.programmedSequence?.step1 || { beatsPerMeasure: 4, sound: 'default' }), measures: val } 
+                    })}
+                    min={1}
+                    max={64}
+                  />
+                </div>
+                <div>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tempos (ex: 4/4)</label>
+                  <Stepper
+                    value={smartFeatures.programmedSequence?.step1?.beatsPerMeasure || 4}
+                    onChange={(val) => updateFeature('programmedSequence', { 
+                      step1: { ...(smartFeatures.programmedSequence?.step1 || { measures: 4, sound: 'default' }), beatsPerMeasure: val } 
+                    })}
+                    min={1}
+                    max={16}
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Timbre</label>
+                  <select
+                    value={smartFeatures.programmedSequence?.step1?.sound || 'default'}
+                    onChange={(e) => updateFeature('programmedSequence', { 
+                      step1: { ...(smartFeatures.programmedSequence?.step1 || { measures: 4, beatsPerMeasure: 4 }), sound: e.target.value } 
+                    })}
+                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none"
+                  >
+                    <option value="default">Padrão</option>
+                    <option value="woodblock">Bloco de Madeira</option>
+                    <option value="cowbell">Cowbell</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            {/* Step 2 */}
+            <div className="space-y-3 pt-4 border-t border-zinc-800/50">
+              <h4 className="text-indigo-400 font-bold text-sm uppercase tracking-wider">Passo 2</h4>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Compassos</label>
+                  <Stepper
+                    value={smartFeatures.programmedSequence?.step2?.measures || 4}
+                    onChange={(val) => updateFeature('programmedSequence', { 
+                      step2: { ...(smartFeatures.programmedSequence?.step2 || { beatsPerMeasure: 4, sound: 'woodblock' }), measures: val } 
+                    })}
+                    min={1}
+                    max={64}
+                  />
+                </div>
+                <div>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tempos (ex: 3/4)</label>
+                  <Stepper
+                    value={smartFeatures.programmedSequence?.step2?.beatsPerMeasure || 4}
+                    onChange={(val) => updateFeature('programmedSequence', { 
+                      step2: { ...(smartFeatures.programmedSequence?.step2 || { measures: 4, sound: 'woodblock' }), beatsPerMeasure: val } 
+                    })}
+                    min={1}
+                    max={16}
+                  />
+                </div>
+                <div className="col-span-2">
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Timbre</label>
+                  <select
+                    value={smartFeatures.programmedSequence?.step2?.sound || 'woodblock'}
+                    onChange={(e) => updateFeature('programmedSequence', { 
+                      step2: { ...(smartFeatures.programmedSequence?.step2 || { measures: 4, beatsPerMeasure: 4 }), sound: e.target.value } 
+                    })}
+                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none"
+                  >
+                    <option value="default">Padrão</option>
+                    <option value="woodblock">Bloco de Madeira</option>
+                    <option value="cowbell">Cowbell</option>
+                  </select>
+                </div>
               </div>
             </div>
           </div>
@@ -226,29 +355,29 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
           <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mínimo</label>
-              <input
-                type="number"
+              <Stepper
                 value={smartFeatures.randomBpm.minBpm}
-                onChange={(e) => updateFeature('randomBpm', { minBpm: parseInt(e.target.value) || 0 })}
-                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+                onChange={(val) => updateFeature('randomBpm', { minBpm: val })}
+                min={20}
+                max={300}
               />
             </div>
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Máximo</label>
-              <input
-                type="number"
+              <Stepper
                 value={smartFeatures.randomBpm.maxBpm}
-                onChange={(e) => updateFeature('randomBpm', { maxBpm: parseInt(e.target.value) || 0 })}
-                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+                onChange={(val) => updateFeature('randomBpm', { maxBpm: val })}
+                min={20}
+                max={300}
               />
             </div>
             <div className="col-span-2">
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mudar a cada (compassos)</label>
-              <input
-                type="number"
+              <Stepper
                 value={smartFeatures.randomBpm.changeEveryMeasures}
-                onChange={(e) => updateFeature('randomBpm', { changeEveryMeasures: parseInt(e.target.value) || 0 })}
-                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+                onChange={(val) => updateFeature('randomBpm', { changeEveryMeasures: val })}
+                min={1}
+                max={64}
               />
             </div>
           </div>
@@ -281,20 +410,20 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
           <div className="grid grid-cols-2 gap-4 mt-4 pt-4 border-t border-zinc-800">
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tocar (compassos)</label>
-              <input
-                type="number"
+              <Stepper
                 value={smartFeatures.dropMode.playMeasures}
-                onChange={(e) => updateFeature('dropMode', { playMeasures: parseInt(e.target.value) || 0 })}
-                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+                onChange={(val) => updateFeature('dropMode', { playMeasures: val })}
+                min={1}
+                max={64}
               />
             </div>
             <div>
               <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Mutar (compassos)</label>
-              <input
-                type="number"
+              <Stepper
                 value={smartFeatures.dropMode.muteMeasures}
-                onChange={(e) => updateFeature('dropMode', { muteMeasures: parseInt(e.target.value) || 0 })}
-                className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
+                onChange={(val) => updateFeature('dropMode', { muteMeasures: val })}
+                min={1}
+                max={64}
               />
             </div>
           </div>
@@ -348,119 +477,6 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
                   </button>
                 );
               })}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Programmed Sequence */}
-      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center space-x-3">
-            <div className="p-2 bg-indigo-500/10 rounded-xl text-indigo-400">
-              <Layers size={24} />
-            </div>
-            <div>
-              <h3 className="text-white font-semibold">Sequência Programada</h3>
-              <p className="text-zinc-500 text-xs">Alterne compassos e timbres</p>
-            </div>
-          </div>
-          <label className="relative inline-flex items-center cursor-pointer">
-            <input
-              type="checkbox"
-              className="sr-only peer"
-              checked={smartFeatures.programmedSequence?.enabled || false}
-              onChange={(e) => updateFeature('programmedSequence', { enabled: e.target.checked })}
-            />
-            <div className="w-11 h-6 bg-zinc-700 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-500"></div>
-          </label>
-        </div>
-        {smartFeatures.programmedSequence?.enabled && (
-          <div className="mt-4 pt-4 border-t border-zinc-800 space-y-6">
-            {/* Step 1 */}
-            <div className="space-y-3">
-              <h4 className="text-indigo-400 font-bold text-sm uppercase tracking-wider">Passo 1</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Compassos</label>
-                  <input
-                    type="number"
-                    value={smartFeatures.programmedSequence?.step1?.measures || 4}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step1: { ...(smartFeatures.programmedSequence?.step1 || { beatsPerMeasure: 4, sound: 'default' }), measures: parseInt(e.target.value) || 1 } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
-                  />
-                </div>
-                <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tempos (ex: 4/4)</label>
-                  <input
-                    type="number"
-                    value={smartFeatures.programmedSequence?.step1?.beatsPerMeasure || 4}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step1: { ...(smartFeatures.programmedSequence?.step1 || { measures: 4, sound: 'default' }), beatsPerMeasure: parseInt(e.target.value) || 1 } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Timbre</label>
-                  <select
-                    value={smartFeatures.programmedSequence?.step1?.sound || 'default'}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step1: { ...(smartFeatures.programmedSequence?.step1 || { measures: 4, beatsPerMeasure: 4 }), sound: e.target.value } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none"
-                  >
-                    <option value="default">Padrão</option>
-                    <option value="woodblock">Bloco de Madeira</option>
-                    <option value="cowbell">Cowbell</option>
-                  </select>
-                </div>
-              </div>
-            </div>
-
-            {/* Step 2 */}
-            <div className="space-y-3 pt-4 border-t border-zinc-800/50">
-              <h4 className="text-indigo-400 font-bold text-sm uppercase tracking-wider">Passo 2</h4>
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Compassos</label>
-                  <input
-                    type="number"
-                    value={smartFeatures.programmedSequence?.step2?.measures || 4}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step2: { ...(smartFeatures.programmedSequence?.step2 || { beatsPerMeasure: 4, sound: 'woodblock' }), measures: parseInt(e.target.value) || 1 } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
-                  />
-                </div>
-                <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Tempos (ex: 3/4)</label>
-                  <input
-                    type="number"
-                    value={smartFeatures.programmedSequence?.step2?.beatsPerMeasure || 4}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step2: { ...(smartFeatures.programmedSequence?.step2 || { measures: 4, sound: 'woodblock' }), beatsPerMeasure: parseInt(e.target.value) || 1 } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none font-mono text-center"
-                  />
-                </div>
-                <div className="col-span-2">
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Timbre</label>
-                  <select
-                    value={smartFeatures.programmedSequence?.step2?.sound || 'woodblock'}
-                    onChange={(e) => updateFeature('programmedSequence', { 
-                      step2: { ...(smartFeatures.programmedSequence?.step2 || { measures: 4, beatsPerMeasure: 4 }), sound: e.target.value } 
-                    })}
-                    className="bg-zinc-950 text-white w-full rounded-xl px-3 py-2 border border-zinc-800 focus:outline-none"
-                  >
-                    <option value="default">Padrão</option>
-                    <option value="woodblock">Bloco de Madeira</option>
-                    <option value="cowbell">Cowbell</option>
-                  </select>
-                </div>
-              </div>
             </div>
           </div>
         )}
