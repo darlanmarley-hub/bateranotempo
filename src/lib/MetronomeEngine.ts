@@ -1,4 +1,5 @@
 export type Subdivision = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
+export type MetronomeSound = 'default' | 'woodblock' | 'cowbell' | 'clave' | 'drum';
 
 export interface MetronomeConfig {
   bpm: number;
@@ -7,6 +8,7 @@ export interface MetronomeConfig {
   subdivision: Subdivision;
   accents: number[]; // Array of 0-indexed beat numbers that are accented
   volume: number;
+  sound: MetronomeSound;
 }
 
 export interface SmartFeatures {
@@ -70,6 +72,7 @@ export class MetronomeEngine {
     subdivision: 1,
     accents: [0],
     volume: 0.8,
+    sound: 'default',
   };
 
   public smartFeatures: SmartFeatures = {
@@ -400,7 +403,7 @@ export class MetronomeEngine {
       }
     }
 
-    let soundType = 'default';
+    let soundType = this.config.sound;
     if (this.smartFeatures.programmedSequence?.enabled) {
       soundType = this.currentSequenceStep === 1 
         ? this.smartFeatures.programmedSequence.step1.sound 
@@ -413,6 +416,12 @@ export class MetronomeEngine {
     } else if (soundType === 'cowbell') {
       osc.type = 'triangle';
       freq = freq * 1.5;
+    } else if (soundType === 'clave') {
+      osc.type = 'sawtooth';
+      freq = freq * 2.0;
+    } else if (soundType === 'drum') {
+      osc.type = 'square';
+      freq = freq * 0.3;
     } else {
       osc.type = 'sine';
     }

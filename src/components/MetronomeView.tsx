@@ -301,7 +301,7 @@ export default function MetronomeView({
             <Save size={16} />
             <span>Salvar no Show</span>
           </button>
-          <span className="text-[10px] text-zinc-500 font-medium uppercase tracking-wider text-center">
+          <span className="text-[10px] text-red-500 font-medium uppercase tracking-wider text-center">
             Crie primeiro sua pasta em "shows"
           </span>
         </div>
@@ -335,6 +335,26 @@ export default function MetronomeView({
                 {b}/{u}
               </option>
             ))}
+          </select>
+        </div>
+
+        {/* Timbre Selection */}
+        <div className="bg-zinc-900 rounded-2xl p-4 flex items-center justify-between border border-zinc-800 md:max-w-md md:mx-auto md:w-full">
+          <span className="text-zinc-400 text-sm font-medium tracking-wide">Timbre</span>
+          <select
+            value={config.sound || 'default'}
+            onChange={(e) => {
+              const newSound = e.target.value as any;
+              setConfig({ ...config, sound: newSound });
+              engine.setConfig({ sound: newSound });
+            }}
+            className="bg-zinc-800 text-white text-sm font-bold focus:outline-none text-center rounded-lg px-4 py-2 cursor-pointer border border-zinc-700 hover:border-zinc-600 transition-colors"
+          >
+            <option value="default">Timbre 1</option>
+            <option value="woodblock">Timbre 2</option>
+            <option value="cowbell">Timbre 3</option>
+            <option value="clave">Timbre 4</option>
+            <option value="drum">Timbre 5</option>
           </select>
         </div>
 

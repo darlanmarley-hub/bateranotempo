@@ -77,12 +77,16 @@ export default function LoopsView() {
   }, [loops, activeLoopId]);
 
   // Cleanup audio on unmount
+  const bpmIntervalRef = useRef<number | null>(null);
+  const bpmTimeoutRef = useRef<number | null>(null);
+
   useEffect(() => {
     return () => {
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
       }
+      stopBpmChange();
     };
   }, []);
 
@@ -100,6 +104,29 @@ export default function LoopsView() {
       }
       return l;
     }));
+  };
+
+  const startBpmChange = (loopId: string, delta: number) => {
+    changeBpm(loopId, delta);
+    
+    stopBpmChange(); // clear any existing
+
+    bpmTimeoutRef.current = window.setTimeout(() => {
+      bpmIntervalRef.current = window.setInterval(() => {
+        changeBpm(loopId, delta);
+      }, 50); // 50ms interval for smooth continuous change
+    }, 400); // 400ms delay before continuous change starts
+  };
+
+  const stopBpmChange = () => {
+    if (bpmTimeoutRef.current !== null) {
+      clearTimeout(bpmTimeoutRef.current);
+      bpmTimeoutRef.current = null;
+    }
+    if (bpmIntervalRef.current !== null) {
+      clearInterval(bpmIntervalRef.current);
+      bpmIntervalRef.current = null;
+    }
   };
 
   const setBpm = (loopId: string, newBpm: number) => {
@@ -194,8 +221,17 @@ export default function LoopsView() {
 
                     <div className="flex items-center space-x-3 sm:space-x-4">
                       <button 
-                        onClick={() => changeBpm(loop.id, -1)} 
-                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 active:scale-95"
+                        onPointerDown={(e) => {
+                          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                          startBpmChange(loop.id, -1);
+                        }}
+                        onPointerUp={(e) => {
+                          (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+                          stopBpmChange();
+                        }}
+                        onPointerLeave={stopBpmChange}
+                        onPointerCancel={stopBpmChange}
+                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 select-none touch-none"
                       >
                         <Minus size={24} />
                       </button>
@@ -211,8 +247,17 @@ export default function LoopsView() {
                       />
                       
                       <button 
-                        onClick={() => changeBpm(loop.id, 1)} 
-                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 active:scale-95"
+                        onPointerDown={(e) => {
+                          (e.target as HTMLElement).setPointerCapture(e.pointerId);
+                          startBpmChange(loop.id, 1);
+                        }}
+                        onPointerUp={(e) => {
+                          (e.target as HTMLElement).releasePointerCapture(e.pointerId);
+                          stopBpmChange();
+                        }}
+                        onPointerLeave={stopBpmChange}
+                        onPointerCancel={stopBpmChange}
+                        className="w-12 h-12 sm:w-14 sm:h-14 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 flex items-center justify-center transition-colors shrink-0 select-none touch-none"
                       >
                         <Plus size={24} />
                       </button>
