@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save } from 'lucide-react';
 
 export interface Rudiment {
   id: string;
@@ -13,6 +13,20 @@ export interface Rudiment {
     notesPerBeat: number; // e.g., 4 for 16th notes
     notes: { x: number; y: number }[]; // X and Y percentages (0-100)
   };
+}
+
+export interface ScheduleItem {
+  name: string;
+  duration: string;
+  description: string;
+}
+
+export interface Schedule {
+  id: string;
+  title: string;
+  level: string;
+  totalDuration: string;
+  items: ScheduleItem[];
 }
 
 // Mapeamento aproximado das 16 notas na imagem do Single Stroke Roll
@@ -101,22 +115,27 @@ const RUDIMENTS: Rudiment[] = [
   }
 ];
 
-const POZZOLI_STUDIES: Rudiment[] = [
-  {
-    id: 'p1',
-    name: 'Pozzoli - Série 1',
-    videoUrl: 'https://www.dropbox.com/scl/fi/hoovuwcrom8s11ghtrvmy/pozzoli-serie-1.mp4?rlkey=ll4jr8m09uwu5be55ldpalodq&st=n95yqoam&raw=1',
-  }
-];
-
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'pozzoli'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'schedules'>('rudiments');
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
-  const [selectedPozzoliId, setSelectedPozzoliId] = useState<string>(POZZOLI_STUDIES[0].id);
+  const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
+
+  const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
+    try {
+      const saved = localStorage.getItem('customSchedules');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+  const [isCreatingSchedule, setIsCreatingSchedule] = useState(false);
+  const [formData, setFormData] = useState<Schedule>({ id: '', title: '', level: '', totalDuration: '', items: [] });
+  const [formError, setFormError] = useState('');
+  const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -130,10 +149,14 @@ export default function RudimentsView() {
     };
   }, []);
 
+  useEffect(() => {
+    localStorage.setItem('customSchedules', JSON.stringify(customSchedules));
+  }, [customSchedules]);
+
   // Update playback rate when it changes
   useEffect(() => {
     if (activeId) {
-      const rudiment = [...RUDIMENTS, ...POZZOLI_STUDIES].find(r => r.id === activeId);
+      const rudiment = RUDIMENTS.find(r => r.id === activeId);
       const rate = playbackRates[activeId] || 1;
       if (rudiment?.videoUrl) {
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
@@ -148,6 +171,20 @@ export default function RudimentsView() {
     if (audioRef.current) {
       setCurrentTime(audioRef.current.currentTime);
     }
+  };
+
+  const handleSaveSchedule = () => {
+    if (!formData.title.trim()) return setFormError('Dê um título ao cronograma');
+    if (formData.items.length === 0) return setFormError('Adicione pelo menos um exercício');
+    if (formData.items.some(i => !i.name.trim())) return setFormError('Preencha o nome de todos os exercícios');
+
+    setFormError('');
+    if (formData.id) {
+      setCustomSchedules(prev => prev.map(s => s.id === formData.id ? formData : s));
+    } else {
+      setCustomSchedules(prev => [...prev, { ...formData, id: `custom-${Date.now()}` }]);
+    }
+    setIsCreatingSchedule(false);
   };
 
   const togglePlay = (rudiment: Rudiment) => {
@@ -233,75 +270,71 @@ export default function RudimentsView() {
             setActiveCategory('rudiments');
             setIsPlaying(false);
           }}
-          className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+          className={`flex-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
           40 Rudimentos
         </button>
         <button
           onClick={() => {
-            setActiveCategory('pozzoli');
+            setActiveCategory('schedules');
             setIsPlaying(false);
           }}
-          className={`flex-1 py-3 text-sm font-bold rounded-lg transition-colors ${activeCategory === 'pozzoli' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+          className={`flex-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'schedules' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
-          Pozzoli
+          Cronogramas
         </button>
       </div>
 
-      <div className="mb-6 relative">
-        <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
-          {activeCategory === 'rudiments' ? 'Selecione o Rudimento' : 'Selecione a Série'}
-        </label>
-        <div className="relative">
-          <select
-            id="study-select"
-            value={activeCategory === 'rudiments' ? selectedRudimentId : selectedPozzoliId}
-            onChange={(e) => {
-              if (activeCategory === 'rudiments') {
-                setSelectedRudimentId(e.target.value);
-              } else {
-                setSelectedPozzoliId(e.target.value);
-              }
-            }}
-            className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
-          >
-            {(activeCategory === 'rudiments' ? RUDIMENTS : POZZOLI_STUDIES).map(study => (
-              <option key={study.id} value={study.id} className="text-white font-medium">{study.name}</option>
-            ))}
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
-            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+      {activeCategory !== 'schedules' ? (
+        <>
+          <div className="mb-6 relative">
+            <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
+              Selecione o Rudimento
+            </label>
+            <div className="relative">
+              <select
+                id="study-select"
+                value={selectedRudimentId}
+                onChange={(e) => setSelectedRudimentId(e.target.value)}
+                className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
+              >
+                {RUDIMENTS.map(study => (
+                  <option key={study.id} value={study.id} className="text-white font-medium">{study.name}</option>
+                ))}
+              </select>
+              <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
+                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+              </div>
+            </div>
           </div>
-        </div>
-      </div>
 
-      <div className="space-y-6">
-        {(activeCategory === 'rudiments' ? RUDIMENTS : POZZOLI_STUDIES)
-          .filter(r => r.id === (activeCategory === 'rudiments' ? selectedRudimentId : selectedPozzoliId))
-          .map(rudiment => {
-          // Calculate which note should be highlighted
-          let activeNoteIndex = -1;
+          <div className="space-y-6">
+            {RUDIMENTS
+              .filter(r => r.id === selectedRudimentId)
+              .map(rudiment => {
+              // Calculate which note should be highlighted
+              let activeNoteIndex = -1;
 
-          if (rudiment.visualizer && activeId === rudiment.id && isPlaying) {
-            const timePerNote = 60 / rudiment.visualizer.bpm / rudiment.visualizer.notesPerBeat;
-            const timeSinceStart = currentTime - rudiment.visualizer.offsetSeconds;
-            if (timeSinceStart >= 0) {
-              activeNoteIndex = Math.floor(timeSinceStart / timePerNote);
-            }
-          }
+              if (rudiment.visualizer && activeId === rudiment.id && isPlaying) {
+                const timePerNote = 60 / rudiment.visualizer.bpm / rudiment.visualizer.notesPerBeat;
+                const timeSinceStart = currentTime - rudiment.visualizer.offsetSeconds;
+                if (timeSinceStart >= 0) {
+                  activeNoteIndex = Math.floor(timeSinceStart / timePerNote);
+                }
+              }
 
-          return (
-            <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
-              <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
-              
-              {/* Media Container */}
+              return (
+                <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
+                  <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
+                  
+                  {/* Media Container */}
               <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2">
-                <div className={`relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center ${activeCategory === 'pozzoli' ? 'aspect-video' : 'aspect-[16/6] sm:aspect-[16/4.5]'}`}>
+                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]">
                   {rudiment.videoUrl ? (
                     <video
                       id={`video-${rudiment.id}`}
                       src={rudiment.videoUrl}
-                      className={`w-full h-full block pointer-events-none ${activeCategory === 'pozzoli' ? 'object-contain scale-100' : 'object-cover scale-[1.35] sm:scale-[1.25]'}`}
+                      className="w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"
                       playsInline
                       onPlay={() => {
                         setActiveId(rudiment.id);
@@ -399,6 +432,287 @@ export default function RudimentsView() {
           );
         })}
       </div>
+        </>
+      ) : isCreatingSchedule ? (
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-lg">
+          <div className="flex justify-between items-center mb-6">
+            <h3 className="text-xl font-black text-white">{formData.id ? 'Editar Cronograma' : 'Novo Cronograma'}</h3>
+            <button onClick={() => setIsCreatingSchedule(false)} className="text-zinc-400 hover:text-white transition-colors bg-zinc-800 p-2 rounded-full">
+              <X size={20} />
+            </button>
+          </div>
+
+          {formError && (
+            <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded-xl mb-6 text-sm font-bold">
+              {formError}
+            </div>
+          )}
+
+          <div className="space-y-4 mb-8">
+            <div>
+              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Título do Cronograma</label>
+              <input 
+                className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
+                placeholder="Ex: Treino de Velocidade" 
+                value={formData.title} 
+                onChange={e => setFormData({...formData, title: e.target.value})} 
+              />
+            </div>
+            <div className="flex flex-col sm:flex-row gap-4">
+              <div className="flex-1">
+                <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Nível</label>
+                <input 
+                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
+                  placeholder="Ex: Iniciante" 
+                  value={formData.level} 
+                  onChange={e => setFormData({...formData, level: e.target.value})} 
+                />
+              </div>
+              <div className="flex-1">
+                <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Duração Total</label>
+                <input 
+                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
+                  placeholder="Ex: 30 min" 
+                  value={formData.totalDuration} 
+                  onChange={e => setFormData({...formData, totalDuration: e.target.value})} 
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="space-y-4 mb-8">
+            <div className="flex items-center justify-between mb-2">
+              <h4 className="text-white font-bold uppercase tracking-wider text-sm">Exercícios</h4>
+              <span className="text-zinc-500 text-xs font-bold">{formData.items.length} itens</span>
+            </div>
+            
+            {formData.items.map((item, idx) => (
+              <div key={idx} className="bg-black/50 border border-zinc-800 rounded-2xl p-4 relative group">
+                <button 
+                  onClick={() => {
+                    const newItems = [...formData.items];
+                    newItems.splice(idx, 1);
+                    setFormData({...formData, items: newItems});
+                  }} 
+                  className="absolute top-4 right-4 text-zinc-500 hover:text-red-500 transition-colors bg-zinc-900 p-2 rounded-lg"
+                  title="Remover exercício"
+                >
+                  <Trash2 size={16} />
+                </button>
+                
+                <div className="pr-12 space-y-3">
+                  <div className="flex flex-col sm:flex-row gap-3">
+                    <div className="flex-[2]">
+                      <input 
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors" 
+                        placeholder="Nome do exercício" 
+                        value={item.name} 
+                        onChange={e => {
+                          const newItems = [...formData.items];
+                          newItems[idx].name = e.target.value;
+                          setFormData({...formData, items: newItems});
+                        }} 
+                      />
+                    </div>
+                    <div className="flex-1">
+                      <input 
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors" 
+                        placeholder="Duração (ex: 5 min)" 
+                        value={item.duration} 
+                        onChange={e => {
+                          const newItems = [...formData.items];
+                          newItems[idx].duration = e.target.value;
+                          setFormData({...formData, items: newItems});
+                        }} 
+                      />
+                    </div>
+                  </div>
+                  <textarea 
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm min-h-[80px] focus:outline-none focus:border-yellow-500 transition-colors resize-none" 
+                    placeholder="Descrição / Foco do exercício" 
+                    value={item.description} 
+                    onChange={e => {
+                      const newItems = [...formData.items];
+                      newItems[idx].description = e.target.value;
+                      setFormData({...formData, items: newItems});
+                    }} 
+                  />
+                </div>
+              </div>
+            ))}
+            
+            <button 
+              onClick={() => setFormData({...formData, items: [...formData.items, { name: '', duration: '', description: '' }]})} 
+              className="w-full py-4 border-2 border-dashed border-zinc-800 text-zinc-400 rounded-2xl hover:text-white hover:border-zinc-600 hover:bg-zinc-800/30 flex items-center justify-center gap-2 font-bold transition-all"
+            >
+              <Plus size={20} /> Adicionar Exercício
+            </button>
+          </div>
+
+          <button 
+            onClick={handleSaveSchedule} 
+            className="w-full bg-yellow-500 text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-yellow-400 transition-transform active:scale-95 shadow-lg shadow-yellow-500/20"
+          >
+            <Save size={20} /> Salvar Cronograma
+          </button>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+            <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-2xl p-4 flex-1 w-full">
+              <h3 className="text-yellow-500 font-bold flex items-center gap-2 mb-2">
+                <Clock size={20} />
+                Organize seus estudos
+              </h3>
+              <p className="text-zinc-400 text-sm">
+                Crie sua própria rotina personalizada.
+              </p>
+            </div>
+            <button
+              onClick={() => {
+                setFormData({ id: '', title: '', level: '', totalDuration: '', items: [] });
+                setIsCreatingSchedule(true);
+              }}
+              className="bg-yellow-500 text-black font-black py-3 px-5 rounded-xl flex items-center justify-center gap-2 hover:bg-yellow-400 transition-transform active:scale-95 shadow-lg shadow-yellow-500/20 w-full sm:w-auto whitespace-nowrap"
+            >
+              <Plus size={20} />
+              Novo Cronograma
+            </button>
+          </div>
+
+          {customSchedules.length === 0 ? (
+            <div className="text-center py-12 bg-zinc-900/50 border border-zinc-800/50 rounded-2xl">
+              <Clock className="mx-auto h-12 w-12 text-zinc-600 mb-4" />
+              <h3 className="text-lg font-bold text-white mb-2">Nenhum cronograma criado</h3>
+              <p className="text-zinc-400 text-sm max-w-md mx-auto">
+                Você ainda não tem nenhum cronograma personalizado. Clique em "Novo Cronograma" para criar sua primeira rotina de estudos.
+              </p>
+            </div>
+          ) : (
+            customSchedules.map((schedule) => {
+              const isExpanded = expandedScheduleId === schedule.id;
+              const isCustom = schedule.id.startsWith('custom-');
+              
+              return (
+              <div 
+                key={schedule.id} 
+                className={`bg-zinc-900 border transition-colors rounded-2xl overflow-hidden ${isExpanded ? 'border-yellow-500/50' : 'border-zinc-800 hover:border-zinc-700'}`}
+              >
+                <div className="w-full flex items-center justify-between p-5">
+                  <button 
+                    onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
+                    className="flex-1 text-left pr-4"
+                  >
+                    <div className="flex items-center gap-3 mb-1">
+                      <h3 className="text-lg font-black text-white">{schedule.title}</h3>
+                    </div>
+                    <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider">
+                      <span className="text-yellow-500">{schedule.level}</span>
+                      <span className="text-zinc-600">•</span>
+                      <span className="text-zinc-400 flex items-center gap-1">
+                        <Clock size={14} />
+                        {schedule.totalDuration}
+                      </span>
+                    </div>
+                  </button>
+                  
+                  <div className="flex items-center gap-2">
+                    {isCustom && (
+                      <div className="flex items-center gap-1 mr-2 bg-black/50 p-1 rounded-lg border border-zinc-800/50">
+                        <button 
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            setFormData(schedule);
+                            setIsCreatingSchedule(true);
+                          }}
+                          className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-md transition-colors"
+                          title="Editar"
+                        >
+                          <Edit2 size={16} />
+                        </button>
+                        
+                        {deletingId === schedule.id ? (
+                          <div className="flex items-center gap-1 px-1">
+                            <button 
+                              onClick={(e) => { 
+                                e.stopPropagation(); 
+                                setCustomSchedules(prev => prev.filter(s => s.id !== schedule.id)); 
+                                setDeletingId(null); 
+                              }} 
+                              className="text-white font-bold text-xs bg-red-500 hover:bg-red-600 px-3 py-2 rounded-md transition-colors"
+                            >
+                              Excluir
+                            </button>
+                            <button 
+                              onClick={(e) => { 
+                                e.stopPropagation(); 
+                                setDeletingId(null); 
+                              }} 
+                              className="text-zinc-300 font-bold text-xs bg-zinc-700 hover:bg-zinc-600 px-3 py-2 rounded-md transition-colors"
+                            >
+                              Cancelar
+                            </button>
+                          </div>
+                        ) : (
+                          <button 
+                            onClick={(e) => { 
+                              e.stopPropagation(); 
+                              setDeletingId(schedule.id); 
+                            }} 
+                            className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors"
+                            title="Excluir"
+                          >
+                            <Trash2 size={16} />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    <button 
+                      onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
+                      className={`text-zinc-500 transition-transform p-1 ${isExpanded ? 'rotate-180' : ''}`}
+                    >
+                      <ChevronDown size={24} />
+                    </button>
+                  </div>
+                </div>
+
+                {isExpanded && (
+                  <div className="px-5 pb-5 pt-2 border-t border-zinc-800/50">
+                    <div className="space-y-3">
+                      {schedule.items.length > 0 ? schedule.items.map((item, index) => (
+                        <div key={index} className="bg-black/50 rounded-xl p-4 border border-zinc-800/50">
+                          <div className="flex justify-between items-start mb-2">
+                            <h4 className="text-white font-bold flex items-center gap-2">
+                              <span className="bg-zinc-800 text-zinc-400 w-6 h-6 rounded-full flex items-center justify-center text-xs">
+                                {index + 1}
+                              </span>
+                              {item.name}
+                            </h4>
+                            {item.duration && (
+                              <span className="text-yellow-500 text-xs font-bold bg-yellow-500/10 px-2 py-1 rounded-md whitespace-nowrap">
+                                {item.duration}
+                              </span>
+                            )}
+                          </div>
+                          {item.description && (
+                            <p className="text-zinc-400 text-sm pl-8">
+                              {item.description}
+                            </p>
+                          )}
+                        </div>
+                      )) : (
+                        <div className="text-center py-6 text-zinc-500 text-sm">
+                          Nenhum exercício adicionado a este cronograma.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          }))}
+        </div>
+      )}
     </div>
   );
 }
