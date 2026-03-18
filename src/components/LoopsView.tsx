@@ -19,6 +19,7 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
   { id: '4', name: 'Ijexá', style: 'Ijexá', filename: 'https://www.dropbox.com/scl/fi/716qasyk52h28cev1hy57/ijexa.mp3?rlkey=bxnk5urq8yi2895pw4l1gz5ir&st=nunqv6w0&raw=1', playbackRate: 1.0, baseBpm: 90 },
   { id: '5', name: 'Worship', style: 'Worship', filename: 'https://www.dropbox.com/scl/fi/qbe8m5jtyc7gjv390ojqi/Intense-44-Adagio-Worship-Percussion-Loop-70BPM-PreciseKeys-128k.mp3?rlkey=o6eth7ixhzj1fesplqhxbrtdy&st=dxs4lmhr&raw=1', playbackRate: 1.0, baseBpm: 70 },
   { id: '6', name: 'Rock', style: 'Rock', filename: 'https://www.dropbox.com/scl/fi/06tw71pf228m955ckc6xh/Play-Along-Pop-Rock-2-Click-100BPM-10-MIN-Batera-na-Igreja-128k.mp3?rlkey=nzqj9thdicdgg15mvwtgg54m6&st=g4jzn6p6&raw=1', playbackRate: 1.0, baseBpm: 100 },
+  { id: '7', name: 'Samba Reggae', style: 'Samba Reggae', filename: 'https://www.dropbox.com/scl/fi/667yta9v0p6kk2vv3x9wr/samba-reggae-100-bpm.mp3?rlkey=hhym3jgfuwbdiedp4pn7m5tml&st=xff531dq&raw=1', playbackRate: 1.0, baseBpm: 100 },
 ];
 
 export default function LoopsView() {
