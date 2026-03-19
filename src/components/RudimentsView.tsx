@@ -46,72 +46,102 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '1',
     name: 'Single Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/fo1g7d285d8i0crc537jr/single-stroke.mp4?rlkey=vtz5es1r3wbnzvn9quv0nqwvo&st=4u1456o3&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/03kowohby8nm8qjm3r1v3/single-stroke.mp4?rlkey=9jmbipfe0i9whdnrt0bp8ozqs&st=nduaz7aw&raw=1',
   },
   {
     id: '2',
     name: 'Single Stroke Four',
-    videoUrl: 'https://www.dropbox.com/scl/fi/rk5cv8c9f96k9u00water/single-stroke-four.mp4?rlkey=xpiz1spkodj7sx5ydj75h7qyv&st=7etk43bt&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/m991y7fiwrrvjcdej7jeg/single-stroke-four.mp4?rlkey=us0u6ecattko2vdxqzpdzdhzl&st=v6uhle3c&raw=1',
   },
   {
     id: '3',
     name: 'Single Stroke Seven',
-    videoUrl: 'https://www.dropbox.com/scl/fi/3v4xix2mfc1yvbom5mjgl/single-stroke-seven.mp4?rlkey=vx1b6nbew1rxi1n7qu1mf9cbj&st=zc7ufbm5&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/axg7l1d0d6f62wifv6trx/single-stroke-seven.mp4?rlkey=ycelohhr5s7nspykz8zdt1ngy&st=ht6389zc&raw=1',
   },
   {
     id: '4',
     name: 'Double Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/14e3nrdnfe0qijo222gqn/double-stroke-roll.mp4?rlkey=x2okkwu5s7t8apwr6x838keg0&st=56wy73ck&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/u9kuw0osbhthzl8o4wcap/double-stroke-roll.mp4?rlkey=n6j0eelmnfzihr31s79wfbe04&st=wrkzjfs0&raw=1',
   },
   {
     id: '5',
     name: 'Triple Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/woicfb0jmiab4j1tkmslq/triple-stroke-roll.mp4?rlkey=fs6tapsclol4gha7cxjba0jaw&st=l1qk4v80&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/rtorjkd3o87x873azn84t/triple-stroke-roll.mp4?rlkey=jgvf1klch6przitzhj9v70ldb&st=28px6sft&raw=1',
   },
   {
     id: '6',
     name: 'Five Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/nsrese6afywyw5226c35t/five-stroke-roll.mp4?rlkey=ld59vze76xqwl0j1pbe8od3yr&st=riz80bxg&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/zytjk463jrpb59l2ajzgz/five-stroke-roll.mp4?rlkey=kbprs7pvxrjcae69h7ba8pksm&st=etv8araj&raw=1',
   },
   {
     id: '7',
     name: 'Five Stroke Roll (Triplet)',
-    videoUrl: 'https://www.dropbox.com/scl/fi/31c7zs60120wjugi5xiwl/five-stroke-roll-Triplet.mp4?rlkey=370pznhua169swbwwarv120lj&st=ppvga91p&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mscld0g6dr01yc0ez3ddm/five-stroke-roll-Triplet.mp4?rlkey=2udg5bknyysdpuagkvtoa15wr&st=kk3v38o6&raw=1',
   },
   {
     id: '8',
     name: 'Six Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/jtx2z0buylhp0hqhbe6b6/six-stroke-roll.mp4?rlkey=bfc9p2pgxg6e1g0sw5x8kw06o&st=4933eyyn&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/s1darf3t7qrdulclsmhf5/six-stroke-roll.mp4?rlkey=8zq1ebh8er11ez0rutiy7glk8&st=d1c3s5b9&raw=1',
   },
   {
     id: '9',
     name: 'Seven Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/jnuead4r0d99l16p9q6fa/seven-stroke-roll.mp4?rlkey=xl2mvpvl41jkt142fckcbvemu&st=98uqoyun&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/3mjjdsfvf9tcs9k4o3v1a/seven-stroke-roll.mp4?rlkey=qp35f7drp14lfx91e572baw4g&st=76aysotv&raw=1',
   },
   {
     id: '10',
     name: 'Seven Stroke Roll (Triplet)',
-    videoUrl: 'https://www.dropbox.com/scl/fi/5om4gg51s4t2x6smbxydj/seven-stroke-roll-triplet.mp4?rlkey=kwouon1m6zez7ore7t6tscf6k&st=qn1ssmd3&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/akit76uwxstzsttp7nixh/seven-stroke-roll-triplet.mp4?rlkey=i63cwqktbte35i7zoe7htdro3&st=7k5hfaej&raw=1',
   },
   {
     id: '11',
     name: 'Nine Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/476gtwhfh128a6nn1uwvc/nine-stroke-roll.mp4?rlkey=kb8tupf5frasrrwltonkdxaxz&st=o4vayug8&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ftdeodvz6j9z39oo93mxl/nine-stroke-roll.mp4?rlkey=w56a45omqlmp95vkqv11q5qp3&st=wy6o9p0f&raw=1',
   },
   {
     id: '12',
     name: 'Ten Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/asexazk51o87p3xtge5dv/ten-stroke-roll.mp4?rlkey=q2k2pmsyssf2blpai27chzop8&st=p3iawbwi&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/iq1d2iqg0dzsxukksps06/ten-stroke-roll.mp4?rlkey=wzirysfkzs1bvp2z57lxo632k&st=zxvfdx6h&raw=1',
   },
   {
     id: '13',
     name: 'Eleven Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/dcdqlsp4ias9h0gkhfesd/eleven-stroke-roll.mp4?rlkey=ejrvr9krfcatzg66x7et1v0do&st=z3qp6x0r&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/of6wga6gp0ng2cx23wyx0/eleven-stroke-roll.mp4?rlkey=boewj34ijcprrrl1c8an6v1ei&st=k4buz7uf&raw=1',
   },
   {
     id: '14',
     name: 'Thirteen Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/qdlkg84clz2ls7zhyh9x4/thirteen-stroke-roll.mp4?rlkey=52qarcz0tld3rvqjmo9r8khpm&st=vr6a3g5d&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/m9vlqvwl3fro1pgrujfh3/thirteen-stroke-roll.mp4?rlkey=3rl1cacvjv67xvma76fv3qv9m&st=0yc4qzbt&raw=1',
+  },
+  {
+    id: '15',
+    name: 'Fifteen Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/vs16etvpwd3b172m6mdsu/Fifteen-Stroke-Roll.mp4?rlkey=zyrsjp3p3w2os3x67i37nxjyz&st=sdcemm1h&raw=1',
+  },
+  {
+    id: '16',
+    name: 'Seventeen Stroke Roll',
+    videoUrl: 'https://www.dropbox.com/scl/fi/90y8r4rm2kzwbypyfh4ej/seventeen-stroke-roll.mp4?rlkey=bauctqgg5t228onlwu6zzu5kg&st=fims0kch&raw=1',
+  },
+  {
+    id: '17',
+    name: 'Single Paradiddle',
+    videoUrl: 'https://www.dropbox.com/scl/fi/p8y5xd2iezh50qa3qpvu8/single-paradiddle.mp4?rlkey=lil2pxq587i9xu9y3zfs547k9&st=couqnwsp&raw=1',
+  },
+  {
+    id: '18',
+    name: 'Double Paradiddle',
+    videoUrl: 'https://www.dropbox.com/scl/fi/r4h9flr91mx7bvsu6zrd9/double-paradiddle.mp4?rlkey=951c9augm3ltagfm0ef7rok51&st=fqosjezz&raw=1',
+  },
+  {
+    id: '19',
+    name: 'Triple Paradiddle',
+    videoUrl: 'https://www.dropbox.com/scl/fi/p45t2y063tyuhnbk4fyja/triple-paradiddle.mp4?rlkey=52ua8z1yjpzzf8xu44opd989f&st=l5hkepqt&raw=1',
+  },
+  {
+    id: '20',
+    name: 'Paradiddle-Diddle',
+    videoUrl: 'https://www.dropbox.com/scl/fi/m5g5wjdtsqlvnbjw7bnlo/paradiddle-diddle.mp4?rlkey=2024uepqfw546sda0exadd98v&st=ufr49743&raw=1',
   }
 ];
 
