@@ -1,0 +1,89 @@
+import React, { useState, useEffect } from 'react';
+import { supabase, hasSupabaseConfig } from '../lib/supabase';
+import type { User } from '@supabase/supabase-js';
+import { LogOut, User as UserIcon, AlertCircle, Save } from 'lucide-react';
+
+export default function ProfileView() {
+  const [user, setUser] = useState<User | null>(null);
+
+  useEffect(() => {
+    if (!hasSupabaseConfig) return;
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+  };
+
+  if (!hasSupabaseConfig) {
+    return (
+      <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-40">
+        <div className="flex items-center space-x-3 mb-6">
+          <UserIcon className="text-yellow-500" size={28} />
+          <h2 className="text-2xl font-black text-white tracking-tight">Perfil & Nuvem</h2>
+        </div>
+        
+        <div className="bg-red-500/10 border border-red-500/20 rounded-3xl p-6 flex flex-col items-center text-center space-y-4">
+          <AlertCircle className="text-red-500" size={48} />
+          <h3 className="text-xl font-bold text-white">Supabase Não Configurado</h3>
+          <p className="text-zinc-400 text-sm">
+            Para ativar o login e o salvamento na nuvem, você precisa configurar as variáveis de ambiente do Supabase.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-40">
+      <div className="flex items-center space-x-3 mb-6">
+        <UserIcon className="text-yellow-500" size={28} />
+        <h2 className="text-2xl font-black text-white tracking-tight">Perfil & Nuvem</h2>
+      </div>
+
+      {user && (
+        <div className="space-y-6">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg">
+            <div className="flex items-center justify-between mb-6">
+              <div>
+                <h3 className="text-lg font-bold text-white">Conta Conectada</h3>
+                <p className="text-zinc-400 text-sm">{user.email}</p>
+              </div>
+              <div className="bg-green-500/10 text-green-500 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
+                Online
+              </div>
+            </div>
+            
+            <button
+              onClick={handleLogout}
+              className="w-full flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl transition-colors"
+            >
+              <LogOut size={18} />
+              <span>Sair da Conta</span>
+            </button>
+          </div>
+
+          <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-3xl p-6">
+            <h3 className="text-yellow-500 font-bold mb-2 flex items-center gap-2">
+              <Save size={20} />
+              Sincronização na Nuvem
+            </h3>
+            <p className="text-zinc-400 text-sm mb-4">
+              Sua conta está pronta para salvar seus cronogramas, recordes e setlists na nuvem. 
+              (A sincronização automática será implementada em breve).
+            </p>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

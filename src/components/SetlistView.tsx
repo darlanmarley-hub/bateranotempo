@@ -116,7 +116,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handleCreateSetlist = () => {
     if (!newSetlistName.trim()) return;
     const newSetlist: Setlist = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
       name: newSetlistName,
       type: viewType,
       songs: []
@@ -129,7 +129,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handleAddSong = () => {
     if (!newSongName.trim() || !activeSetlist) return;
     const newSong: Song = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
       name: newSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,

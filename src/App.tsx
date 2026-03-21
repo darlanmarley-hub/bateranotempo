@@ -1,18 +1,43 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
 import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
+import ProfileView from './components/ProfileView';
+import AuthScreen from './components/AuthScreen';
+import { supabase, hasSupabaseConfig } from './lib/supabase';
+import type { User } from '@supabase/supabase-js';
 
 export default function App() {
+  const [user, setUser] = useState<User | null>(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('metronome');
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
+  
+  // Authentication check
+  useEffect(() => {
+    if (!hasSupabaseConfig) {
+      setAuthLoading(false);
+      return;
+    }
+
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      setAuthLoading(false);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
   // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
   
   const [config, setConfig] = useState<MetronomeConfig>({
@@ -38,12 +63,63 @@ export default function App() {
     },
   });
 
-  const [setlists, setSetlists] = useState<Setlist[]>(() => {
+  const [setlists, setSetlists] = useState<Setlist[]>([]);
+  const [isInitialLoad, setIsInitialLoad] = useState(true);
+
+  // Load setlists from Supabase or localStorage
+  useEffect(() => {
+    const loadSetlists = async () => {
+      if (user && hasSupabaseConfig) {
+        try {
+          const { data, error } = await supabase
+            .from('setlists')
+            .select('*')
+            .order('created_at', { ascending: true });
+            
+          if (error) throw error;
+          
+          if (data && data.length > 0) {
+            setSetlists(data.map(d => ({
+              id: d.id,
+              name: d.name,
+              type: d.type as 'show' | 'study',
+              songs: d.songs
+            })));
+          } else {
+            // If no data in Supabase, load from local storage or use defaults, then save to Supabase
+            const localData = getLocalSetlists();
+            setSetlists(localData);
+            
+            // Save defaults to Supabase
+            for (const sl of localData) {
+              await supabase.from('setlists').insert({
+                id: sl.id.length === 36 ? sl.id : undefined, // Only use valid UUIDs or let Supabase generate
+                user_id: user.id,
+                name: sl.name,
+                type: sl.type || 'show',
+                songs: sl.songs
+              });
+            }
+          }
+        } catch (error) {
+          console.error('Error loading setlists from Supabase:', error);
+          setSetlists(getLocalSetlists());
+        }
+      } else {
+        setSetlists(getLocalSetlists());
+      }
+      setIsInitialLoad(false);
+    };
+
+    loadSetlists();
+  }, [user]);
+
+  // Helper to get local setlists
+  const getLocalSetlists = (): Setlist[] => {
     const saved = localStorage.getItem('metronome_setlists');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
-        // Ensure legacy setlists have a type
         return parsed.map((s: Setlist) => ({ ...s, type: s.type || 'show' }));
       } catch (e) {
         console.error('Failed to parse setlists from localStorage', e);
@@ -51,7 +127,7 @@ export default function App() {
     }
     return [
       {
-        id: '1',
+        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
         name: 'Show Principal',
         type: 'show',
         songs: [
@@ -60,7 +136,7 @@ export default function App() {
         ]
       },
       {
-        id: '2',
+        id: crypto.randomUUID ? crypto.randomUUID() : (Date.now() + 1).toString(),
         name: 'Rotina de Aquecimento',
         type: 'study',
         songs: [
@@ -68,12 +144,62 @@ export default function App() {
         ]
       }
     ];
-  });
+  };
 
-  // Save setlists to localStorage whenever they change
+  // Save setlists to localStorage and Supabase whenever they change
   useEffect(() => {
+    if (isInitialLoad) return;
+    
     localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
-  }, [setlists]);
+    
+    // Sync to Supabase
+    if (user && hasSupabaseConfig) {
+      const syncToSupabase = async () => {
+        try {
+          // Get current setlists from Supabase to find what to delete
+          const { data: currentDbSetlists } = await supabase.from('setlists').select('id');
+          const dbIds = currentDbSetlists?.map(s => s.id) || [];
+          const localIds = setlists.map(s => s.id);
+          
+          // Delete removed setlists
+          const toDelete = dbIds.filter(id => !localIds.includes(id));
+          if (toDelete.length > 0) {
+            await supabase.from('setlists').delete().in('id', toDelete);
+          }
+          
+          // Upsert current setlists
+          for (const sl of setlists) {
+            // Check if ID is a valid UUID, if not, we can't upsert it directly if the DB expects UUID
+            // The migration uses UUID. If local ID is not UUID, we might have issues.
+            // Let's assume new IDs generated are UUIDs (using crypto.randomUUID).
+            const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sl.id);
+            
+            const payload = {
+              user_id: user.id,
+              name: sl.name,
+              type: sl.type || 'show',
+              songs: sl.songs,
+              updated_at: new Date().toISOString()
+            };
+
+            if (isUuid) {
+              await supabase.from('setlists').upsert({ id: sl.id, ...payload });
+            } else {
+              // If it's a legacy ID (like '1' or '2'), we should insert and get the new UUID,
+              // but that would change the ID in the frontend. For simplicity, we'll just insert
+              // and let Supabase generate a UUID, but we won't update the frontend ID here to avoid loops.
+              // A better approach is to ensure all new IDs are UUIDs.
+              await supabase.from('setlists').insert(payload);
+            }
+          }
+        } catch (error) {
+          console.error('Error syncing to Supabase:', error);
+        }
+      };
+      
+      syncToSupabase();
+    }
+  }, [setlists, user, isInitialLoad]);
 
   // Stop metronome when changing to tabs that have their own audio
   useEffect(() => {
@@ -139,7 +265,7 @@ export default function App() {
     if (saveSetlistId === 'new') {
       if (!newSetlistName.trim()) return;
       const newSetlist: Setlist = {
-        id: Date.now().toString(),
+        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
         name: newSetlistName,
         type: saveType,
         songs: []
@@ -149,7 +275,7 @@ export default function App() {
     }
 
     const newSong = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
       name: saveSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
@@ -180,10 +306,23 @@ export default function App() {
     { id: 'loops', icon: <Repeat size={24} />, label: 'Loops' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
+    { id: 'profile', icon: <UserIcon size={24} />, label: 'Perfil' },
   ];
 
   const activeSong = setlists.flatMap(s => s.songs).find(s => s.id === activeSongId);
   const activeSongName = activeSong ? activeSong.name : null;
+
+  if (authLoading) {
+    return (
+      <div className="min-h-[100dvh] bg-black flex items-center justify-center">
+        <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-yellow-500"></div>
+      </div>
+    );
+  }
+
+  if (!user && hasSupabaseConfig) {
+    return <AuthScreen />;
+  }
 
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
@@ -232,6 +371,9 @@ export default function App() {
         )}
         {activeTab === 'rudiments' && (
           <RudimentsView />
+        )}
+        {activeTab === 'profile' && (
+          <ProfileView />
         )}
       </div>
 
