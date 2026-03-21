@@ -12,7 +12,7 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['logo.jpg'],
+        includeAssets: ['favicon.svg', 'icon-512.svg'],
         manifest: {
           name: 'Batera no Tempo',
           short_name: 'Batera',
@@ -22,9 +22,9 @@ export default defineConfig(({mode}) => {
           display: 'standalone',
           icons: [
             {
-              src: 'logo.jpg',
+              src: 'icon-512.svg',
               sizes: '512x512',
-              type: 'image/jpeg',
+              type: 'image/svg+xml',
               purpose: 'any maskable'
             }
           ]
