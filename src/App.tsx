@@ -320,7 +320,7 @@ export default function App() {
     );
   }
 
-  if (!user && hasSupabaseConfig) {
+  if (!user) {
     return <AuthScreen />;
   }
 
