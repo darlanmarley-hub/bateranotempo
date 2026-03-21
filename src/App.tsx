@@ -8,12 +8,14 @@ import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
 import ProfileView from './components/ProfileView';
 import AuthScreen from './components/AuthScreen';
+import SetPasswordModal from './components/SetPasswordModal';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
@@ -27,13 +29,24 @@ export default function App() {
       return;
     }
 
+    // Check URL hash for invite/recovery flow
+    const hash = window.location.hash;
+    if (hash.includes('type=invite') || hash.includes('type=recovery')) {
+      setRequirePasswordSetup(true);
+      // Remove hash to prevent triggering again on reload
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+
     supabase.auth.getSession().then(({ data: { session } }) => {
       setUser(session?.user ?? null);
       setAuthLoading(false);
     });
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (event === 'PASSWORD_RECOVERY') {
+        setRequirePasswordSetup(true);
+      }
     });
 
     return () => subscription.unsubscribe();
@@ -335,6 +348,7 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
+      {requirePasswordSetup && <SetPasswordModal onComplete={() => setRequirePasswordSetup(false)} />}
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'metronome' && engineRef.current && (
