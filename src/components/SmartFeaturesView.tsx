@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers, Minus, Plus } from 'lucide-react';
+import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers, Minus, Plus, Timer, Trophy } from 'lucide-react';
 import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
 
 const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, className?: string }) => (
@@ -41,6 +41,15 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
   const [analysisData, setAnalysisData] = useState<{ status: 'adiantando' | 'atrasando' | 'preciso' | 'ouvindo', precision: number }>({ status: 'ouvindo', precision: 0 });
   const [micVolume, setMicVolume] = useState(0);
 
+  // Challenge states
+  const [challengeState, setChallengeState] = useState<'idle' | 'starting' | 'running' | 'finished'>('idle');
+  const [timeLeft, setTimeLeft] = useState(60);
+  const [hitCount, setHitCount] = useState(0);
+  const [bestScore, setBestScore] = useState(() => {
+    const saved = localStorage.getItem('batera_best_score');
+    return saved ? parseInt(saved, 10) : 0;
+  });
+
   useEffect(() => {
     engine.onAnalysisUpdate = (data) => {
       setAnalysisData(data);
@@ -48,11 +57,61 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
     engine.onMicVolume = (vol) => {
       setMicVolume(vol);
     };
+    engine.onDrumHit = (time) => {
+      if (challengeState === 'running') {
+        setHitCount(prev => prev + 1);
+      }
+    };
     return () => {
       engine.onAnalysisUpdate = undefined;
       engine.onMicVolume = undefined;
+      engine.onDrumHit = undefined;
     };
-  }, [engine]);
+  }, [engine, challengeState]);
+
+  useEffect(() => {
+    let interval: number;
+    if (challengeState === 'starting' && timeLeft > 0) {
+      interval = window.setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            setChallengeState('running');
+            return 60; // Start the actual 60s timer
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else if (challengeState === 'running' && timeLeft > 0) {
+      interval = window.setInterval(() => {
+        setTimeLeft(prev => {
+          if (prev <= 1) {
+            setChallengeState('finished');
+            updateFeature('speedChallenge', { enabled: false });
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+    } else if (challengeState === 'finished') {
+      if (hitCount > bestScore) {
+        setBestScore(hitCount);
+        localStorage.setItem('batera_best_score', hitCount.toString());
+      }
+    }
+    return () => clearInterval(interval);
+  }, [challengeState, timeLeft, hitCount, bestScore]);
+
+  const startChallenge = () => {
+    setChallengeState('starting');
+    setTimeLeft(3); // 3 seconds countdown
+    setHitCount(0);
+    updateFeature('speedChallenge', { enabled: true });
+  };
+
+  const stopChallenge = () => {
+    setChallengeState('idle');
+    updateFeature('speedChallenge', { enabled: false });
+  };
 
   useEffect(() => {
     if (isPlaying) {
@@ -84,6 +143,103 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
     <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-40">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-2xl font-black text-white tracking-tight">Recursos Inteligentes</h2>
+      </div>
+
+      {/* Desafio 1 Minuto */}
+      <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 bg-orange-500/10 rounded-xl text-orange-400">
+              <Timer size={24} />
+            </div>
+            <div>
+              <h3 className="text-white font-semibold">Desafio 1 Minuto</h3>
+              <p className="text-zinc-500 text-xs">Maior número de batidas em 60s</p>
+            </div>
+          </div>
+        </div>
+
+        <div className="mt-4 pt-4 border-t border-zinc-800 flex flex-col items-center">
+          {challengeState === 'starting' ? (
+            <div className="flex flex-col items-center justify-center py-8 animate-in zoom-in duration-300">
+              <div className="text-zinc-500 text-sm uppercase font-bold tracking-wider mb-2">Prepare-se</div>
+              <div className="font-mono text-7xl font-black text-orange-500 animate-pulse">
+                {timeLeft}
+              </div>
+            </div>
+          ) : (
+            <>
+              <div className="flex w-full justify-between items-center mb-6">
+                <div className="text-center">
+                  <div className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-1">Tempo</div>
+                  <div className={`font-mono text-3xl font-black ${timeLeft <= 10 && challengeState === 'running' ? 'text-red-500 animate-pulse' : 'text-white'}`}>
+                    00:{timeLeft.toString().padStart(2, '0')}
+                  </div>
+                </div>
+                <div className="text-center">
+                  <div className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-1">Batidas</div>
+                  <div className="font-mono text-4xl font-black text-orange-400">
+                    {hitCount}
+                  </div>
+                </div>
+              </div>
+
+              {/* Mic Volume Indicator */}
+              {challengeState === 'running' && (
+                <div className="w-full mb-6">
+                  <div className="flex justify-between text-[10px] text-zinc-500 font-bold uppercase tracking-wider mb-1">
+                    <span>Mic</span>
+                    <span>{micVolume > 5 ? 'Detectando...' : 'Aguardando batida'}</span>
+                  </div>
+                  <div className="h-2 w-full bg-zinc-950 rounded-full overflow-hidden border border-zinc-800">
+                    <div 
+                      className="h-full bg-orange-500 transition-all duration-75"
+                      style={{ width: `${micVolume}%` }}
+                    />
+                  </div>
+                </div>
+              )}
+
+              {challengeState === 'finished' && (
+                <div className="mb-6 text-center animate-in fade-in zoom-in duration-300">
+                  <div className="inline-flex items-center justify-center space-x-2 bg-yellow-500/20 text-yellow-500 px-4 py-2 rounded-full font-bold">
+                    <Trophy size={20} />
+                    <span>{hitCount >= bestScore && hitCount > 0 ? 'Novo Recorde!' : 'Fim de Jogo!'}</span>
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+
+          <div className="flex w-full space-x-3">
+            {challengeState === 'idle' || challengeState === 'finished' ? (
+              <button
+                onClick={startChallenge}
+                className="flex-1 flex items-center justify-center space-x-2 bg-orange-500 hover:bg-orange-400 text-black font-bold py-4 rounded-xl transition-colors"
+              >
+                <Play size={20} fill="currentColor" />
+                <span>{challengeState === 'finished' ? 'Tentar Novamente' : 'Iniciar Desafio'}</span>
+              </button>
+            ) : (
+              <button
+                onClick={stopChallenge}
+                className="flex-1 flex items-center justify-center space-x-2 bg-red-500 hover:bg-red-400 text-white font-bold py-4 rounded-xl transition-colors"
+              >
+                <Square size={20} fill="currentColor" />
+                <span>Parar</span>
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 text-center w-full">
+            <div className="text-zinc-500 text-xs uppercase font-bold tracking-wider">Recorde Pessoal</div>
+            <div className="text-white font-mono font-bold text-lg">{bestScore} batidas</div>
+            
+            <p className="text-[10px] text-zinc-500 mt-4 leading-tight">
+              Dica: Use fones de ouvido para que o som do metrônomo não seja contado como batida pelo microfone.
+            </p>
+          </div>
+        </div>
       </div>
 
       {/* Progressive BPM */}

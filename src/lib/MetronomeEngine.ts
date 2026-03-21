@@ -39,6 +39,9 @@ export interface SmartFeatures {
   aiAnalysis: {
     enabled: boolean;
   };
+  speedChallenge: {
+    enabled: boolean;
+  };
   programmedSequence: {
     enabled: boolean;
     step1: {
@@ -82,6 +85,7 @@ export class MetronomeEngine {
     ghostMode: { enabled: false, activeBeats: [] },
     readingMode: { enabled: false, totalMeasures: 16 },
     aiAnalysis: { enabled: false },
+    speedChallenge: { enabled: false },
     programmedSequence: {
       enabled: false,
       step1: { measures: 4, beatsPerMeasure: 4, sound: 'default' },
@@ -110,6 +114,7 @@ export class MetronomeEngine {
   public onStop?: () => void;
   public onAnalysisUpdate?: (data: { status: 'adiantando' | 'atrasando' | 'preciso' | 'ouvindo', precision: number }) => void;
   public onMicVolume?: (volume: number) => void;
+  public onDrumHit?: (time: number) => void;
 
   constructor() {}
 
@@ -160,12 +165,13 @@ export class MetronomeEngine {
   }
 
   public setSmartFeatures(newFeatures: Partial<SmartFeatures>) {
-    const wasAiEnabled = this.smartFeatures.aiAnalysis?.enabled;
+    const wasMicNeeded = this.smartFeatures.aiAnalysis?.enabled || this.smartFeatures.speedChallenge?.enabled;
     this.smartFeatures = { ...this.smartFeatures, ...newFeatures };
+    const isMicNeeded = this.smartFeatures.aiAnalysis?.enabled || this.smartFeatures.speedChallenge?.enabled;
     
-    if (this.smartFeatures.aiAnalysis?.enabled && !wasAiEnabled) {
+    if (isMicNeeded && !wasMicNeeded) {
       this.startMic();
-    } else if (!this.smartFeatures.aiAnalysis?.enabled && wasAiEnabled) {
+    } else if (!isMicNeeded && wasMicNeeded) {
       this.stopMic();
     }
   }
@@ -176,6 +182,9 @@ export class MetronomeEngine {
       this.micStream = stream;
       this.initAudioContext();
       if (this.audioContext) {
+        if (this.audioContext.state === 'suspended') {
+          this.audioContext.resume();
+        }
         this.micSource = this.audioContext.createMediaStreamSource(stream);
         this.analyser = this.audioContext.createAnalyser();
         this.analyser.fftSize = 256;
@@ -213,7 +222,7 @@ export class MetronomeEngine {
     const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
     
     this.analysisInterval = window.setInterval(() => {
-      if (!this.isPlaying) return;
+      if (!this.isPlaying && !this.smartFeatures.speedChallenge?.enabled) return;
       
       this.analyser!.getByteTimeDomainData(dataArray);
       let max = 0;
@@ -224,8 +233,10 @@ export class MetronomeEngine {
       
       const now = this.audioContext!.currentTime;
       // Threshold for drum hit (lowered to 5 for better sensitivity)
-      if (max > 5 && now - this.lastHitTime > 0.1) {
+      // Debounce lowered to 0.04s to allow up to 25 hits per second (1500 hits/min)
+      if (max > 5 && now - this.lastHitTime > 0.04) {
         this.lastHitTime = now;
+        if (this.onDrumHit) this.onDrumHit(now);
         this.handleDrumHit(now);
       }
       
