@@ -113,10 +113,20 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     return `${s}s`;
   };
 
+  const generateUUID = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  };
+
   const handleCreateSetlist = () => {
     if (!newSetlistName.trim()) return;
     const newSetlist: Setlist = {
-      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+      id: generateUUID(),
       name: newSetlistName,
       type: viewType,
       songs: []
@@ -129,7 +139,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handleAddSong = () => {
     if (!newSongName.trim() || !activeSetlist) return;
     const newSong: Song = {
-      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+      id: generateUUID(),
       name: newSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,

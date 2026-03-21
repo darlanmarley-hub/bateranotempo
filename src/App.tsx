@@ -65,6 +65,7 @@ export default function App() {
 
   const [setlists, setSetlists] = useState<Setlist[]>([]);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const syncQueue = useRef<Promise<void>>(Promise.resolve());
 
   // Load setlists from Supabase or localStorage
   useEffect(() => {
@@ -115,6 +116,16 @@ export default function App() {
   }, [user]);
 
   // Helper to get local setlists
+  const generateUUID = () => {
+    if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+      return crypto.randomUUID();
+    }
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+      var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
+      return v.toString(16);
+    });
+  };
+
   const getLocalSetlists = (): Setlist[] => {
     const saved = localStorage.getItem('metronome_setlists');
     if (saved) {
@@ -127,7 +138,7 @@ export default function App() {
     }
     return [
       {
-        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+        id: generateUUID(),
         name: 'Show Principal',
         type: 'show',
         songs: [
@@ -136,7 +147,7 @@ export default function App() {
         ]
       },
       {
-        id: crypto.randomUUID ? crypto.randomUUID() : (Date.now() + 1).toString(),
+        id: generateUUID(),
         name: 'Rotina de Aquecimento',
         type: 'study',
         songs: [
@@ -154,7 +165,7 @@ export default function App() {
     
     // Sync to Supabase
     if (user && hasSupabaseConfig) {
-      const syncToSupabase = async () => {
+      syncQueue.current = syncQueue.current.then(async () => {
         try {
           // Get current setlists from Supabase to find what to delete
           const { data: currentDbSetlists } = await supabase.from('setlists').select('id');
@@ -195,9 +206,7 @@ export default function App() {
         } catch (error) {
           console.error('Error syncing to Supabase:', error);
         }
-      };
-      
-      syncToSupabase();
+      });
     }
   }, [setlists, user, isInitialLoad]);
 
@@ -265,7 +274,7 @@ export default function App() {
     if (saveSetlistId === 'new') {
       if (!newSetlistName.trim()) return;
       const newSetlist: Setlist = {
-        id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+        id: generateUUID(),
         name: newSetlistName,
         type: saveType,
         songs: []
@@ -275,7 +284,7 @@ export default function App() {
     }
 
     const newSong = {
-      id: crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(),
+      id: generateUUID(),
       name: saveSongName,
       bpm: config.bpm,
       beatsPerMeasure: config.beatsPerMeasure,
