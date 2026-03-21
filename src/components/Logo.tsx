@@ -1,10 +1,9 @@
 import React from 'react';
-import { Activity } from 'lucide-react';
 
 export default function Logo({ className = '' }: { className?: string }) {
   return (
     <div className={`flex items-center space-x-3 ${className}`}>
-      <Activity className="w-8 h-8 text-yellow-500" strokeWidth={2.5} />
+      <img src="/logo.jpg" alt="Batera no Tempo Logo" className="w-10 h-10 rounded-full object-cover shadow-lg" />
       <span className="text-2xl font-extrabold tracking-tight text-white">
         Batera no Tempo
       </span>
