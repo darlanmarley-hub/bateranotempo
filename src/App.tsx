@@ -84,6 +84,7 @@ export default function App() {
 
   const [setlists, setSetlists] = useState<Setlist[]>([]);
   const [isInitialLoad, setIsInitialLoad] = useState(true);
+  const [syncEnabled, setSyncEnabled] = useState(false);
   const syncQueue = useRef<Promise<void>>(Promise.resolve());
 
   // Load setlists from Supabase or localStorage
@@ -98,35 +99,23 @@ export default function App() {
             
           if (error) throw error;
           
-          if (data && data.length > 0) {
+          if (data) {
             setSetlists(data.map(d => ({
               id: d.id,
               name: d.name,
               type: d.type as 'show' | 'study',
               songs: d.songs
             })));
-          } else {
-            // If no data in Supabase, load from local storage or use defaults, then save to Supabase
-            const localData = getLocalSetlists();
-            setSetlists(localData);
-            
-            // Save defaults to Supabase
-            for (const sl of localData) {
-              await supabase.from('setlists').insert({
-                id: sl.id.length === 36 ? sl.id : undefined, // Only use valid UUIDs or let Supabase generate
-                user_id: user.id,
-                name: sl.name,
-                type: sl.type || 'show',
-                songs: sl.songs
-              });
-            }
           }
+          setSyncEnabled(true);
         } catch (error) {
           console.error('Error loading setlists from Supabase:', error);
           setSetlists(getLocalSetlists());
+          setSyncEnabled(false);
         }
       } else {
         setSetlists(getLocalSetlists());
+        setSyncEnabled(false);
       }
       setIsInitialLoad(false);
     };
@@ -155,25 +144,7 @@ export default function App() {
         console.error('Failed to parse setlists from localStorage', e);
       }
     }
-    return [
-      {
-        id: generateUUID(),
-        name: 'Show Principal',
-        type: 'show',
-        songs: [
-          { id: 's1', name: 'Abertura', bpm: 120, beatsPerMeasure: 4, beatUnit: 4, subdivision: 1, accents: [0] },
-          { id: 's2', name: 'Balada', bpm: 70, beatsPerMeasure: 4, beatUnit: 4, subdivision: 2, accents: [0] },
-        ]
-      },
-      {
-        id: generateUUID(),
-        name: 'Rotina de Aquecimento',
-        type: 'study',
-        songs: [
-          { id: 's3', name: 'Single Strokes', bpm: 90, beatsPerMeasure: 4, beatUnit: 4, subdivision: 2, accents: [0] },
-        ]
-      }
-    ];
+    return [];
   };
 
   // Save setlists to localStorage and Supabase whenever they change
@@ -183,7 +154,7 @@ export default function App() {
     localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
     
     // Sync to Supabase
-    if (user && hasSupabaseConfig) {
+    if (user && hasSupabaseConfig && syncEnabled) {
       syncQueue.current = syncQueue.current.then(async () => {
         try {
           // Get current setlists from Supabase to find what to delete
