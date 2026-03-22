@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
+import { supabase } from '../lib/supabase';
 
 export interface Song {
   id: string;
@@ -224,10 +225,18 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     setSetlists(updatedSetlists);
   };
 
-  const handleDeleteSetlist = (setId: string) => {
+  const handleDeleteSetlist = async (setId: string) => {
     setSetlists(setlists.filter(s => s.id !== setId));
     if (activeSetlistId === setId) {
       setActiveSetlistId(null);
+    }
+    try {
+      await supabase
+        .from('setlists')
+        .delete()
+        .eq('id', setId);
+    } catch (error) {
+      console.error('Error deleting setlist:', error);
     }
   };
 

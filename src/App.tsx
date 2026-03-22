@@ -37,7 +37,13 @@ export default function App() {
       window.history.replaceState(null, '', window.location.pathname + window.location.search);
     }
 
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(({ data: { session }, error }) => {
+      if (error) {
+        console.error('Session error:', error.message);
+        if (error.message.includes('Refresh Token Not Found')) {
+          supabase.auth.signOut();
+        }
+      }
       setUser(session?.user ?? null);
       setAuthLoading(false);
     });
