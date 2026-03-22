@@ -8,7 +8,7 @@ import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
 import ProfileView from './components/ProfileView';
 import AuthScreen from './components/AuthScreen';
-import SetPasswordModal from './components/SetPasswordModal';
+import ResetPasswordScreen from './components/ResetPasswordScreen';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 
@@ -319,13 +319,16 @@ export default function App() {
     );
   }
 
+  if (requirePasswordSetup) {
+    return <ResetPasswordScreen onComplete={() => setRequirePasswordSetup(false)} />;
+  }
+
   if (!user) {
     return <AuthScreen />;
   }
 
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
-      {requirePasswordSetup && <SetPasswordModal onComplete={() => setRequirePasswordSetup(false)} />}
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'metronome' && engineRef.current && (
