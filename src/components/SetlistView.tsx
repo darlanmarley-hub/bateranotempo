@@ -225,20 +225,22 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     setSetlists(updatedSetlists);
   };
 
-  const handleDeleteSetlist = async (setId: string) => {
-    setSetlists(setlists.filter(s => s.id !== setId));
-    if (activeSetlistId === setId) {
-      setActiveSetlistId(null);
+  async function deleteSetlist(id: string) {
+    const { error } = await supabase
+      .from("setlists")
+      .delete()
+      .eq("id", id);
+
+    if (error) {
+      console.error("Erro ao apagar:", error);
+    } else {
+      console.log("Setlist apagada com sucesso");
+      setSetlists(setlists.filter(s => s.id !== id));
+      if (activeSetlistId === id) {
+        setActiveSetlistId(null);
+      }
     }
-    try {
-      await supabase
-        .from('setlists')
-        .delete()
-        .eq('id', setId);
-    } catch (error) {
-      console.error('Error deleting setlist:', error);
-    }
-  };
+  }
 
   const handleDragEnd = (result: DropResult) => {
     if (!result.destination || !activeSetlist) return;
@@ -457,7 +459,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                 <p className="text-zinc-500 text-xs sm:text-sm">{setlist.songs.length} {setlist.songs.length === 1 ? 'música' : 'músicas'}</p>
               </div>
             </div>
-            <button onClick={(e) => { e.stopPropagation(); handleDeleteSetlist(setlist.id); }} className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors shrink-0">
+            <button onClick={(e) => { e.stopPropagation(); deleteSetlist(setlist.id); }} className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors shrink-0">
               <Trash2 size={20} />
             </button>
           </div>
