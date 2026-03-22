@@ -1,13 +1,13 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, UserPlus, AlertCircle, Activity } from 'lucide-react';
+import { LogIn, UserPlus, AlertCircle, Activity, KeyRound } from 'lucide-react';
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [authMode, setAuthMode] = useState<'login' | 'signup' | 'reset'>('login');
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -24,6 +24,13 @@ export default function AuthScreen() {
         });
         if (error) throw error;
         alert('Cadastro realizado! Verifique seu e-mail para confirmar (se necessário) ou faça login.');
+        setAuthMode('login');
+      } else if (authMode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, {
+          redirectTo: `${window.location.origin}/#type=recovery`,
+        });
+        if (error) throw error;
+        alert('E-mail de recuperação enviado! Verifique sua caixa de entrada.');
         setAuthMode('login');
       } else {
         const { error } = await supabase.auth.signInWithPassword({
@@ -75,7 +82,7 @@ export default function AuthScreen() {
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight mb-2">Batera no Tempo</h1>
           <p className="text-zinc-400">
-            {authMode === 'login' ? 'Faça login para acessar seus estudos' : 'Crie sua conta para começar a praticar'}
+            {authMode === 'login' ? 'Faça login para acessar seus estudos' : authMode === 'signup' ? 'Crie sua conta para começar a praticar' : 'Recupere o acesso à sua conta'}
           </p>
         </div>
 
@@ -98,17 +105,20 @@ export default function AuthScreen() {
                 placeholder="seu@email.com"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Senha</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black/50 border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
-                placeholder="••••••••"
-              />
-            </div>
+            
+            {authMode !== 'reset' && (
+              <div>
+                <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Senha</label>
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-black/50 border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
+                  placeholder="••••••••"
+                />
+              </div>
+            )}
 
             <button
               type="submit"
@@ -119,12 +129,29 @@ export default function AuthScreen() {
                 <div className="animate-spin rounded-full h-5 w-5 border-t-2 border-b-2 border-black"></div>
               ) : (
                 <>
-                  {authMode === 'login' ? <LogIn size={20} /> : <UserPlus size={20} />}
-                  <span>{authMode === 'login' ? 'Entrar no App' : 'Criar Conta'}</span>
+                  {authMode === 'login' ? <LogIn size={20} /> : authMode === 'signup' ? <UserPlus size={20} /> : <KeyRound size={20} />}
+                  <span>{authMode === 'login' ? 'Entrar no App' : authMode === 'signup' ? 'Criar Conta' : 'Enviar E-mail de Recuperação'}</span>
                 </>
               )}
             </button>
           </form>
+
+          <div className="mt-6 flex flex-col space-y-3 text-center text-sm">
+            {authMode === 'login' ? (
+              <>
+                <button type="button" onClick={() => setAuthMode('reset')} className="text-zinc-400 hover:text-yellow-500 transition-colors">
+                  Esqueceu sua senha?
+                </button>
+                <button type="button" onClick={() => setAuthMode('signup')} className="text-zinc-400 hover:text-yellow-500 transition-colors">
+                  Não tem uma conta? <span className="text-white font-bold">Criar agora</span>
+                </button>
+              </>
+            ) : (
+              <button type="button" onClick={() => setAuthMode('login')} className="text-zinc-400 hover:text-yellow-500 transition-colors">
+                Voltar para o Login
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </div>
