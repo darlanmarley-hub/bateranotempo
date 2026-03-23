@@ -7,7 +7,7 @@ import Logo from './Logo';
 const SubdivisionIcon = ({ count, isSixteenth = false, isThirtySecond = false, tuplet = null }: { count: number, isSixteenth?: boolean, isThirtySecond?: boolean, tuplet?: number | null }) => {
   if (count === 1) {
     return (
-      <svg viewBox="0 0 24 40" className="h-8 fill-current stroke-current">
+      <svg viewBox="0 0 24 40" className="h-full w-full max-h-12 fill-current stroke-current">
         <ellipse cx="12" cy="30" rx="4" ry="3" transform="rotate(-20 12 30)" stroke="none" />
         <line x1="15.5" y1="30" x2="15.5" y2="10" strokeWidth="1.5" />
       </svg>
@@ -21,7 +21,7 @@ const SubdivisionIcon = ({ count, isSixteenth = false, isThirtySecond = false, t
   const midX = width / 2;
 
   return (
-    <svg viewBox={`0 0 ${width} 40`} className="h-8 max-w-full fill-current stroke-current">
+    <svg viewBox={`0 0 ${width} 40`} className="h-full w-full max-h-12 max-w-full fill-current stroke-current">
       {Array.from({ length: count }).map((_, i) => {
         const cx = startX + i * noteSpacing;
         return (
@@ -183,7 +183,7 @@ export default function MetronomeView({
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-start p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-40 pt-8 sm:pt-8">
+    <div className="absolute inset-0 flex flex-col items-center justify-start p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-48 sm:pb-56 pt-8 sm:pt-8">
       <Logo className="mb-2 sm:mb-4" />
       {/* Visualizer & Accents */}
       <div className="flex flex-col items-center space-y-4 mb-8 w-full">
@@ -305,7 +305,7 @@ export default function MetronomeView({
       </div>
 
       {/* Controls Grid */}
-      <div className="flex flex-col w-full max-w-md md:max-w-4xl mt-4 sm:mt-8 space-y-4">
+      <div className="flex flex-col w-full max-w-md md:max-w-5xl mt-4 sm:mt-8 space-y-4">
         {/* Time Signature */}
         <div className="bg-zinc-900 rounded-2xl p-4 flex items-center justify-between border border-zinc-800 md:max-w-md md:mx-auto md:w-full">
           <span className="text-zinc-400 text-sm font-medium tracking-wide">Compasso</span>
@@ -397,7 +397,7 @@ export default function MetronomeView({
                 <div className="flex-1 flex items-center justify-center w-full">
                   {sub.icon}
                 </div>
-                <span className="text-[10px] font-bold opacity-70 mt-2">{sub.val}</span>
+                <span className="text-xs font-bold opacity-70 mt-2">{sub.val}</span>
               </button>
             ))}
           </div>

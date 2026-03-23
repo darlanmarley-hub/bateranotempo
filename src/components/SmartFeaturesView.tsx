@@ -140,7 +140,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-40">
+    <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-4 sm:space-y-6 overflow-y-auto pb-48 sm:pb-56">
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-2xl font-black text-white tracking-tight">Recursos Inteligentes</h2>
       </div>

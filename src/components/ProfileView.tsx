@@ -26,7 +26,7 @@ export default function ProfileView() {
 
   if (!hasSupabaseConfig) {
     return (
-      <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-40">
+      <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-48 sm:pb-56">
         <div className="flex items-center space-x-3 mb-6">
           <UserIcon className="text-yellow-500" size={28} />
           <h2 className="text-2xl font-black text-white tracking-tight">Perfil & Nuvem</h2>
@@ -44,7 +44,7 @@ export default function ProfileView() {
   }
 
   return (
-    <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-40">
+    <div className="absolute inset-0 flex flex-col p-4 sm:p-6 overflow-y-auto pb-48 sm:pb-56">
       <div className="flex items-center space-x-3 mb-6">
         <UserIcon className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Perfil & Nuvem</h2>
