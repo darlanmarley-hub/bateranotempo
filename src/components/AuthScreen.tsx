@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, AlertCircle, Activity } from 'lucide-react';
+import { LogIn, AlertCircle, Activity, Eye, EyeOff } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
@@ -96,14 +97,23 @@ export default function AuthScreen() {
             
             <div>
               <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Senha</label>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                className="w-full bg-black/50 border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
-                placeholder="••••••••"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className="w-full bg-black/50 border border-zinc-800 rounded-xl p-4 pr-12 text-white focus:outline-none focus:border-yellow-500 transition-colors"
+                  placeholder="••••••••"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors"
+                >
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                </button>
+              </div>
             </div>
 
             <button

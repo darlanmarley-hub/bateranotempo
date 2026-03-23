@@ -157,6 +157,81 @@ const RUDIMENTS: Rudiment[] = [
     id: '23',
     name: 'Flam Tap',
     videoUrl: 'https://www.dropbox.com/scl/fi/racza08g8ljr5yyq27sfm/flam-tap.mp4?rlkey=w840mp5yuprlannwfy4z3ficx&st=rmqg8r8l&raw=1',
+  },
+  {
+    id: '24',
+    name: 'Flamacue',
+    videoUrl: 'https://www.dropbox.com/scl/fi/g0gvj0gg83k11d5r6w06i/flamacue.mp4?rlkey=j1pmi66lhray5tsau0dbztsua&st=ol55hvxw&raw=1',
+  },
+  {
+    id: '25',
+    name: 'Flam Paradiddle',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ulc3jnwhinjdhp2rf55ab/flam-paradiddle.mp4?rlkey=liwzd4esohikrf1gp4nr3tadr&st=swvvlawz&raw=1',
+  },
+  {
+    id: '26',
+    name: 'Pataflafla',
+    videoUrl: 'https://www.dropbox.com/scl/fi/lls6k7727796jpsu45y6c/pataflafla.mp4?rlkey=5sj51fb4887aiept178e289la&st=w164tm3c&raw=1',
+  },
+  {
+    id: '27',
+    name: 'Single Flammed Mill',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mogymjydoq7lwjptjs4u4/single-flammed.mp4?rlkey=g3qowbxac9g8qut1y9z8bnc8l&st=613xr5q9&raw=1',
+  },
+  {
+    id: '28',
+    name: 'Swiss Army (Triplet)',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ugumiq7q1wo4wyplmby53/swiss-army-triplet.mp4?rlkey=ttz0yp45yphu1wka429dwne12&st=g9c59ymz&raw=1',
+  },
+  {
+    id: '29',
+    name: 'Inverted Flam Tap',
+    videoUrl: 'https://www.dropbox.com/scl/fi/5eo8v54ov4c6s8zmb92xq/inverted-flam-tap.mp4?rlkey=46hbsn46uws85kvn7h5c15jhp&st=nv6ax8f5&raw=1',
+  },
+  {
+    id: '30',
+    name: 'Flam Drag',
+    videoUrl: 'https://www.dropbox.com/scl/fi/b0cspff10zcu32oz245qh/flam-drag.mp4?rlkey=1rdrpnrbch2waulpxrv2h1xpy&st=jo8e78ni&raw=1',
+  },
+  {
+    id: '31',
+    name: 'Drag',
+    videoUrl: 'https://www.dropbox.com/scl/fi/q5fxur3uafczo78eenisf/drag.mp4?rlkey=6tfksgpng7hcwkokq0xbf52r3&st=63aaj15g&raw=1',
+  },
+  {
+    id: '32',
+    name: 'Single Drag Tap',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ttc681lyz0z10tv4xsrsu/single-drag-tap.mp4?rlkey=6ob13cqqri2qm445llv8r3795&st=34jdo3vt&raw=1',
+  },
+  {
+    id: '33',
+    name: 'Double Drag Tap',
+    videoUrl: 'https://www.dropbox.com/scl/fi/53k00e3emvq4om3yjvs90/double-drag-tap.mp4?rlkey=3uc62cldetik1mljzqwqoy2ya&st=0c90mzec&raw=1',
+  },
+  {
+    id: '34',
+    name: 'Drag Paradiddle 1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/n3isildh9k98e8fv4lyor/drag-paradiddle-1.mp4?rlkey=kjmjsqz5g3tui06nn26n99lnq&st=btcm34lg&raw=1',
+  },
+  {
+    id: '35',
+    name: 'Drag Paradiddle #2',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mxzx85hc89ik7lv4l2m92/drag-paradiddle-2.mp4?rlkey=bkmbldl92ekf0ogz4bqi6qcvn&st=3bvux9mf&raw=1',
+  },
+  {
+    id: '36',
+    name: 'Single Ratamacue',
+    videoUrl: 'https://www.dropbox.com/scl/fi/el45ogmoo7yxzzxl15tmn/single-ratamacue.mp4?rlkey=lanwh56mjddc8d3i8jlihors2&st=7zrhfkv3&raw=1',
+  },
+  {
+    id: '37',
+    name: 'Double Ratamacue',
+    videoUrl: 'https://www.dropbox.com/scl/fi/s6gjgt0oc01rmy661uej0/double-ratamacue.mp4?rlkey=kadtg1z62ajgq2zri2t0xmwf8&st=jyakp06t&raw=1',
+  },
+  {
+    id: '38',
+    name: 'Triple Ratamacue',
+    videoUrl: 'https://www.dropbox.com/scl/fi/u7a9cg92xufp1e9fnzzu3/triple-ratamacue.mp4?rlkey=bqdtvswb8tnwnawi092drmw72&st=y93x8f10&raw=1',
   }
 ];
 
