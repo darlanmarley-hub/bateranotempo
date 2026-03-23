@@ -42,7 +42,7 @@ export default function App() {
       if (error) {
         console.error('Session error:', error.message);
         if (error.message.includes('Refresh Token Not Found')) {
-          supabase.auth.signOut();
+          supabase.auth.signOut({ scope: 'local' });
         }
       }
       setUser(session?.user ?? null);
@@ -143,7 +143,7 @@ export default function App() {
 
           if (device && device.device_id !== currentDeviceId) {
             // Another device took over, log out this one
-            await supabase.auth.signOut();
+            await supabase.auth.signOut({ scope: 'local' });
             setIsApproved(false);
           }
         } catch (e) {
@@ -431,7 +431,7 @@ export default function App() {
           Sua conta não possui uma assinatura ativa ou o pagamento ainda não foi aprovado.
         </p>
         <button
-          onClick={() => supabase.auth.signOut()}
+          onClick={() => supabase.auth.signOut({ scope: 'local' })}
           className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-8 rounded-xl transition-colors z-10"
         >
           Sair da Conta
