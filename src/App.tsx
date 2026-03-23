@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
@@ -16,6 +16,7 @@ export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
+  const [isApproved, setIsApproved] = useState<boolean | null>(null);
   const [activeTab, setActiveTab] = useState('metronome');
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
@@ -57,6 +58,34 @@ export default function App() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  // Check if user is an approved customer
+  useEffect(() => {
+    if (user) {
+      const checkApproval = async () => {
+        try {
+          const { data, error } = await supabase
+            .from("customers")
+            .select("*")
+            .eq("email", user.email)
+            .eq("status", "approved");
+          
+          if (!error && data && data.length > 0) {
+            setIsApproved(true);
+          } else {
+            setIsApproved(false);
+          }
+        } catch (err) {
+          console.error("Error checking customer status:", err);
+          setIsApproved(false);
+        }
+      };
+      checkApproval();
+    } else {
+      setIsApproved(null);
+    }
+  }, [user]);
+
   // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
   
   const [config, setConfig] = useState<MetronomeConfig>({
@@ -311,10 +340,31 @@ export default function App() {
   const activeSong = setlists.flatMap(s => s.songs).find(s => s.id === activeSongId);
   const activeSongName = activeSong ? activeSong.name : null;
 
-  if (authLoading) {
+  if (authLoading || (user && isApproved === null)) {
     return (
       <div className="min-h-[100dvh] bg-black flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-yellow-500"></div>
+      </div>
+    );
+  }
+
+  if (user && isApproved === false) {
+    return (
+      <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-red-500/20 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mb-6 z-10">
+          <AlertCircle size={40} className="text-red-500" />
+        </div>
+        <h1 className="text-3xl font-black text-white mb-4 z-10 tracking-tight">Acesso Negado</h1>
+        <p className="text-zinc-400 mb-8 max-w-sm z-10">
+          Sua conta não possui uma assinatura ativa ou o pagamento ainda não foi aprovado.
+        </p>
+        <button
+          onClick={() => supabase.auth.signOut()}
+          className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-8 rounded-xl transition-colors z-10"
+        >
+          Sair da Conta
+        </button>
       </div>
     );
   }
