@@ -59,28 +59,99 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Check if user is an approved customer
+  // Check if user is an approved customer and handle device tracking
   useEffect(() => {
     if (user) {
-      const checkApproval = async () => {
+      const checkAccess = async () => {
         try {
-          const { data, error } = await supabase
+          // 🔹 gerar ou recuperar device id
+          let deviceId = localStorage.getItem("device_id");
+
+          if (!deviceId) {
+            deviceId = crypto.randomUUID();
+            localStorage.setItem("device_id", deviceId);
+          }
+
+          // 🔹 verificar se comprou
+          const { data: customer } = await supabase
             .from("customers")
             .select("*")
             .eq("email", user.email)
-            .eq("status", "approved");
-          
-          if (!error && data && data.length > 0) {
-            setIsApproved(true);
-          } else {
+            .eq("status", "approved")
+            .single();
+
+          if (!customer) {
             setIsApproved(false);
+            return;
+          }
+
+          // 🔹 verificar dispositivo
+          const { data: device } = await supabase
+            .from("devices")
+            .select("*")
+            .eq("email", user.email)
+            .single();
+
+          // 🔹 primeiro login
+          if (!device) {
+            await supabase.from("devices").insert({
+              email: user.email,
+              device_id: deviceId,
+              updated_at: new Date().toISOString()
+            });
+
+            setIsApproved(true);
+          }
+          // 🔹 já existe
+          else {
+            // 🔥 outro celular → substitui (desloga o antigo)
+            if (device.device_id !== deviceId) {
+              await supabase
+                .from("devices")
+                .update({
+                  device_id: deviceId,
+                  updated_at: new Date().toISOString()
+                })
+                .eq("email", user.email);
+
+              setIsApproved(true);
+            }
+            // 🔹 mesmo celular
+            else {
+              setIsApproved(true);
+            }
           }
         } catch (err) {
-          console.error("Error checking customer status:", err);
+          console.error("Error checking access:", err);
           setIsApproved(false);
         }
       };
-      checkApproval();
+
+      checkAccess();
+
+      // Polling to log out if another device takes over the session
+      const interval = setInterval(async () => {
+        const currentDeviceId = localStorage.getItem("device_id");
+        if (!currentDeviceId) return;
+
+        try {
+          const { data: device } = await supabase
+            .from("devices")
+            .select("device_id")
+            .eq("email", user.email)
+            .single();
+
+          if (device && device.device_id !== currentDeviceId) {
+            // Another device took over, log out this one
+            await supabase.auth.signOut();
+            setIsApproved(false);
+          }
+        } catch (e) {
+          // Ignore errors during polling
+        }
+      }, 10000); // Check every 10 seconds
+
+      return () => clearInterval(interval);
     } else {
       setIsApproved(null);
     }
