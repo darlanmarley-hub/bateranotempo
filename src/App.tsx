@@ -64,63 +64,48 @@ export default function App() {
   useEffect(() => {
     if (user) {
       const checkAccess = async () => {
-        try {
-          // 🔹 gerar ou recuperar device id
-          let deviceId = localStorage.getItem("device_id");
+        if (!user?.email) return;
 
-          if (!deviceId) {
-            deviceId = typeof crypto !== 'undefined' && crypto.randomUUID 
-              ? crypto.randomUUID() 
-              : Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-            localStorage.setItem("device_id", deviceId);
-          }
+        const { data } = await supabase
+          .from("customers")
+          .select("*")
+          .eq("email", user.email)
+          .eq("status", "approved");
 
-          // 🔹 verificar se comprou
-          const { data: customer } = await supabase
-            .from("customers")
-            .select("*")
-            .eq("email", user.email)
-            .eq("status", "approved")
-            .single();
+        if (!data || data.length === 0) {
+          setIsApproved(false);
+          return;
+        }
 
-          if (!customer) {
+        let deviceId = localStorage.getItem("device_id");
+
+        if (!deviceId) {
+          deviceId = typeof crypto !== 'undefined' && crypto.randomUUID 
+            ? crypto.randomUUID() 
+            : Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+          localStorage.setItem("device_id", deviceId);
+        }
+
+        const { data: device } = await supabase
+          .from("devices")
+          .select("*")
+          .eq("email", user.email)
+          .maybeSingle();
+
+        if (!device) {
+          await supabase.from("devices").insert({
+            email: user.email,
+            device_id: deviceId,
+          });
+
+          setIsApproved(true);
+        } else {
+          if (device.device_id !== deviceId) {
             setIsApproved(false);
-            return;
-          }
-
-          // 🔹 verificar dispositivo
-          const { data: device } = await supabase
-            .from("devices")
-            .select("*")
-            .eq("email", user.email)
-            .single();
-
-          // 🔹 primeiro login
-          if (!device) {
-            await supabase.from("devices").insert({
-              email: user.email,
-              device_id: deviceId,
-              updated_at: new Date().toISOString()
-            });
-
+            alert("Conta já usada em outro dispositivo");
+          } else {
             setIsApproved(true);
           }
-          // 🔹 já existe
-          else {
-            // 🔥 outro celular → bloqueia acesso
-            if (device.device_id !== deviceId) {
-              setDeviceBlocked(true);
-              setIsApproved(false);
-            }
-            // 🔹 mesmo celular
-            else {
-              setDeviceBlocked(false);
-              setIsApproved(true);
-            }
-          }
-        } catch (err) {
-          console.error("Error checking access:", err);
-          setIsApproved(false);
         }
       };
 

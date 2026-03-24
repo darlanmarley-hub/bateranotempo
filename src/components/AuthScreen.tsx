@@ -38,24 +38,13 @@ export default function AuthScreen() {
 
       } else {
         // 🔐 LOGIN
-        const { data, error } = await supabase.auth.signInWithPassword({
+        const { error } = await supabase.auth.signInWithPassword({
           email,
           password,
         });
 
-        if (error) throw error;
-
-        // 🔒 VERIFICAR SE COMPROU
-        const { data: customer, error: customerError } = await supabase
-          .from("customers")
-          .select("*")
-          .eq("email", email)
-          .eq("status", "approved")
-          .single();
-
-        if (customerError || !customer) {
-          await supabase.auth.signOut();
-          throw new Error("Acesso negado. Você não possui uma compra ativa.");
+        if (error) {
+          setAuthError("E-mail ou senha inválidos");
         }
       }
 
