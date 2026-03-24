@@ -9,7 +9,9 @@ export default function AuthScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [authError, setAuthError] = useState('');
+  const [authSuccess, setAuthSuccess] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
+  const [isSignUp, setIsSignUp] = useState(false);
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -17,13 +19,28 @@ export default function AuthScreen() {
     
     setLoading(true);
     setAuthError('');
+    setAuthSuccess('');
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
-        email,
-        password,
-      });
-      if (error) throw error;
+      if (isSignUp) {
+        const { data, error } = await supabase.auth.signUp({
+          email,
+          password,
+        });
+        if (error) throw error;
+        
+        if (data.user && !data.session) {
+          setAuthSuccess('Conta criada com sucesso! Verifique seu e-mail para confirmar o cadastro.');
+        } else {
+          setAuthSuccess('Conta criada com sucesso!');
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({
+          email,
+          password,
+        });
+        if (error) throw error;
+      }
     } catch (error: any) {
       setAuthError(error.message || 'Ocorreu um erro durante a autenticação.');
     } finally {
@@ -71,7 +88,7 @@ export default function AuthScreen() {
           </div>
           <h1 className="text-3xl font-black text-white tracking-tight mb-2">Batera no Tempo</h1>
           <p className="text-zinc-400">
-            Faça login para acessar seus estudos
+            {isSignUp ? 'Crie sua conta para começar' : 'Faça login para acessar seus estudos'}
           </p>
         </div>
 
@@ -79,6 +96,11 @@ export default function AuthScreen() {
           {authError && (
             <div className="bg-red-500/10 border border-red-500/20 text-red-500 px-4 py-3 rounded-xl mb-6 text-sm font-bold text-center">
               {authError}
+            </div>
+          )}
+          {authSuccess && (
+            <div className="bg-green-500/10 border border-green-500/20 text-green-500 px-4 py-3 rounded-xl mb-6 text-sm font-bold text-center">
+              {authSuccess}
             </div>
           )}
 
@@ -126,16 +148,30 @@ export default function AuthScreen() {
               ) : (
                 <>
                   <LogIn size={20} />
-                  <span>Entrar no App</span>
+                  <span>{isSignUp ? 'Criar Conta' : 'Entrar no App'}</span>
                 </>
               )}
             </button>
           </form>
 
-          <div className="mt-6 flex flex-col space-y-3 text-center text-sm">
-            <button type="button" onClick={() => setShowForgotPassword(true)} className="text-zinc-400 hover:text-yellow-500 transition-colors">
-              Esqueceu sua senha?
+          <div className="mt-6 flex flex-col space-y-4 text-center text-sm">
+            <button 
+              type="button" 
+              onClick={() => {
+                setIsSignUp(!isSignUp);
+                setAuthError('');
+                setAuthSuccess('');
+              }} 
+              className="text-white font-bold hover:text-yellow-500 transition-colors"
+            >
+              {isSignUp ? 'Já tem uma conta? Entre aqui' : 'Não tem uma conta? Crie aqui'}
             </button>
+            
+            {!isSignUp && (
+              <button type="button" onClick={() => setShowForgotPassword(true)} className="text-zinc-400 hover:text-yellow-500 transition-colors">
+                Esqueceu sua senha?
+              </button>
+            )}
           </div>
         </div>
       </div>
