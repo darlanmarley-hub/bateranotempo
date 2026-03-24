@@ -17,6 +17,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
   const [isApproved, setIsApproved] = useState<boolean | null>(null);
+  const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
@@ -104,20 +105,14 @@ export default function App() {
           }
           // 🔹 já existe
           else {
-            // 🔥 outro celular → substitui (desloga o antigo)
+            // 🔥 outro celular → bloqueia acesso
             if (device.device_id !== deviceId) {
-              await supabase
-                .from("devices")
-                .update({
-                  device_id: deviceId,
-                  updated_at: new Date().toISOString()
-                })
-                .eq("email", user.email);
-
-              setIsApproved(true);
+              setDeviceBlocked(true);
+              setIsApproved(false);
             }
             // 🔹 mesmo celular
             else {
+              setDeviceBlocked(false);
               setIsApproved(true);
             }
           }
@@ -142,8 +137,8 @@ export default function App() {
             .single();
 
           if (device && device.device_id !== currentDeviceId) {
-            // Another device took over, log out this one
-            await supabase.auth.signOut({ scope: 'local' });
+            // Another device took over, block this one
+            setDeviceBlocked(true);
             setIsApproved(false);
           }
         } catch (e) {
@@ -415,6 +410,55 @@ export default function App() {
     return (
       <div className="min-h-[100dvh] bg-black flex items-center justify-center">
         <div className="animate-spin rounded-full h-8 w-8 border-t-2 border-b-2 border-yellow-500"></div>
+      </div>
+    );
+  }
+
+  if (user && deviceBlocked) {
+    const handleForceLogin = async () => {
+      try {
+        const deviceId = localStorage.getItem("device_id");
+        if (!deviceId) return;
+        
+        await supabase
+          .from("devices")
+          .update({
+            device_id: deviceId,
+            updated_at: new Date().toISOString()
+          })
+          .eq("email", user.email);
+          
+        setDeviceBlocked(false);
+        setIsApproved(true);
+      } catch (err) {
+        console.error("Error forcing login:", err);
+      }
+    };
+
+    return (
+      <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
+        <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-red-500/20 rounded-full blur-[120px] pointer-events-none"></div>
+        <div className="w-20 h-20 bg-red-500/20 rounded-full flex items-center justify-center mb-6 z-10">
+          <AlertCircle size={40} className="text-red-500" />
+        </div>
+        <h1 className="text-3xl font-black text-white mb-4 z-10 tracking-tight">Acesso Bloqueado</h1>
+        <p className="text-zinc-400 mb-8 max-w-sm z-10">
+          Essa conta já está sendo usada em outro dispositivo.
+        </p>
+        <div className="flex flex-col space-y-4 w-full max-w-xs z-10">
+          <button
+            onClick={handleForceLogin}
+            className="bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3 px-8 rounded-xl transition-colors"
+          >
+            Deslogar de outros dispositivos
+          </button>
+          <button
+            onClick={() => supabase.auth.signOut({ scope: 'local' })}
+            className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-8 rounded-xl transition-colors"
+          >
+            Sair da Conta
+          </button>
+        </div>
       </div>
     );
   }
