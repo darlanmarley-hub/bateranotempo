@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, AlertCircle, Activity, Eye, EyeOff } from 'lucide-react';
+import { LogIn, AlertCircle, Activity, Eye, EyeOff, CheckCircle2, XCircle, RefreshCw } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 
 export default function AuthScreen() {
@@ -12,6 +12,57 @@ export default function AuthScreen() {
   const [authSuccess, setAuthSuccess] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [isSignUp, setIsSignUp] = useState(false);
+  
+  // Diagnostic state
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
+  const [diagnosticResults, setDiagnosticResults] = useState<{
+    connection: boolean | null;
+    devicesTable: boolean | null;
+    customersTable: boolean | null;
+    setlistsTable: boolean | null;
+  }>({
+    connection: null,
+    devicesTable: null,
+    customersTable: null,
+    setlistsTable: null,
+  });
+  const [runningDiagnostics, setRunningDiagnostics] = useState(false);
+
+  const runDiagnostics = async () => {
+    setRunningDiagnostics(true);
+    
+    const results = {
+      connection: false,
+      devicesTable: false,
+      customersTable: false,
+      setlistsTable: false,
+    };
+
+    try {
+      // 1. Test Connection
+      const { error: connError } = await supabase.auth.getSession();
+      results.connection = !connError;
+
+      // 2. Test 'devices' table
+      const { error: devError } = await supabase.from('devices').select('id').limit(1);
+      // 42P01 is the Postgres error code for "relation does not exist"
+      results.devicesTable = devError?.code !== '42P01';
+
+      // 3. Test 'customers' table
+      const { error: custError } = await supabase.from('customers').select('id').limit(1);
+      results.customersTable = custError?.code !== '42P01';
+
+      // 4. Test 'setlists' table
+      const { error: setlistError } = await supabase.from('setlists').select('id').limit(1);
+      results.setlistsTable = setlistError?.code !== '42P01';
+
+    } catch (err) {
+      console.error("Diagnostic error:", err);
+    } finally {
+      setDiagnosticResults(results);
+      setRunningDiagnostics(false);
+    }
+  };
 
   const handleAuth = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -172,7 +223,67 @@ export default function AuthScreen() {
                 Esqueceu sua senha?
               </button>
             )}
+
+            <button 
+              type="button" 
+              onClick={() => {
+                setShowDiagnostics(!showDiagnostics);
+                if (!showDiagnostics) runDiagnostics();
+              }} 
+              className="text-zinc-600 hover:text-zinc-400 transition-colors mt-4 text-xs flex items-center justify-center space-x-1"
+            >
+              <Activity size={14} />
+              <span>Diagnóstico do Sistema</span>
+            </button>
           </div>
+          
+          {/* Diagnostic Panel */}
+          {showDiagnostics && (
+            <div className="mt-6 p-4 bg-black/40 border border-zinc-800 rounded-xl text-left">
+              <div className="flex items-center justify-between mb-4">
+                <h4 className="text-sm font-bold text-white flex items-center space-x-2">
+                  <Activity size={16} className="text-yellow-500" />
+                  <span>Status do Supabase</span>
+                </h4>
+                <button 
+                  onClick={runDiagnostics}
+                  disabled={runningDiagnostics}
+                  className="text-zinc-400 hover:text-white disabled:opacity-50"
+                >
+                  <RefreshCw size={16} className={runningDiagnostics ? "animate-spin" : ""} />
+                </button>
+              </div>
+              
+              <div className="space-y-3 text-sm">
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Conexão com Servidor:</span>
+                  {diagnosticResults.connection === null ? <span className="text-zinc-600">...</span> : 
+                   diagnosticResults.connection ? <CheckCircle2 size={16} className="text-green-500" /> : <XCircle size={16} className="text-red-500" />}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Tabela 'devices':</span>
+                  {diagnosticResults.devicesTable === null ? <span className="text-zinc-600">...</span> : 
+                   diagnosticResults.devicesTable ? <CheckCircle2 size={16} className="text-green-500" /> : <XCircle size={16} className="text-red-500" />}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Tabela 'customers':</span>
+                  {diagnosticResults.customersTable === null ? <span className="text-zinc-600">...</span> : 
+                   diagnosticResults.customersTable ? <CheckCircle2 size={16} className="text-green-500" /> : <XCircle size={16} className="text-red-500" />}
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-zinc-400">Tabela 'setlists':</span>
+                  {diagnosticResults.setlistsTable === null ? <span className="text-zinc-600">...</span> : 
+                   diagnosticResults.setlistsTable ? <CheckCircle2 size={16} className="text-green-500" /> : <XCircle size={16} className="text-red-500" />}
+                </div>
+              </div>
+              
+              {(!diagnosticResults.devicesTable || !diagnosticResults.customersTable || !diagnosticResults.setlistsTable) && !runningDiagnostics && (
+                <div className="mt-4 p-3 bg-red-500/10 border border-red-500/20 rounded-lg text-xs text-red-400">
+                  Algumas tabelas não foram encontradas. Verifique se você rodou os scripts SQL no painel do Supabase.
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>
