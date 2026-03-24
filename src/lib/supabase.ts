@@ -9,6 +9,6 @@ export const hasSupabaseConfig = !!supabaseUrl && !!supabaseAnonKey
 
 // ⚠️ Evita erro se não tiver config
 export const supabase = createClient(
-  supabaseUrl || '',
-  supabaseAnonKey || ''
+  supabaseUrl || 'https://placeholder.supabase.co',
+  supabaseAnonKey || 'placeholder'
 )

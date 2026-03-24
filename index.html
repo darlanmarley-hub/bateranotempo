@@ -22,6 +22,23 @@
 
   <body>
     <div id="root"></div>
+    <div id="pwa-error-log" style="display: none; position: fixed; top: 0; left: 0; right: 0; background: rgba(255,0,0,0.9); color: white; padding: 20px; z-index: 9999; font-family: monospace; font-size: 12px; word-wrap: break-word;"></div>
+    <script>
+      window.onerror = function(message, source, lineno, colno, error) {
+        var log = document.getElementById('pwa-error-log');
+        if (log) {
+          log.style.display = 'block';
+          log.innerHTML += 'Error: ' + message + '<br>Line: ' + lineno + '<br>';
+        }
+      };
+      window.addEventListener('unhandledrejection', function(event) {
+        var log = document.getElementById('pwa-error-log');
+        if (log) {
+          log.style.display = 'block';
+          log.innerHTML += 'Promise Error: ' + (event.reason && event.reason.message ? event.reason.message : event.reason) + '<br>';
+        }
+      });
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
