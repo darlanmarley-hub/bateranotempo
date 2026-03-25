@@ -1,8 +1,9 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = "https://wviioxdatdbvbwvgibjf.supabase.co";
-const supabaseAnonKey = "0ceefa576ff95248bb8b1a72b61e88d6f7f9eba8634dfba50b5ef32cc4483fdb";
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || "";
+const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || "";
 
 export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
-export const hasSupabaseConfig = true;
+export const hasSupabaseConfig =
+  supabaseUrl.startsWith("http") && supabaseAnonKey.length > 0;
