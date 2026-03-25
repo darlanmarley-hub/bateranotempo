@@ -367,7 +367,7 @@ export default function RudimentsView() {
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-48 sm:pb-56">
+    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-24 sm:pb-28">
       <div className="flex items-center space-x-3 mb-6">
         <BookOpen className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Estudos</h2>
