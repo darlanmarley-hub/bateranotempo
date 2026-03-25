@@ -74,7 +74,7 @@ export default function App() {
 
         if (!data || data.length === 0) {
           setIsApproved(false);
-          console.log(user.email);
+          console.log("Erro", user.email);
           return;
         }
 
@@ -104,6 +104,7 @@ export default function App() {
           if (device.device_id !== deviceId) {
             setIsApproved(false);
             alert("Conta já usada em outro dispositivo");
+            console.log("Erro daqui");
           } else {
             setIsApproved(true);
           }
@@ -128,7 +129,7 @@ export default function App() {
             // Another device took over, block this one
             setDeviceBlocked(true);
             setIsApproved(false);
-            alert("KK");
+            console.log("KKk");
           }
         } catch (e) {
           // Ignore errors during polling
@@ -453,7 +454,7 @@ export default function App() {
   }
 
   if (user && isApproved === false) {
-    alert(user);
+    alert(user.email);
     return (
       <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-6 text-center relative overflow-hidden">
         <div className="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-96 h-96 bg-red-500/20 rounded-full blur-[120px] pointer-events-none"></div>
