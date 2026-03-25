@@ -74,6 +74,7 @@ export default function App() {
 
         if (!data || data.length === 0) {
           setIsApproved(false);
+          console.log(user.email);
           return;
         }
 
@@ -127,6 +128,7 @@ export default function App() {
             // Another device took over, block this one
             setDeviceBlocked(true);
             setIsApproved(false);
+            alert("KK");
           }
         } catch (e) {
           // Ignore errors during polling
