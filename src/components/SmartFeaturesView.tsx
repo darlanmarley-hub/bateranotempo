@@ -235,9 +235,12 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
             <div className="text-zinc-500 text-xs uppercase font-bold tracking-wider">Recorde Pessoal</div>
             <div className="text-white font-mono font-bold text-lg">{bestScore} batidas</div>
             
-            <p className="text-[10px] text-zinc-500 mt-4 leading-tight">
-              Dica: Use fones de ouvido para que o som do metrônomo não seja contado como batida pelo microfone.
-            </p>
+            <div className="mt-4 bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-3 text-left flex items-start space-x-2">
+              <VolumeX size={16} className="text-yellow-500 shrink-0 mt-0.5" />
+              <p className="text-xs text-yellow-500/90 leading-tight">
+                <strong className="text-yellow-500">Dica:</strong> Use fones de ouvido para que o som do metrônomo não seja contado como batida pelo microfone.
+              </p>
+            </div>
           </div>
         </div>
       </div>
