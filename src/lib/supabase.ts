@@ -7,3 +7,5 @@ export const supabase = createClient(supabaseUrl, supabaseAnonKey);
 
 export const hasSupabaseConfig =
   supabaseUrl.startsWith("http") && supabaseAnonKey.length > 0;
+
+  
