@@ -101,8 +101,8 @@ export default function App() {
           setIsApproved(true);
         } else {
           if (device.device_id !== deviceId) {
+            setDeviceBlocked(true);
             setIsApproved(false);
-            alert("Conta já usada em outro dispositivo");
           } else {
             setIsApproved(true);
           }
@@ -410,8 +410,7 @@ export default function App() {
         await supabase
           .from("devices")
           .update({
-            device_id: deviceId,
-            updated_at: new Date().toISOString()
+            device_id: deviceId
           })
           .eq("email", user.email);
           
