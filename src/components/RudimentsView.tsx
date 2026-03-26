@@ -408,7 +408,7 @@ export default function RudimentsView() {
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-24 sm:pb-28">
+    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-32 sm:pb-40">
       <div className="flex items-center space-x-3 mb-6">
         <BookOpen className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Estudos</h2>
@@ -592,6 +592,30 @@ export default function RudimentsView() {
             </div>
           );
         })}
+      </div>
+
+      {/* Promotional Banner */}
+      <div className="mt-8 mb-12 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
+        <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
+        
+        <div className="relative z-10 flex-1 text-center sm:text-left w-full">
+          <h3 className="text-2xl font-black text-white mb-2">Quer evoluir ainda mais?</h3>
+          <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words">
+            Transforme sua forma de tocar bateria com metodologia comprovada e prática.
+          </p>
+        </div>
+        
+        <div className="relative z-10 shrink-0">
+          <a 
+            href="https://darlanmarley.com" 
+            target="_blank" 
+            rel="noopener noreferrer"
+            className="inline-flex items-center justify-center bg-green-500 text-white font-bold px-6 py-2.5 text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
+          >
+            Acessar darlanmarley.com
+          </a>
+        </div>
       </div>
         </>
       ) : isCreatingSchedule ? (
