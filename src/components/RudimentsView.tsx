@@ -1,5 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download } from 'lucide-react';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 export interface Rudiment {
   id: string;
@@ -291,6 +293,45 @@ export default function RudimentsView() {
     if (audioRef.current) {
       setCurrentTime(audioRef.current.currentTime);
     }
+  };
+
+  const handleDownloadPDF = (schedule: Schedule, e: React.MouseEvent) => {
+    e.stopPropagation();
+    const doc = new jsPDF();
+    
+    // Title
+    doc.setFontSize(20);
+    doc.text(schedule.title, 14, 22);
+    
+    // Subtitle (Level and Duration)
+    doc.setFontSize(12);
+    doc.setTextColor(100);
+    doc.text(`Nível: ${schedule.level} | Duração Total: ${schedule.totalDuration}`, 14, 30);
+    
+    // Table Data
+    const tableData = schedule.items.map((item, index) => [
+      (index + 1).toString(),
+      item.name,
+      item.duration,
+      item.description || '-'
+    ]);
+    
+    autoTable(doc, {
+      startY: 40,
+      head: [['#', 'Exercício', 'Duração', 'Descrição']],
+      body: tableData,
+      theme: 'grid',
+      headStyles: { fillColor: [234, 179, 8], textColor: [0, 0, 0], fontStyle: 'bold' },
+      styles: { fontSize: 10, cellPadding: 4 },
+      columnStyles: {
+        0: { cellWidth: 10, halign: 'center' },
+        1: { cellWidth: 50 },
+        2: { cellWidth: 25 },
+        3: { cellWidth: 'auto' }
+      }
+    });
+    
+    doc.save(`cronograma-${schedule.title.toLowerCase().replace(/\s+/g, '-')}.pdf`);
   };
 
   const handleSaveSchedule = () => {
@@ -787,6 +828,13 @@ export default function RudimentsView() {
                         )}
                       </div>
                     )}
+                    <button
+                      onClick={(e) => handleDownloadPDF(schedule, e)}
+                      className="p-2 text-zinc-400 hover:text-yellow-500 hover:bg-yellow-500/10 rounded-md transition-colors"
+                      title="Baixar PDF"
+                    >
+                      <Download size={20} />
+                    </button>
                     <button 
                       onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
                       className={`text-zinc-500 transition-transform p-1 ${isExpanded ? 'rotate-180' : ''}`}
