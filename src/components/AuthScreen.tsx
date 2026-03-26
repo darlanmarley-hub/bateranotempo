@@ -128,22 +128,38 @@ export default function AuthScreen() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex flex-col items-center justify-center p-6">
+    <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-4 sm:p-6">
       <div className="w-full max-w-md">
 
-        <div className="text-center mb-8">
-          <div className="w-20 h-20 bg-yellow-500 rounded-3xl flex items-center justify-center mx-auto mb-4">
-            <Activity size={40} className="text-black" />
+        <div className="text-center mb-6 sm:mb-8">
+          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-yellow-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-yellow-500/20">
+            <Activity className="text-black w-8 h-8 sm:w-10 sm:h-10" />
           </div>
-          <h1 className="text-3xl font-bold text-white">Batera no Tempo</h1>
-          <div className="text-zinc-400 mt-2">
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Batera no Tempo</h1>
+          <div className="text-zinc-400 mt-2 flex flex-col items-center">
             {isFirstAccess 
-              ? (firstAccessStep === 'email' ? <span className="text-yellow-500 font-black text-xl uppercase tracking-widest">Primeiro Acesso</span> : 'Crie sua senha') 
-              : 'Faça login para acessar'}
+              ? (firstAccessStep === 'email' ? <span className="text-yellow-500 font-black text-lg sm:text-xl uppercase tracking-widest">Primeiro Acesso</span> : 'Crie sua senha') 
+              : (
+                <>
+                  <span className="text-sm sm:text-base">Faça login para acessar</span>
+                  <button 
+                    type="button"
+                    onClick={() => {
+                      setIsFirstAccess(true);
+                      setFirstAccessStep('email');
+                      setAuthError('');
+                      setAuthSuccess('');
+                    }}
+                    className="mt-3 text-xs sm:text-sm text-zinc-400 hover:text-yellow-500 transition-colors"
+                  >
+                    <span className="font-bold text-white">PRIMEIRA VEZ AQUI?</span> <span className="underline decoration-yellow-500/50 underline-offset-4">Cadastre-se aqui!</span>
+                  </button>
+                </>
+              )}
           </div>
         </div>
 
-        <div className="bg-zinc-900 p-6 rounded-3xl">
+        <div className="bg-zinc-900/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl sm:rounded-[2rem] border border-zinc-800/50 shadow-2xl">
 
           {authError && (
             <div className="bg-red-500/10 text-red-500 p-3 rounded mb-4 text-center">
@@ -165,7 +181,7 @@ export default function AuthScreen() {
                 placeholder="Seu e-mail"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full p-4 rounded bg-black text-white"
+                className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
                 required
               />
 
@@ -175,23 +191,23 @@ export default function AuthScreen() {
                   placeholder="Senha"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="w-full p-4 rounded bg-black text-white"
+                  className="w-full p-3.5 sm:p-4 pr-12 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
                   required
                 />
 
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-4 top-4 text-white"
+                  className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors p-1"
                 >
-                  {showPassword ? <EyeOff /> : <Eye />}
+                  {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                 </button>
               </div>
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-yellow-500 text-black font-bold p-4 rounded"
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2"
               >
                 {loading ? "Carregando..." : "Entrar"}
               </button>
@@ -205,7 +221,7 @@ export default function AuthScreen() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 disabled={firstAccessStep === 'password'}
-                className="w-full p-4 rounded bg-black text-white disabled:opacity-50"
+                className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed"
                 required
               />
 
@@ -216,7 +232,7 @@ export default function AuthScreen() {
                     placeholder="Primeiros 6 dígitos do CPF"
                     value={cpfPrefix}
                     onChange={(e) => setCpfPrefix(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full p-4 rounded bg-black text-white"
+                    className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
                     required
                     maxLength={6}
                     minLength={6}
@@ -228,7 +244,7 @@ export default function AuthScreen() {
                       placeholder="Crie uma nova senha"
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full p-4 rounded bg-black text-white"
+                      className="w-full p-3.5 sm:p-4 pr-12 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
                       required
                       minLength={6}
                     />
@@ -236,9 +252,9 @@ export default function AuthScreen() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-4 text-white"
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors p-1"
                     >
-                      {showPassword ? <EyeOff /> : <Eye />}
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
                     </button>
                   </div>
                 </div>
@@ -247,32 +263,34 @@ export default function AuthScreen() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-yellow-500 text-black font-bold p-4 rounded"
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2"
               >
                 {loading ? "Carregando..." : (firstAccessStep === 'email' ? "Continuar" : "Criar Senha e Acessar")}
               </button>
             </form>
           )}
 
-          <div className="text-center mt-4">
-            <button
-              onClick={() => {
-                setIsFirstAccess(!isFirstAccess);
-                setFirstAccessStep('email');
-                setAuthError('');
-                setAuthSuccess('');
-              }}
-              className="text-yellow-500 hover:text-yellow-400 transition-colors mt-2"
-            >
-              {isFirstAccess ? "Já tem conta? Entrar" : <span className="font-bold underline decoration-2 underline-offset-4 text-lg">Primeiro Acesso</span>}
-            </button>
-          </div>
+          {isFirstAccess && (
+            <div className="text-center mt-4">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsFirstAccess(false);
+                  setAuthError('');
+                  setAuthSuccess('');
+                }}
+                className="text-yellow-500 hover:text-yellow-400 transition-colors mt-2"
+              >
+                Já tem conta? Entrar
+              </button>
+            </div>
+          )}
 
           {!isFirstAccess && (
-            <div className="text-center mt-2">
+            <div className="text-center mt-4">
               <button
                 onClick={() => setShowForgotPassword(true)}
-                className="text-zinc-400"
+                className="text-sm text-zinc-400 hover:text-white transition-colors"
               >
                 Esqueceu a senha?
               </button>
