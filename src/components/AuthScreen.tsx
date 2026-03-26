@@ -129,9 +129,9 @@ export default function AuthScreen() {
 
   return (
     <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md">
+      <div className="w-full max-w-md -mt-12 sm:-mt-20">
 
-        <div className="text-center mb-6 sm:mb-8">
+        <div className="text-center mb-8 sm:mb-12">
           <div className="w-16 h-16 sm:w-20 sm:h-20 bg-yellow-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-yellow-500/20">
             <Activity className="text-black w-8 h-8 sm:w-10 sm:h-10" />
           </div>
@@ -150,7 +150,7 @@ export default function AuthScreen() {
                       setAuthError('');
                       setAuthSuccess('');
                     }}
-                    className="mt-3 text-xs sm:text-sm text-zinc-400 hover:text-yellow-500 transition-colors"
+                    className="mt-5 text-base sm:text-lg text-zinc-400 hover:text-yellow-500 transition-colors"
                   >
                     <span className="font-bold text-white">PRIMEIRA VEZ AQUI?</span> <span className="underline decoration-yellow-500/50 underline-offset-4">Cadastre-se aqui!</span>
                   </button>
