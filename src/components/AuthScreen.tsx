@@ -136,11 +136,11 @@ export default function AuthScreen() {
             <Activity size={40} className="text-black" />
           </div>
           <h1 className="text-3xl font-bold text-white">Batera no Tempo</h1>
-          <p className="text-zinc-400">
+          <div className="text-zinc-400 mt-2">
             {isFirstAccess 
-              ? (firstAccessStep === 'email' ? 'Primeiro Acesso' : 'Crie sua senha') 
+              ? (firstAccessStep === 'email' ? <span className="text-yellow-500 font-black text-xl uppercase tracking-widest">Primeiro Acesso</span> : 'Crie sua senha') 
               : 'Faça login para acessar'}
-          </p>
+          </div>
         </div>
 
         <div className="bg-zinc-900 p-6 rounded-3xl">
@@ -262,9 +262,9 @@ export default function AuthScreen() {
                 setAuthError('');
                 setAuthSuccess('');
               }}
-              className="text-yellow-500"
+              className="text-yellow-500 hover:text-yellow-400 transition-colors mt-2"
             >
-              {isFirstAccess ? "Já tem conta? Entrar" : "Primeiro Acesso"}
+              {isFirstAccess ? "Já tem conta? Entrar" : <span className="font-bold underline decoration-2 underline-offset-4 text-lg">Primeiro Acesso</span>}
             </button>
           </div>
 
