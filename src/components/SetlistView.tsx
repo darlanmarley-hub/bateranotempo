@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock } from 'lucide-react';
+import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock, RotateCcw } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { supabase } from '../lib/supabase';
@@ -122,6 +122,34 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
       return v.toString(16);
     });
+  };
+
+  const handleResetTime = (songId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    // We cannot use window.confirm directly in this environment, but we can use a custom modal or just reset it.
+    // Since the prompt says "coloque a opcao para reiniciar a contagem", we can just reset it directly or use a simple confirm if it's not blocked.
+    // Wait, the instructions say "Do NOT use confirm(), window.confirm(), alert() or window.alert() in the code. The code is running in an iframe and the user will NOT see the confirmation dialog or alerts. Instead, use custom modal UI for these."
+    // So let's just reset it directly for now, or add a state for confirmation.
+    // Let's just reset it directly to keep it simple, or add a small inline confirmation.
+    setSetlists(prevSetlists => prevSetlists.map(s => {
+      if (s.id === activeSetlist?.id) {
+        return {
+          ...s,
+          songs: s.songs.map(song =>
+            song.id === songId
+              ? { ...song, practiceTime: 0 }
+              : song
+          )
+        };
+      }
+      return s;
+    }));
+    
+    if (activeSongId === songId) {
+      accumulatedTimeRef.current = 0;
+      setActiveSessionTime(0);
+      lastTickRef.current = Date.now();
+    }
   };
 
   const handleCreateSetlist = () => {
@@ -333,11 +361,18 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                                 </div>
                               )}
                               {activeSetlist.type === 'study' && editingSongId !== song.id && (
-                                <div className="mt-3 inline-flex">
+                                <div className="mt-3 flex items-center space-x-2">
                                   <span className="bg-blue-500/20 text-blue-400 text-xl sm:text-2xl font-mono font-black px-4 py-2 rounded-xl flex items-center shadow-lg border border-blue-500/30">
                                     <Clock size={24} className="mr-3" />
                                     {formatTime((song.practiceTime || 0) + (activeSongId === song.id ? activeSessionTime : 0))}
                                   </span>
+                                  <button
+                                    onClick={(e) => handleResetTime(song.id, e)}
+                                    className="p-2 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-xl transition-colors flex items-center justify-center"
+                                    title="Zerar tempo"
+                                  >
+                                    <RotateCcw size={20} />
+                                  </button>
                                 </div>
                               )}
                             </div>
