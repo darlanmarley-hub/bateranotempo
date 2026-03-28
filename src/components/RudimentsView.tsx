@@ -553,7 +553,7 @@ export default function RudimentsView() {
                   <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
                   <button 
                     onClick={() => {
-                      const baseBpm = rudiment.baseBpm || 100;
+                      const baseBpm = rudiment.baseBpm || 80;
                       const currentRate = playbackRates[rudiment.id] || 1;
                       const currentBpm = Math.round(baseBpm * currentRate);
                       const newBpm = Math.max(40, currentBpm - 5);
@@ -569,14 +569,14 @@ export default function RudimentsView() {
                       }
                     }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1)) <= 40}
+                    disabled={Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1)) <= 40}
                   >
                     <Minus size={18} />
                   </button>
-                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1))} BPM</span>
+                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1))} BPM</span>
                   <button 
                     onClick={() => {
-                      const baseBpm = rudiment.baseBpm || 100;
+                      const baseBpm = rudiment.baseBpm || 80;
                       const currentRate = playbackRates[rudiment.id] || 1;
                       const currentBpm = Math.round(baseBpm * currentRate);
                       const newBpm = Math.min(240, currentBpm + 5);
@@ -592,7 +592,7 @@ export default function RudimentsView() {
                       }
                     }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1)) >= 240}
+                    disabled={Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1)) >= 240}
                   >
                     <Plus size={18} />
                   </button>
