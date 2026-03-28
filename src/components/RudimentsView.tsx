@@ -9,6 +9,7 @@ export interface Rudiment {
   imageUrl?: string;
   videoUrl?: string;
   audioUrl?: string;
+  baseBpm?: number;
   visualizer?: {
     bpm: number;
     offsetSeconds: number;
@@ -547,21 +548,51 @@ export default function RudimentsView() {
 
               {/* Controls */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
-                {/* Speed Control */}
+                {/* BPM Control */}
                 <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
-                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Velocidade</span>
+                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
                   <button 
-                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.max(0.25, (prev[rudiment.id] || 1) - 0.25) }))} 
+                    onClick={() => {
+                      const baseBpm = rudiment.baseBpm || 100;
+                      const currentRate = playbackRates[rudiment.id] || 1;
+                      const currentBpm = Math.round(baseBpm * currentRate);
+                      const newBpm = Math.max(40, currentBpm - 5);
+                      const newRate = newBpm / baseBpm;
+                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: newRate }));
+                      if (activeId === rudiment.id && isPlaying) {
+                        if (rudiment.videoUrl) {
+                          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+                          if (videoEl) videoEl.playbackRate = newRate;
+                        } else if (audioRef.current) {
+                          audioRef.current.playbackRate = newRate;
+                        }
+                      }
+                    }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={(playbackRates[rudiment.id] || 1) <= 0.25}
+                    disabled={Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1)) <= 40}
                   >
                     <Minus size={18} />
                   </button>
-                  <span className="text-sm font-bold text-white w-12 text-center">{playbackRates[rudiment.id] || 1}x</span>
+                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1))} BPM</span>
                   <button 
-                    onClick={() => setPlaybackRates(prev => ({ ...prev, [rudiment.id]: Math.min(2.0, (prev[rudiment.id] || 1) + 0.25) }))} 
+                    onClick={() => {
+                      const baseBpm = rudiment.baseBpm || 100;
+                      const currentRate = playbackRates[rudiment.id] || 1;
+                      const currentBpm = Math.round(baseBpm * currentRate);
+                      const newBpm = Math.min(240, currentBpm + 5);
+                      const newRate = newBpm / baseBpm;
+                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: newRate }));
+                      if (activeId === rudiment.id && isPlaying) {
+                        if (rudiment.videoUrl) {
+                          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+                          if (videoEl) videoEl.playbackRate = newRate;
+                        } else if (audioRef.current) {
+                          audioRef.current.playbackRate = newRate;
+                        }
+                      }
+                    }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={(playbackRates[rudiment.id] || 1) >= 2.0}
+                    disabled={Math.round((rudiment.baseBpm || 100) * (playbackRates[rudiment.id] || 1)) >= 240}
                   >
                     <Plus size={18} />
                   </button>
