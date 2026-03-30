@@ -10,6 +10,11 @@ export interface Rudiment {
   videoUrl?: string;
   audioUrl?: string;
   baseBpm?: number;
+  bpmTimeline?: { time: number; bpm: number }[];
+  useCountdown?: boolean;
+  videoClassName?: string;
+  containerClassName?: string;
+  overlays?: { text: string; positionClassName: string }[];
   visualizer?: {
     bpm: number;
     offsetSeconds: number;
@@ -238,8 +243,51 @@ const RUDIMENTS: Rudiment[] = [
   }
 ];
 
+const POLYRHYTHMS: Rudiment[] = [
+  {
+    id: 'poly-1',
+    name: 'Polirritmia',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ol9u2m65dmy4azz86t6xi/Rhythm-Coordination-rhythm-musiclesson-drums-drummer-percussion-Rhythm-Drumming-Exercises-Gridmic-1080p.mp4?rlkey=5a5v7xmsw7hoye1ux8hmvvu6m&st=1n95bgw2&raw=1',
+    baseBpm: 60,
+    bpmTimeline: [
+      { time: 0, bpm: 60 },
+      { time: 24, bpm: 80 }
+    ],
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+    overlays: [
+      { text: 'Mão esquerda', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' },
+      { text: 'Mão direita', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' }
+    ]
+  },
+  {
+    id: 'poly-2',
+    name: 'Leitura 01',
+    videoUrl: 'https://www.dropbox.com/scl/fi/r5cmcjqr40l5hgkd5zhcv/leitura-01.mp4?rlkey=7d5z01nhiaxb7i1ssnjix3xmi&st=9qq8lnz8&raw=1',
+    baseBpm: 80,
+    bpmTimeline: [
+      { time: 0, bpm: 80 },
+      { time: 73, bpm: 100 }
+    ],
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/14]',
+  },
+  {
+    id: 'poly-3',
+    name: 'Leitura 02',
+    videoUrl: 'https://www.dropbox.com/scl/fi/me9px8yhvs0v0wgiuexjy/leitura-02.mp4?rlkey=2598p9nph6zc6z2gi0nr9ig12&st=5gj9mg47&raw=1',
+    baseBpm: 70,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/14]',
+  }
+];
+
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'schedules'>('rudiments');
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
@@ -294,6 +342,19 @@ export default function RudimentsView() {
     if (audioRef.current) {
       setCurrentTime(audioRef.current.currentTime);
     }
+  };
+
+  const getCurrentBaseBpm = (rudiment: Rudiment, time: number) => {
+    if (!rudiment.bpmTimeline) return rudiment.baseBpm || 80;
+    let currentBpm = rudiment.bpmTimeline[0].bpm;
+    for (const point of rudiment.bpmTimeline) {
+      if (time >= point.time) {
+        currentBpm = point.bpm;
+      } else {
+        break;
+      }
+    }
+    return currentBpm;
   };
 
   const handleDownloadPDF = (schedule: Schedule, e: React.MouseEvent) => {
@@ -357,6 +418,7 @@ export default function RudimentsView() {
 
     if (activeId === rudiment.id && isPlaying) {
       setIsPlaying(false);
+      setCountdown(null);
       if (rudiment.videoUrl) {
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
         videoEl?.pause();
@@ -365,45 +427,64 @@ export default function RudimentsView() {
       }
     } else {
       setActiveId(rudiment.id);
-      setIsPlaying(true);
       
-      if (rudiment.videoUrl) {
-        audioRef.current?.pause();
-        
-        // Pause any playing videos
-        document.querySelectorAll('video').forEach(v => {
-          v.pause();
-          v.currentTime = 0;
-        });
+      const startMedia = () => {
+        setIsPlaying(true);
+        if (rudiment.videoUrl) {
+          audioRef.current?.pause();
+          
+          // Pause any playing videos
+          document.querySelectorAll('video').forEach(v => {
+            v.pause();
+            v.currentTime = 0;
+          });
 
-        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-        if (videoEl) {
-          videoEl.currentTime = 0;
-          videoEl.playbackRate = playbackRates[rudiment.id] || 1;
-          const playPromise = videoEl.play();
+          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+          if (videoEl) {
+            videoEl.currentTime = 0;
+            videoEl.playbackRate = playbackRates[rudiment.id] || 1;
+            const playPromise = videoEl.play();
+            if (playPromise !== undefined) {
+              playPromise.catch(e => {
+                console.error("Video play error:", e);
+                setIsPlaying(false);
+              });
+            }
+          }
+        } else if (audioRef.current && rudiment.audioUrl) {
+          // Pause any playing videos
+          document.querySelectorAll('video').forEach(v => v.pause());
+          
+          audioRef.current.src = rudiment.audioUrl;
+          audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
+          audioRef.current.load();
+          
+          const playPromise = audioRef.current.play();
           if (playPromise !== undefined) {
             playPromise.catch(e => {
-              console.error("Video play error:", e);
+              console.error("Audio play error:", e);
               setIsPlaying(false);
+              alert(`Erro ao reproduzir o áudio.`);
             });
           }
         }
-      } else if (audioRef.current && rudiment.audioUrl) {
-        // Pause any playing videos
-        document.querySelectorAll('video').forEach(v => v.pause());
-        
-        audioRef.current.src = rudiment.audioUrl;
-        audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
-        audioRef.current.load();
-        
-        const playPromise = audioRef.current.play();
-        if (playPromise !== undefined) {
-          playPromise.catch(e => {
-            console.error("Audio play error:", e);
-            setIsPlaying(false);
-            alert(`Erro ao reproduzir o áudio.`);
-          });
-        }
+      };
+
+      if (rudiment.useCountdown) {
+        setCountdown(4);
+        let count = 4;
+        const interval = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            setCountdown(count);
+          } else {
+            clearInterval(interval);
+            setCountdown(null);
+            startMedia();
+          }
+        }, 1000);
+      } else {
+        startMedia();
       }
     }
   };
@@ -426,22 +507,33 @@ export default function RudimentsView() {
           preload="auto" 
         />
 
-      <div className="flex bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6">
+      <div className="grid grid-cols-2 sm:grid-cols-3 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
         <button
           onClick={() => {
             setActiveCategory('rudiments');
+            setSelectedRudimentId(RUDIMENTS[0].id);
             setIsPlaying(false);
           }}
-          className={`flex-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+          className={`col-span-2 sm:col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
           40 Rudimentos
+        </button>
+        <button
+          onClick={() => {
+            setActiveCategory('polyrhythms');
+            setSelectedRudimentId(POLYRHYTHMS[0].id);
+            setIsPlaying(false);
+          }}
+          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'polyrhythms' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Polirritmia / Leitura
         </button>
         <button
           onClick={() => {
             setActiveCategory('schedules');
             setIsPlaying(false);
           }}
-          className={`flex-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'schedules' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'schedules' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
           Cronogramas
         </button>
@@ -449,9 +541,14 @@ export default function RudimentsView() {
 
       {activeCategory !== 'schedules' ? (
         <>
+          {activeCategory === 'polyrhythms' && (
+            <div className="mb-6 bg-yellow-500/10 border-2 border-yellow-500 text-yellow-500 p-4 rounded-xl text-center font-black animate-pulse shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+              SESSÃO EM ATUALIZAÇÃO, AGUARDE!
+            </div>
+          )}
           <div className="mb-6 relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
-              Selecione o Rudimento
+              Selecione o {activeCategory === 'rudiments' ? 'Rudimento' : 'Estudo'}
             </label>
             <div className="relative">
               <select
@@ -460,7 +557,7 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {RUDIMENTS.map(study => (
+                {(activeCategory === 'rudiments' ? RUDIMENTS : POLYRHYTHMS).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">{study.name}</option>
                 ))}
               </select>
@@ -471,7 +568,7 @@ export default function RudimentsView() {
           </div>
 
           <div className="space-y-6">
-            {RUDIMENTS
+            {(activeCategory === 'rudiments' ? RUDIMENTS : POLYRHYTHMS)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -490,26 +587,38 @@ export default function RudimentsView() {
                   <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
                   
                   {/* Media Container */}
-              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2">
-                <div className="relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]">
+              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2 relative">
+                <div className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
                   {rudiment.videoUrl ? (
-                    <video
-                      id={`video-${rudiment.id}`}
-                      src={rudiment.videoUrl}
-                      className="w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"
-                      playsInline
-                      onPlay={() => {
-                        setActiveId(rudiment.id);
-                        setIsPlaying(true);
-                        audioRef.current?.pause();
-                      }}
-                      onPause={() => {
-                        if (activeId === rudiment.id) setIsPlaying(false);
-                      }}
-                      onEnded={() => {
-                        if (activeId === rudiment.id) setIsPlaying(false);
-                      }}
-                    />
+                    <>
+                      <video
+                        id={`video-${rudiment.id}`}
+                        src={rudiment.videoUrl}
+                        className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
+                        playsInline
+                        onTimeUpdate={(e) => {
+                          if (activeId === rudiment.id) {
+                            setCurrentTime(e.currentTarget.currentTime);
+                          }
+                        }}
+                        onPlay={() => {
+                          setActiveId(rudiment.id);
+                          setIsPlaying(true);
+                          audioRef.current?.pause();
+                        }}
+                        onPause={() => {
+                          if (activeId === rudiment.id) setIsPlaying(false);
+                        }}
+                        onEnded={() => {
+                          if (activeId === rudiment.id) setIsPlaying(false);
+                        }}
+                      />
+                      {rudiment.overlays && rudiment.overlays.map((overlay, idx) => (
+                        <div key={idx} className={overlay.positionClassName}>
+                          {overlay.text}
+                        </div>
+                      ))}
+                    </>
                   ) : rudiment.imageUrl ? (
                     <>
                       <img 
@@ -544,6 +653,11 @@ export default function RudimentsView() {
                     </div>
                   )}
                 </div>
+                {countdown !== null && activeId === rudiment.id && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl">
+                    <span className="text-white text-8xl font-black animate-pulse">{countdown}</span>
+                  </div>
+                )}
               </div>
 
               {/* Controls */}
@@ -553,7 +667,7 @@ export default function RudimentsView() {
                   <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
                   <button 
                     onClick={() => {
-                      const baseBpm = rudiment.baseBpm || 80;
+                      const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
                       const currentRate = playbackRates[rudiment.id] || 1;
                       const currentBpm = Math.round(baseBpm * currentRate);
                       const newBpm = Math.max(40, currentBpm - 5);
@@ -569,14 +683,14 @@ export default function RudimentsView() {
                       }
                     }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1)) <= 40}
+                    disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
                   >
                     <Minus size={18} />
                   </button>
-                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1))} BPM</span>
+                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
                   <button 
                     onClick={() => {
-                      const baseBpm = rudiment.baseBpm || 80;
+                      const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
                       const currentRate = playbackRates[rudiment.id] || 1;
                       const currentBpm = Math.round(baseBpm * currentRate);
                       const newBpm = Math.min(240, currentBpm + 5);
@@ -592,7 +706,7 @@ export default function RudimentsView() {
                       }
                     }} 
                     className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round((rudiment.baseBpm || 80) * (playbackRates[rudiment.id] || 1)) >= 240}
+                    disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
                   >
                     <Plus size={18} />
                   </button>
