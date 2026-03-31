@@ -11,6 +11,7 @@ import AuthScreen from './components/AuthScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
+import { getDeviceId } from './utils/deviceId';
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -77,14 +78,7 @@ export default function App() {
           return;
         }
 
-        let deviceId = localStorage.getItem("device_id");
-
-        if (!deviceId) {
-          deviceId = typeof crypto !== 'undefined' && crypto.randomUUID 
-            ? crypto.randomUUID() 
-            : Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
-          localStorage.setItem("device_id", deviceId);
-        }
+        const deviceId = getDeviceId();
 
         const { data: device } = await supabase
           .from("devices")
@@ -113,7 +107,7 @@ export default function App() {
 
       // Polling to log out if another device takes over the session
       const interval = setInterval(async () => {
-        const currentDeviceId = localStorage.getItem("device_id");
+        const currentDeviceId = getDeviceId();
         if (!currentDeviceId) return;
 
         try {
@@ -404,7 +398,7 @@ export default function App() {
   if (user && deviceBlocked) {
     const handleForceLogin = async () => {
       try {
-        const deviceId = localStorage.getItem("device_id");
+        const deviceId = getDeviceId();
         if (!deviceId) return;
         
         await supabase
