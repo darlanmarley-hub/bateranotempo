@@ -42,6 +42,7 @@ export default function AuthScreen() {
         const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 
         try {
+          console.log("Chamando validate-device...");
           const response = await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
             method: 'POST',
             headers: { 
@@ -56,6 +57,7 @@ export default function AuthScreen() {
 
           if (response.ok) {
             const result = await response.json();
+            console.log("Resposta:", result);
             
             if (!result.allowed) {
               const confirmChange = window.confirm(
