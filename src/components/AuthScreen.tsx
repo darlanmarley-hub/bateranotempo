@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import { LogIn, AlertCircle, Activity, Eye, EyeOff } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
+import { getDeviceId } from '../utils/deviceId';
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('');
@@ -25,13 +26,65 @@ export default function AuthScreen() {
     setAuthSuccess('');
 
     try {
-      const { error } = await supabase.auth.signInWithPassword({
+      const { data: authData, error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
 
       if (error) {
         setAuthError("E-mail ou senha inválidos");
+        return;
+      }
+
+      if (authData?.user) {
+        const user = authData.user;
+        const device_id = getDeviceId();
+        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
+
+        try {
+          const response = await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
+            method: 'POST',
+            headers: { 
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${authData.session?.access_token}`
+            },
+            body: JSON.stringify({
+              user_id: user.id,
+              device_id
+            })
+          });
+
+          if (response.ok) {
+            const result = await response.json();
+            
+            if (!result.allowed) {
+              const confirmChange = window.confirm(
+                "Sua conta já está ativa em outro dispositivo.\n\nDeseja continuar aqui e desconectar o outro aparelho?"
+              );
+
+              if (!confirmChange) {
+                await supabase.auth.signOut();
+                return;
+              }
+
+              // 🔁 força troca
+              await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
+                method: 'POST',
+                headers: { 
+                  'Content-Type': 'application/json',
+                  'Authorization': `Bearer ${authData.session?.access_token}`
+                },
+                body: JSON.stringify({
+                  user_id: user.id,
+                  device_id,
+                  force_change: true
+                })
+              });
+            }
+          }
+        } catch (err) {
+          console.error("Erro ao validar dispositivo:", err);
+        }
       }
     } catch (error: any) {
       setAuthError(error.message || 'Erro ao autenticar.');
