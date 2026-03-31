@@ -14,7 +14,12 @@ export interface Rudiment {
   useCountdown?: boolean;
   videoClassName?: string;
   containerClassName?: string;
-  overlays?: { text: string; positionClassName: string }[];
+  overlays?: { 
+    text: string; 
+    positionClassName: string;
+    showAfter?: number;
+    hideAfter?: number;
+  }[];
   visualizer?: {
     bpm: number;
     offsetSeconds: number;
@@ -246,7 +251,7 @@ const RUDIMENTS: Rudiment[] = [
 const POLYRHYTHMS: Rudiment[] = [
   {
     id: 'poly-1',
-    name: 'Polirritmia',
+    name: 'Polirritmia 01',
     videoUrl: 'https://www.dropbox.com/scl/fi/ol9u2m65dmy4azz86t6xi/Rhythm-Coordination-rhythm-musiclesson-drums-drummer-percussion-Rhythm-Drumming-Exercises-Gridmic-1080p.mp4?rlkey=5a5v7xmsw7hoye1ux8hmvvu6m&st=1n95bgw2&raw=1',
     baseBpm: 60,
     bpmTimeline: [
@@ -259,6 +264,21 @@ const POLYRHYTHMS: Rudiment[] = [
     overlays: [
       { text: 'Mão esquerda', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' },
       { text: 'Mão direita', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' }
+    ]
+  },
+  {
+    id: 'poly-1-b',
+    name: 'Polirritmia 02',
+    videoUrl: 'https://www.dropbox.com/scl/fi/syagdgoswifm4co2bbkcr/polirritmia2.mp4?rlkey=zvoo6sfhcrs71f8dxlpd4wewa&st=r4xtwkr1&raw=1',
+    baseBpm: 153,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+    overlays: [
+      { text: 'Mão esquerda', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20', hideAfter: 10 },
+      { text: 'Mão direita', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20', hideAfter: 10 },
+      { text: 'Mão direita', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20', showAfter: 10 },
+      { text: 'Mão esquerda', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20', showAfter: 10 }
     ]
   },
   {
@@ -613,11 +633,20 @@ export default function RudimentsView() {
                           if (activeId === rudiment.id) setIsPlaying(false);
                         }}
                       />
-                      {rudiment.overlays && rudiment.overlays.map((overlay, idx) => (
-                        <div key={idx} className={overlay.positionClassName}>
-                          {overlay.text}
-                        </div>
-                      ))}
+                      {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
+                        const effectiveTime = activeId === rudiment.id ? currentTime : 0;
+                        const shouldShow = 
+                          (overlay.showAfter === undefined || effectiveTime >= overlay.showAfter) &&
+                          (overlay.hideAfter === undefined || effectiveTime < overlay.hideAfter);
+
+                        if (!shouldShow) return null;
+
+                        return (
+                          <div key={idx} className={overlay.positionClassName}>
+                            {overlay.text}
+                          </div>
+                        );
+                      })}
                     </>
                   ) : rudiment.imageUrl ? (
                     <>

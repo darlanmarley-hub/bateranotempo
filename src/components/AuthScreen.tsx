@@ -70,7 +70,8 @@ export default function AuthScreen() {
               }
 
               // 🔁 força troca
-              await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
+              console.log("Chamando validate-device...");
+              const forceResponse = await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
                 method: 'POST',
                 headers: { 
                   'Content-Type': 'application/json',
@@ -82,6 +83,11 @@ export default function AuthScreen() {
                   force_change: true
                 })
               });
+              
+              if (forceResponse.ok) {
+                const forceResult = await forceResponse.json();
+                console.log("Resposta:", forceResult);
+              }
             }
           }
         } catch (err) {
