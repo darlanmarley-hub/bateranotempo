@@ -768,6 +768,22 @@ export default function RudimentsView() {
         })}
       </div>
 
+      {/* YouTube Video Section */}
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms') && (
+        <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
+          <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
+            <iframe 
+              className="absolute inset-0 w-full h-full"
+              src="https://www.youtube.com/embed/-L_oFiYpzCg" 
+              title="YouTube video player" 
+              frameBorder="0" 
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
+              allowFullScreen
+            ></iframe>
+          </div>
+        </div>
+      )}
+
       {/* Promotional Banner */}
       <div className="mt-8 mb-12 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
