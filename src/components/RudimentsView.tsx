@@ -282,6 +282,19 @@ const POLYRHYTHMS: Rudiment[] = [
     ]
   },
   {
+    id: 'poly-4',
+    name: 'Polirritmia 03',
+    videoUrl: 'https://www.dropbox.com/scl/fi/8lr2u00fqicnxw12y9i2y/polirritmia3.mp4?rlkey=2v4cw1k110eqyxrof5yn9tri1&st=gsxyoy3r&raw=1',
+    baseBpm: 120,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+    overlays: [
+      { text: 'Mão esquerda', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' },
+      { text: 'Mão direita', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' }
+    ]
+  },
+  {
     id: 'poly-2',
     name: 'Leitura 01',
     videoUrl: 'https://www.dropbox.com/scl/fi/r5cmcjqr40l5hgkd5zhcv/leitura-01.mp4?rlkey=7d5z01nhiaxb7i1ssnjix3xmi&st=9qq8lnz8&raw=1',
@@ -302,6 +315,19 @@ const POLYRHYTHMS: Rudiment[] = [
     useCountdown: true,
     videoClassName: 'w-full h-full block object-cover',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/14]',
+  },
+  {
+    id: 'poly-5',
+    name: 'Leitura 03',
+    videoUrl: 'https://www.dropbox.com/scl/fi/aw0h4gqx9lb2p1s3yvff8/leitura3.mp4?rlkey=zjnn6cr2qxo7rd1n6m6b8f7la&st=bt9lycdm&raw=1',
+    baseBpm: 60,
+    bpmTimeline: [
+      { time: 0, bpm: 60 },
+      { time: 49, bpm: 80 }
+    ],
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
 ];
 
