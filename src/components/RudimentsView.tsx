@@ -304,8 +304,8 @@ const POLYRHYTHMS: Rudiment[] = [
       { time: 73, bpm: 100 }
     ],
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover',
-    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/14]',
+    videoClassName: 'w-full h-full block object-cover grayscale brightness-125 contrast-150 scale-[1.05] sm:scale-[1.05] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
     id: 'poly-3',
@@ -313,8 +313,8 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/me9px8yhvs0v0wgiuexjy/leitura-02.mp4?rlkey=2598p9nph6zc6z2gi0nr9ig12&st=5gj9mg47&raw=1',
     baseBpm: 70,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover',
-    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/14]',
+    videoClassName: 'w-full h-full block object-cover grayscale brightness-125 contrast-150 scale-[1.05] sm:scale-[1.05] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
     id: 'poly-5',
@@ -327,6 +327,28 @@ const POLYRHYTHMS: Rudiment[] = [
     ],
     useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+  },
+  {
+    id: 'poly-6',
+    name: 'Leitura 04',
+    videoUrl: 'https://www.dropbox.com/scl/fi/9tgc2lvjleb51ad2zcgmh/leitura04.mp4?rlkey=2lsw7pt3ygmhmkhhpfvsgp8id&st=hailil5e&raw=1',
+    baseBpm: 60,
+    bpmTimeline: [
+      { time: 0, bpm: 60 },
+      { time: 49, bpm: 80 }
+    ],
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+  },
+  {
+    id: 'poly-7',
+    name: 'Leitura 05',
+    videoUrl: 'https://www.dropbox.com/scl/fi/k1svfdqdoudjwcekj574q/leitura5.mp4?rlkey=7micn5ane61p34d2y1p9ht1zw&st=9zp2n8pw&raw=1',
+    baseBpm: 60,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover grayscale brightness-125 contrast-150 scale-[1.05] sm:scale-[1.05] translate-y-[3%]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
 ];
