@@ -348,7 +348,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/k1svfdqdoudjwcekj574q/leitura5.mp4?rlkey=7micn5ane61p34d2y1p9ht1zw&st=9zp2n8pw&raw=1',
     baseBpm: 60,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover grayscale brightness-125 contrast-150 scale-[1.05] sm:scale-[1.05] translate-y-[3%]',
+    videoClassName: 'w-full h-full block object-cover mix-blend-darken',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
 ];
