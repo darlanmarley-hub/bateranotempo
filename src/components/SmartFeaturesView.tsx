@@ -154,7 +154,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
             </div>
             <div>
               <h3 className="text-white font-semibold">Desafio 1 Minuto</h3>
-              <p className="text-zinc-500 text-xs">Maior número de batidas em 60s</p>
+              <p className="text-white text-xs">Maior número de batidas em 60s</p>
             </div>
           </div>
         </div>
