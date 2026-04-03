@@ -245,6 +245,13 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
         </div>
       </div>
 
+      <div className="bg-blue-500/10 border border-blue-500/20 rounded-2xl p-4 flex items-start space-x-3 shrink-0">
+        <Activity size={20} className="text-blue-400 shrink-0 mt-0.5" />
+        <p className="text-sm text-blue-400/90 leading-tight">
+          <strong className="text-blue-400">Aviso:</strong> Para ativar qualquer desses dispositivos, ligue o metrônomo na página inicial e escolha a função aqui.
+        </p>
+      </div>
+
       {/* Progressive BPM */}
       <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">

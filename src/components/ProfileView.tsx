@@ -1,9 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
-import { LogOut, User as UserIcon, AlertCircle, Save } from 'lucide-react';
+import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw } from 'lucide-react';
 
 export default function ProfileView() {
+  const handleRefresh = () => {
+    window.location.reload();
+  };
   const [user, setUser] = useState<User | null>(null);
 
   useEffect(() => {
@@ -38,6 +41,20 @@ export default function ProfileView() {
           <p className="text-zinc-400 text-sm">
             Para ativar o login e o salvamento na nuvem, você precisa configurar as variáveis de ambiente do Supabase.
           </p>
+        </div>
+
+        <div className="mt-6 bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg">
+          <h3 className="text-lg font-bold text-white mb-2">Atualizar App</h3>
+          <p className="text-zinc-400 text-sm mb-4">
+            Se o aplicativo estiver apresentando problemas ou você quiser recarregar a versão mais recente, clique no botão abaixo.
+          </p>
+          <button
+            onClick={handleRefresh}
+            className="w-full flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl transition-colors"
+          >
+            <RefreshCw size={18} />
+            <span>Recarregar Aplicativo</span>
+          </button>
         </div>
       </div>
     );
@@ -81,6 +98,20 @@ export default function ProfileView() {
               Sua conta está pronta para salvar seus cronogramas, recordes e setlists na nuvem. 
               (A sincronização automática será implementada em breve).
             </p>
+          </div>
+
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg">
+            <h3 className="text-lg font-bold text-white mb-2">Atualizar App</h3>
+            <p className="text-zinc-400 text-sm mb-4">
+              Se o aplicativo estiver apresentando problemas ou você quiser recarregar a versão mais recente, clique no botão abaixo.
+            </p>
+            <button
+              onClick={handleRefresh}
+              className="w-full flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl transition-colors"
+            >
+              <RefreshCw size={18} />
+              <span>Recarregar Aplicativo</span>
+            </button>
           </div>
         </div>
       )}
