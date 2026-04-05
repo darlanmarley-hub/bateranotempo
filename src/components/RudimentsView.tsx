@@ -466,6 +466,22 @@ export default function RudimentsView() {
   const [formData, setFormData] = useState<Schedule>({ id: '', title: '', level: '', totalDuration: '', items: [] });
   const [formError, setFormError] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [studiedExercises, setStudiedExercises] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('studiedExercises');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const toggleStudied = (id: string) => {
+    setStudiedExercises(prev => {
+      const newStudied = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
+      localStorage.setItem('studiedExercises', JSON.stringify(newStudied));
+      return newStudied;
+    });
+  };
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -700,9 +716,9 @@ export default function RudimentsView() {
 
       {activeCategory !== 'schedules' ? (
         <>
-          {activeCategory === 'polyrhythms' && (
-            <div className="mb-6 bg-yellow-500/10 border-2 border-yellow-500 text-yellow-500 p-4 rounded-xl text-center font-black animate-pulse shadow-[0_0_15px_rgba(234,179,8,0.2)]">
-              SESSÃO EM ATUALIZAÇÃO, AGUARDE!
+          {activeCategory === 'rudiments' && (
+            <div className="mb-6 bg-blue-500/10 border-2 border-blue-500 text-blue-500 p-4 rounded-xl text-center font-black shadow-[0_0_15px_rgba(59,130,246,0.2)]">
+              Receba novas atualizações clicando em perfil / Atualizar App
             </div>
           )}
           <div className="mb-6 relative">
@@ -717,7 +733,9 @@ export default function RudimentsView() {
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
                 {(activeCategory === 'rudiments' ? RUDIMENTS : POLYRHYTHMS).map(study => (
-                  <option key={study.id} value={study.id} className="text-white font-medium">{study.name}</option>
+                  <option key={study.id} value={study.id} className="text-white font-medium">
+                    {study.name} {activeCategory === 'polyrhythms' && studiedExercises.includes(study.id) ? '✓' : ''}
+                  </option>
                 ))}
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -743,7 +761,21 @@ export default function RudimentsView() {
 
               return (
                 <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
-                  <h3 className="text-xl font-black text-white">{rudiment.name}</h3>
+                  <div className="flex justify-between items-center gap-2">
+                    <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                    {activeCategory === 'polyrhythms' && (
+                      <button
+                        onClick={() => toggleStudied(rudiment.id)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
+                          studiedExercises.includes(rudiment.id)
+                            ? 'bg-green-500/20 text-green-500 border border-green-500/50'
+                            : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
+                        }`}
+                      >
+                        {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
+                      </button>
+                    )}
+                  </div>
                   
                   {/* Media Container */}
               <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2 relative">
