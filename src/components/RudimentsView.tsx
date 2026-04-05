@@ -348,7 +348,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/ojg9ml714jchmz0nd2pve/leitura05.mp4?rlkey=tp4eu4kc7jjyhprlzd723ro6z&st=nwe6ehqv&raw=1',
     baseBpm: 60,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -357,7 +357,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/sh1sqonqsxaedvrxjt5q1/leitura06.mp4?rlkey=w76yjp2h7bhol4ddbw47smbde&st=kwh4ke4m&raw=1',
     baseBpm: 60,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -366,7 +366,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/34k440t27vpxayajjmipo/leitura07-60BPM.mp4?rlkey=8abvujk6joolj1x2dzg2kj55s&st=uaa1enw7&raw=1',
     baseBpm: 60,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -375,7 +375,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/1uh24ut9v9wx3hhwd0iwu/leitura08-100BPM.mp4?rlkey=533yh780kf59jmsy5pdjn61g3&st=uwjjgo76&raw=1',
     baseBpm: 100,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -384,7 +384,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/lr0ga6f7izxxrmfd8qitw/leitura09-120BPM.mp4?rlkey=nknjzvxcdom53xaqw6l3w627r&st=zvvb2hni&raw=1',
     baseBpm: 120,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -393,7 +393,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/xlk7pfsqf3uiekvewshrl/leitura10-70BPM.mp4?rlkey=iywkt7zimlbsdidoycrv2bltc&st=3d75m5yp&raw=1',
     baseBpm: 70,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -402,7 +402,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/tu1xtdf5uzjtmrzud2wvf/leitura11-110BPM.mp4?rlkey=1hvlg1oncy9zazrpphfo4zn2e&st=t864j37q&raw=1',
     baseBpm: 110,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -411,7 +411,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/z5pvamggxe3j7vbder3bq/leitura12-75BPM.mp4?rlkey=jh6aicoldugdk1icik16ynlmt&st=3e3cnif3&raw=1',
     baseBpm: 75,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -420,7 +420,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/elrl12gm60874g3x8sv70/leitura13-65BPM.mp4?rlkey=8akmek33117tz5mfi14kicbwe&st=spq412cb&raw=1',
     baseBpm: 65,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
   {
@@ -429,7 +429,7 @@ const POLYRHYTHMS: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/gjwomasy0rzkz90ce2ens/leitura14-95BPM.mp4?rlkey=yj0r3w1bkpszkluiogicj7i05&st=f0ym6ap8&raw=1',
     baseBpm: 95,
     useCountdown: true,
-    videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
 ];
