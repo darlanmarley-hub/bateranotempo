@@ -21,6 +21,7 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
   { id: '6', name: 'Rock', style: 'Rock', filename: 'https://www.dropbox.com/scl/fi/06tw71pf228m955ckc6xh/Play-Along-Pop-Rock-2-Click-100BPM-10-MIN-Batera-na-Igreja-128k.mp3?rlkey=nzqj9thdicdgg15mvwtgg54m6&st=g4jzn6p6&raw=1', playbackRate: 1.0, baseBpm: 100 },
   { id: '7', name: 'Samba Reggae', style: 'Samba Reggae', filename: 'https://www.dropbox.com/scl/fi/667yta9v0p6kk2vv3x9wr/samba-reggae-100-bpm.mp3?rlkey=hhym3jgfuwbdiedp4pn7m5tml&st=xff531dq&raw=1', playbackRate: 1.0, baseBpm: 100 },
   { id: '8', name: 'Funk', style: 'Funk', filename: 'https://www.dropbox.com/scl/fi/qr81uoh2gk0kgief5c9jw/funk.mp4?rlkey=io9ipczvlclkdnf5u433sqpf1&st=8t0866l8&raw=1', playbackRate: 1.0, baseBpm: 122 },
+  { id: '9', name: 'Reggae', style: 'Reggae', filename: 'https://www.dropbox.com/scl/fi/0y1ased5k7mvjyoscjkep/reggae.mp4?rlkey=qvl9c7r4nwntneoonuc9q6556&st=1vk9p0pr&raw=1', playbackRate: 1.0, baseBpm: 60 },
 ];
 
 export default function LoopsView() {

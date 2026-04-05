@@ -14,6 +14,7 @@ export interface Rudiment {
   useCountdown?: boolean;
   videoClassName?: string;
   containerClassName?: string;
+  loop?: boolean;
   overlays?: { 
     text: string; 
     positionClassName: string;
@@ -249,6 +250,15 @@ const RUDIMENTS: Rudiment[] = [
 ];
 
 const POLYRHYTHMS: Rudiment[] = [
+  {
+    id: 'poly-warmup',
+    name: 'Aquecimento/Warm-up',
+    videoUrl: 'https://www.dropbox.com/scl/fi/cpud700cqddvmauvkyugl/aquecimento-warm-up-80BPM.mp4?rlkey=dn986anedbgby70ygtzhcav7d&st=ns3qnuuv&raw=1',
+    baseBpm: 80,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+  },
   {
     id: 'poly-1',
     name: 'Polirritmia 01',
@@ -745,6 +755,7 @@ export default function RudimentsView() {
                         src={rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                         playsInline
+                        loop={rudiment.loop}
                         onTimeUpdate={(e) => {
                           if (activeId === rudiment.id) {
                             setCurrentTime(e.currentTarget.currentTime);
