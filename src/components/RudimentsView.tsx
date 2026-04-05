@@ -350,6 +350,15 @@ const POLYRHYTHMS: Rudiment[] = [
     useCountdown: true,
     videoClassName: 'w-full h-full block object-cover mix-blend-darken',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
+  },
+  {
+    id: 'poly-8',
+    name: 'Leitura 06',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mzzf1x60o31dcyh6mwo76/leitura06.mp4?rlkey=c3j0of0vkg2iywk9k5p3jlu9k&st=wbs7b2xx&raw=1',
+    baseBpm: 60,
+    useCountdown: true,
+    videoClassName: 'w-full h-full block object-cover mix-blend-darken',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
 ];
 
