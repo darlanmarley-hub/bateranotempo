@@ -8,15 +8,25 @@
   <meta name="description" content="Aplicativo de estudos para bateristas" />
 
   <!-- ÍCONE -->
-  <link rel="icon" type="image/png" sizes="32x32" href="/batera-icon-32.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="/batera-icon-192.png">
-  <link rel="apple-touch-icon" href="/batera-icon-192.png">
+  <link rel="icon" type="image/x-icon" href="/favicon.ico?v=3">
+  <link rel="icon" type="image/png" sizes="32x32" href="/batera-icon-32.png?v=3">
+  <link rel="icon" type="image/png" sizes="192x192" href="/batera-icon-192.png?v=3">
+  <link rel="apple-touch-icon" href="/batera-icon-192.png?v=3">
 
   <!-- MANIFEST -->
   <link rel="manifest" href="/manifest.json">
 </head>
   <body>
     <div id="root"></div>
+    <script>
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.getRegistrations().then(function(registrations) {
+          for(let registration of registrations) {
+            registration.unregister();
+          }
+        });
+      }
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
