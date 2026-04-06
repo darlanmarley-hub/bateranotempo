@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw } from 'lucide-react';
-import { DownloadButton } from './DownloadButton';
 
 export interface Loop {
   id: string;
@@ -183,12 +182,7 @@ export default function LoopsView() {
                       <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                         <Music className="text-yellow-500" size={24} />
                       </div>
-                      <div className="flex flex-col overflow-hidden">
-                        <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
-                        <div className="flex items-center mt-1">
-                          <DownloadButton url={loop.filename} className="w-8 h-8 p-1" />
-                        </div>
-                      </div>
+                      <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
                     </div>
                     
                     <button 
