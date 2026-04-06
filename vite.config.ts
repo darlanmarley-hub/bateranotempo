@@ -13,6 +13,38 @@ export default defineConfig(({mode}) => {
       VitePWA({
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'icon-512.svg'],
+        workbox: {
+          runtimeCaching: [
+            {
+              urlPattern: /^https:\/\/(www\.)?dropbox\.com\/scl\/fi\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'app-media-cache-v1',
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            },
+            {
+              urlPattern: /^https:\/\/.*\.dropboxusercontent\.com\/.*/i,
+              handler: 'CacheFirst',
+              options: {
+                cacheName: 'app-media-cache-v1',
+                expiration: {
+                  maxEntries: 50,
+                  maxAgeSeconds: 60 * 60 * 24 * 365 // 1 year
+                },
+                cacheableResponse: {
+                  statuses: [0, 200]
+                }
+              }
+            }
+          ]
+        },
         manifest: {
           name: 'Batera no Tempo',
           short_name: 'Batera no Tempo',

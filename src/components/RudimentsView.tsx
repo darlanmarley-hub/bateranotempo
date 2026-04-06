@@ -2,6 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { DownloadButton } from './DownloadButton';
 
 export interface Rudiment {
   id: string;
@@ -762,7 +763,12 @@ export default function RudimentsView() {
               return (
                 <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
                   <div className="flex justify-between items-center gap-2">
-                    <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                    <div className="flex items-center gap-3">
+                      <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                      {(rudiment.videoUrl || rudiment.audioUrl) && (
+                        <DownloadButton url={rudiment.videoUrl || rudiment.audioUrl} className="w-8 h-8 p-1 shrink-0" />
+                      )}
+                    </div>
                     {activeCategory === 'polyrhythms' && (
                       <button
                         onClick={() => toggleStudied(rudiment.id)}
