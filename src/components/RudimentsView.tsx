@@ -801,7 +801,7 @@ export default function RudimentsView() {
               >
                 {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
-                    {study.name} {(activeCategory === 'polyrhythms' || activeCategory === 'reading') && studiedExercises.includes(study.id) ? '✓' : ''}
+                    {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
                 ))}
               </select>
@@ -830,18 +830,16 @@ export default function RudimentsView() {
                 <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
                   <div className="flex justify-between items-center gap-2">
                     <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
-                    {(activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
-                      <button
-                        onClick={() => toggleStudied(rudiment.id)}
-                        className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
-                          studiedExercises.includes(rudiment.id)
-                            ? 'bg-green-500/20 text-green-500 border border-green-500/50'
-                            : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
-                        }`}
-                      >
-                        {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
-                      </button>
-                    )}
+                    <button
+                      onClick={() => toggleStudied(rudiment.id)}
+                      className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
+                        studiedExercises.includes(rudiment.id)
+                          ? 'bg-green-500/20 text-green-500 border border-green-500/50'
+                          : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
+                      }`}
+                    >
+                      {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
+                    </button>
                   </div>
                   
                   {/* Media Container */}

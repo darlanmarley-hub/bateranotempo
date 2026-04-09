@@ -22,12 +22,24 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
   { id: '7', name: 'Samba Reggae', style: 'Samba Reggae', filename: 'https://www.dropbox.com/scl/fi/667yta9v0p6kk2vv3x9wr/samba-reggae-100-bpm.mp3?rlkey=hhym3jgfuwbdiedp4pn7m5tml&st=xff531dq&raw=1', playbackRate: 1.0, baseBpm: 100 },
   { id: '8', name: 'Funk', style: 'Funk', filename: 'https://www.dropbox.com/scl/fi/qr81uoh2gk0kgief5c9jw/funk.mp4?rlkey=io9ipczvlclkdnf5u433sqpf1&st=8t0866l8&raw=1', playbackRate: 1.0, baseBpm: 122 },
   { id: '9', name: 'Reggae', style: 'Reggae', filename: 'https://www.dropbox.com/scl/fi/0y1ased5k7mvjyoscjkep/reggae.mp4?rlkey=qvl9c7r4nwntneoonuc9q6556&st=1vk9p0pr&raw=1', playbackRate: 1.0, baseBpm: 80 },
+  { id: '10', name: '4/4 Trading de 4 compassos 210 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/1v0rlobxxv34en2d489c1/4-4-trading-four-210bpm.mp3?rlkey=01dfrdefdq14kfptxz08iucdp&st=bgffrw6u&raw=1', playbackRate: 1.0, baseBpm: 210 },
+  { id: '11', name: '4/4 Trading de 4 compassos 160 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/q925xro0is46mx1yp5p2w/4-4-trading-four-160bpm.mp3?rlkey=an0cldr5d8baq9kgil3bq3uzu&st=9h1hmw9f&raw=1', playbackRate: 1.0, baseBpm: 160 },
+  { id: '12', name: '4/4 Trading de 4 compassos 105 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/hcwhrxs10g32wwqg101gu/4-4-trading-four-105bpm.mp3?rlkey=bhf88ph4dw4tmcdm59ax86xpj&st=m0m7o4b1&raw=1', playbackRate: 1.0, baseBpm: 105 },
+  { id: '13', name: '4/4 Trading de 8 compassos 240 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/2n7lpamup6bmcgd9o5edc/4-4-trading-eight-240bpm.mp3?rlkey=jm6j3hh4xgxg4dqc1tvg9vyeu&st=us4672fq&raw=1', playbackRate: 1.0, baseBpm: 240 },
+  { id: '14', name: '4/4 Trading de 8 compassos 210 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/ji5tfedbh9l9iaqflpcpt/4-4-trading-eight-210bpm.mp3?rlkey=ymrlmk75q1pdjlyaffufcto0r&st=u8ckl98w&raw=1', playbackRate: 1.0, baseBpm: 210 },
+  { id: '15', name: '4/4 Trading de 8 compassos 160 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/djvbm4l91t7hc62i42bzv/4-4-trading-eight-160bpm.mp3?rlkey=1ntk7o26havk1it42s2u1wgfo&st=6pz93dck&raw=1', playbackRate: 1.0, baseBpm: 160 },
+  { id: '16', name: '3/4 Trading de 4 compassos 160 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/cydi6ixxmv6721le0b5yr/3-4-trading-four-160bpm.mp3?rlkey=ehpzacwhc4kbsfdz7780eqpty&st=0e2rvzhl&raw=1', playbackRate: 1.0, baseBpm: 160 },
+  { id: '17', name: '3/4 Trading de 4 compassos 130 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/ah22yy6stuibm6asmotqt/3-4-trading-four-130bpm.mp3?rlkey=eaiux3ad2db2ahdhwuhw6ql3y&st=51imsvwj&raw=1', playbackRate: 1.0, baseBpm: 130 },
 ];
 
 export default function LoopsView() {
   const [loops, setLoops] = useState<Loop[]>(PRE_INSTALLED_LOOPS);
+  const regularLoops = loops.filter(l => l.style !== 'Trading');
+  const tradingLoops = loops.filter(l => l.style === 'Trading');
+  
   const [activeLoopId, setActiveLoopId] = useState<string | null>(null);
-  const [selectedLoopId, setSelectedLoopId] = useState<string>(PRE_INSTALLED_LOOPS[0].id);
+  const [selectedLoopId, setSelectedLoopId] = useState<string>(regularLoops[0]?.id || '');
+  const [selectedTradingId, setSelectedTradingId] = useState<string>(tradingLoops[0]?.id || '');
   const [isPlaying, setIsPlaying] = useState(false);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -163,7 +175,7 @@ export default function LoopsView() {
             onChange={(e) => setSelectedLoopId(e.target.value)}
             className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
           >
-            {loops.map(loop => (
+            {regularLoops.map(loop => (
               <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
             ))}
           </select>
@@ -173,8 +185,8 @@ export default function LoopsView() {
         </div>
       </div>
 
-      <div className="space-y-8">
-        {loops.filter(l => l.id === selectedLoopId).map(loop => (
+      <div className="space-y-8 mb-12">
+        {regularLoops.filter(l => l.id === selectedLoopId).map(loop => (
           <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
             {/* Header: Title and Play Button */}
                   <div className="flex items-center justify-between">
@@ -267,6 +279,61 @@ export default function LoopsView() {
                     </div>
                   </div>
                 </div>
+        ))}
+      </div>
+
+      <div className="flex items-center space-x-3 mb-6 mt-8">
+        <Music className="text-yellow-500" size={28} />
+        <h2 className="text-2xl font-black text-white tracking-tight">ESTUDOS DE SOLOS NO JAZZ</h2>
+      </div>
+
+      <div className="mb-6 relative">
+        <label htmlFor="trading-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">Selecione o Estudo</label>
+        <div className="relative">
+          <select
+            id="trading-select"
+            value={selectedTradingId}
+            onChange={(e) => setSelectedTradingId(e.target.value)}
+            className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
+          >
+            {tradingLoops.map(loop => (
+              <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
+            ))}
+          </select>
+          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
+            <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+          </div>
+        </div>
+      </div>
+
+      <div className="space-y-8">
+        {tradingLoops.filter(l => l.id === selectedTradingId).map(loop => (
+          <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
+            {/* Header: Title and Play Button */}
+            <div className="flex items-center justify-between">
+              <div className="flex items-center space-x-4 overflow-hidden">
+                <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
+                  <Music className="text-yellow-500" size={24} />
+                </div>
+                <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+              </div>
+              
+              <button 
+                onClick={() => togglePlay(loop)}
+                className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shrink-0 shadow-lg ${
+                  activeLoopId === loop.id && isPlaying 
+                    ? 'bg-red-500 text-white shadow-red-500/20' 
+                    : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                }`}
+              >
+                {activeLoopId === loop.id && isPlaying ? (
+                  <Square size={24} fill="currentColor" />
+                ) : (
+                  <Play size={28} fill="currentColor" className="ml-1" />
+                )}
+              </button>
+            </div>
+          </div>
         ))}
       </div>
     </div>
