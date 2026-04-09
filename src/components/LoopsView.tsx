@@ -222,10 +222,19 @@ export default function LoopsView() {
                       <div className="flex flex-col">
                         <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
                         {activeLoopId === loop.id && (
-                          <span className="text-yellow-500 font-mono text-sm font-bold flex items-center mt-1">
-                            <Clock size={14} className="mr-1" />
-                            {formatTime(sessionTime)}
-                          </span>
+                          <div className="flex items-center mt-1 space-x-2">
+                            <span className="text-yellow-500 font-mono text-sm font-bold flex items-center">
+                              <Clock size={14} className="mr-1" />
+                              {formatTime(sessionTime)}
+                            </span>
+                            <button
+                              onClick={(e) => { e.stopPropagation(); setSessionTime(0); }}
+                              className="p-1 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-md transition-colors"
+                              title="Zerar tempo"
+                            >
+                              <RotateCcw size={12} />
+                            </button>
+                          </div>
                         )}
                       </div>
                     </div>
@@ -348,15 +357,7 @@ export default function LoopsView() {
                 <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                   <Music className="text-yellow-500" size={24} />
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
-                  {activeLoopId === loop.id && (
-                    <span className="text-yellow-500 font-mono text-sm font-bold flex items-center mt-1">
-                      <Clock size={14} className="mr-1" />
-                      {formatTime(sessionTime)}
-                    </span>
-                  )}
-                </div>
+                <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
               </div>
               
               <button 
