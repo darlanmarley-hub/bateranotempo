@@ -146,8 +146,6 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
         <h2 className="text-2xl font-black text-white tracking-tight">Recursos Inteligentes</h2>
       </div>
 
-      <DrumTuner />
-
       {/* Desafio 1 Minuto */}
       <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
         <div className="flex items-center justify-between mb-4">
@@ -566,6 +564,8 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
           </div>
         )}
       </div>
+
+      <DrumTuner />
     </div>
   );
 }
