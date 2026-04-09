@@ -200,6 +200,10 @@ export default function DrumTuner() {
         </div>
       </div>
 
+      <div className="bg-yellow-500/10 border border-yellow-500/20 rounded-xl p-3 mb-4 text-center text-yellow-500 text-xs font-bold uppercase tracking-wider">
+        Afinador em fase de teste
+      </div>
+
       <div className="space-y-4">
         <div className="flex flex-wrap gap-2 mb-2">
           <button
