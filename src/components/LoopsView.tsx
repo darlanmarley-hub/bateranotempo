@@ -284,7 +284,7 @@ export default function LoopsView() {
 
       <div className="flex items-center space-x-3 mb-6 mt-8">
         <Music className="text-yellow-500" size={28} />
-        <h2 className="text-2xl font-black text-white tracking-tight">ESTUDOS DE SOLOS NO JAZZ</h2>
+        <h2 className="text-2xl font-black text-white tracking-tight">Estudos de solos no Jazz</h2>
       </div>
 
       <div className="mb-6 relative">
