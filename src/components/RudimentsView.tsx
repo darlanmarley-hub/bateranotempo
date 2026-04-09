@@ -303,7 +303,10 @@ const POLYRHYTHMS: Rudiment[] = [
       { text: 'Mão esquerda', positionClassName: 'absolute top-4 left-4 sm:left-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' },
       { text: 'Mão direita', positionClassName: 'absolute top-4 right-4 sm:right-6 text-black font-black text-sm sm:text-base bg-white/90 px-2 py-1 rounded shadow-md z-20' }
     ]
-  },
+  }
+];
+
+const READING: Rudiment[] = [
   {
     id: 'poly-2',
     name: 'Leitura 1',
@@ -499,7 +502,7 @@ const POLYRHYTHMS: Rudiment[] = [
 ];
 
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -736,14 +739,14 @@ export default function RudimentsView() {
           preload="auto" 
         />
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
+      <div className="grid grid-cols-2 sm:grid-cols-4 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
         <button
           onClick={() => {
             setActiveCategory('rudiments');
             setSelectedRudimentId(RUDIMENTS[0].id);
             setIsPlaying(false);
           }}
-          className={`col-span-2 sm:col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
           40 Rudimentos
         </button>
@@ -755,7 +758,17 @@ export default function RudimentsView() {
           }}
           className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'polyrhythms' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
         >
-          Polirritmia / Leitura
+          Aquecimento e Polirritmia
+        </button>
+        <button
+          onClick={() => {
+            setActiveCategory('reading');
+            setSelectedRudimentId(READING[0].id);
+            setIsPlaying(false);
+          }}
+          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'reading' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Leitura
         </button>
         <button
           onClick={() => {
@@ -786,9 +799,9 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {(activeCategory === 'rudiments' ? RUDIMENTS : POLYRHYTHMS).map(study => (
+                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
-                    {study.name} {activeCategory === 'polyrhythms' && studiedExercises.includes(study.id) ? '✓' : ''}
+                    {study.name} {(activeCategory === 'polyrhythms' || activeCategory === 'reading') && studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
                 ))}
               </select>
@@ -799,7 +812,7 @@ export default function RudimentsView() {
           </div>
 
           <div className="space-y-6">
-            {(activeCategory === 'rudiments' ? RUDIMENTS : POLYRHYTHMS)
+            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -817,7 +830,7 @@ export default function RudimentsView() {
                 <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
                   <div className="flex justify-between items-center gap-2">
                     <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
-                    {activeCategory === 'polyrhythms' && (
+                    {(activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
                       <button
                         onClick={() => toggleStudied(rudiment.id)}
                         className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
@@ -995,7 +1008,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 
