@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers, Minus, Plus, Timer, Trophy } from 'lucide-react';
 import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
+import DrumTuner from './DrumTuner';
 
 const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -144,6 +145,8 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
       <div className="flex items-center justify-between mb-4">
         <h2 className="text-2xl font-black text-white tracking-tight">Recursos Inteligentes</h2>
       </div>
+
+      <DrumTuner />
 
       {/* Desafio 1 Minuto */}
       <div className="bg-zinc-900 rounded-2xl sm:rounded-3xl p-4 sm:p-6 border border-zinc-800 shrink-0">
