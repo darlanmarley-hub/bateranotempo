@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw } from 'lucide-react';
+import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock } from 'lucide-react';
 
 export interface Loop {
   id: string;
@@ -41,9 +41,17 @@ export default function LoopsView() {
   const [selectedLoopId, setSelectedLoopId] = useState<string>(regularLoops[0]?.id || '');
   const [selectedTradingId, setSelectedTradingId] = useState<string>(tradingLoops[0]?.id || '');
   const [isPlaying, setIsPlaying] = useState(false);
+  const [sessionTime, setSessionTime] = useState(0);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioUrlRef = useRef<string | null>(null);
+  const sessionTimerRef = useRef<number | null>(null);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   // Group loops by style
   const styles = Array.from(new Set(loops.map(l => l.style)));
@@ -54,9 +62,23 @@ export default function LoopsView() {
       if (audioRef.current) {
         audioRef.current.pause();
       }
+      if (sessionTimerRef.current) {
+        clearInterval(sessionTimerRef.current);
+        sessionTimerRef.current = null;
+      }
     } else {
+      if (activeLoopId !== loop.id) {
+        setSessionTime(0);
+      }
       setActiveLoopId(loop.id);
       setIsPlaying(true);
+      
+      if (sessionTimerRef.current) {
+        clearInterval(sessionTimerRef.current);
+      }
+      sessionTimerRef.current = window.setInterval(() => {
+        setSessionTime(prev => prev + 1);
+      }, 1000);
       
       if (audioRef.current) {
         const audioUrl = loop.filename;
@@ -100,6 +122,9 @@ export default function LoopsView() {
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
+      }
+      if (sessionTimerRef.current) {
+        clearInterval(sessionTimerRef.current);
       }
       stopBpmChange();
     };
@@ -161,7 +186,7 @@ export default function LoopsView() {
     <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-24 sm:pb-28">
       <div className="flex items-center space-x-3 mb-6">
         <Repeat className="text-yellow-500" size={28} />
-        <h2 className="text-2xl font-black text-white tracking-tight">Loops Inclusos</h2>
+        <h2 className="text-2xl font-black text-white tracking-tight">Áudios Inclusos</h2>
       </div>
       
       <audio ref={audioRef} loop playsInline preload="auto" />
@@ -194,7 +219,15 @@ export default function LoopsView() {
                       <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                         <Music className="text-yellow-500" size={24} />
                       </div>
-                      <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                      <div className="flex flex-col">
+                        <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                        {activeLoopId === loop.id && (
+                          <span className="text-yellow-500 font-mono text-sm font-bold flex items-center mt-1">
+                            <Clock size={14} className="mr-1" />
+                            {formatTime(sessionTime)}
+                          </span>
+                        )}
+                      </div>
                     </div>
                     
                     <button 
@@ -315,7 +348,15 @@ export default function LoopsView() {
                 <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                   <Music className="text-yellow-500" size={24} />
                 </div>
-                <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                <div className="flex flex-col">
+                  <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                  {activeLoopId === loop.id && (
+                    <span className="text-yellow-500 font-mono text-sm font-bold flex items-center mt-1">
+                      <Clock size={14} className="mr-1" />
+                      {formatTime(sessionTime)}
+                    </span>
+                  )}
+                </div>
               </div>
               
               <button 

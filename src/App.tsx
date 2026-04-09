@@ -378,7 +378,7 @@ export default function App() {
   const tabs = [
     { id: 'metronome', icon: <Activity size={24} />, label: 'Metrônomo' },
     { id: 'setlists', icon: <ListMusic size={24} />, label: 'Shows' },
-    { id: 'loops', icon: <Repeat size={24} />, label: 'Loops' },
+    { id: 'loops', icon: <Repeat size={24} />, label: 'Áudios' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
     { id: 'profile', icon: <UserIcon size={24} />, label: 'Perfil' },
