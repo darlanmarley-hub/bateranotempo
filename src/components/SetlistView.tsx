@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Plus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock, RotateCcw } from 'lucide-react';
+import { Play, Plus, Minus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock, RotateCcw } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { supabase } from '../lib/supabase';
@@ -42,6 +42,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const [isAddingSetlist, setIsAddingSetlist] = useState(false);
 
   const [newSongName, setNewSongName] = useState('');
+  const [newSongBpm, setNewSongBpm] = useState(config.bpm);
   const [isAddingSong, setIsAddingSong] = useState(false);
   const [editingSongId, setEditingSongId] = useState<string | null>(null);
   const [editSongName, setEditSongName] = useState('');
@@ -170,7 +171,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     const newSong: Song = {
       id: generateUUID(),
       name: newSongName,
-      bpm: config.bpm,
+      bpm: newSongBpm,
       beatsPerMeasure: config.beatsPerMeasure,
       beatUnit: config.beatUnit,
       subdivision: config.subdivision,
@@ -184,6 +185,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     });
     setSetlists(updatedSetlists);
     setNewSongName('');
+    setNewSongBpm(config.bpm);
     setIsAddingSong(false);
   };
 
@@ -336,19 +338,33 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                                   />
                                   <div className="flex items-center space-x-2">
                                     <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider">BPM:</span>
-                                    <input
-                                      type="number"
-                                      value={editSongBpm}
-                                      onChange={(e) => setEditSongBpm(Number(e.target.value))}
-                                      onClick={(e) => e.stopPropagation()}
-                                      onKeyDown={(e) => {
-                                        if (e.key === 'Enter') handleSaveEditSong(song.id);
-                                        if (e.key === 'Escape') handleCancelEditSong();
-                                      }}
-                                      className="w-20 bg-zinc-950 text-yellow-400 font-mono font-bold rounded-lg px-2 py-1 border border-yellow-500 focus:outline-none text-sm"
-                                      min="20"
-                                      max="300"
-                                    />
+                                    <div className="flex items-center bg-zinc-950 border border-yellow-500 rounded-lg overflow-hidden h-8">
+                                      <button 
+                                        onClick={(e) => { e.stopPropagation(); setEditSongBpm(Math.max(20, editSongBpm - 1)); }}
+                                        className="px-2 h-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center justify-center"
+                                      >
+                                        <Minus size={14} />
+                                      </button>
+                                      <input
+                                        type="number"
+                                        value={editSongBpm}
+                                        onChange={(e) => setEditSongBpm(Number(e.target.value))}
+                                        onClick={(e) => e.stopPropagation()}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                          if (e.key === 'Escape') handleCancelEditSong();
+                                        }}
+                                        className="w-12 bg-transparent text-yellow-400 font-mono font-bold text-center focus:outline-none text-sm"
+                                        min="20"
+                                        max="300"
+                                      />
+                                      <button 
+                                        onClick={(e) => { e.stopPropagation(); setEditSongBpm(Math.min(300, editSongBpm + 1)); }}
+                                        className="px-2 h-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center justify-center"
+                                      >
+                                        <Plus size={14} />
+                                      </button>
+                                    </div>
                                   </div>
                                 </div>
                               ) : (
@@ -429,9 +445,9 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         </div>
 
         {!isAddingSong ? (
-          <button onClick={() => setIsAddingSong(true)} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
+          <button onClick={() => { setIsAddingSong(true); setNewSongBpm(config.bpm); }} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2 text-sm sm:text-base">
             <Plus size={20} />
-            <span>Adicionar Música (Andamento Atual)</span>
+            <span>Adicionar Música</span>
           </button>
         ) : (
           <div className="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 space-y-4">
@@ -447,8 +463,29 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
               />
             </div>
             <div className="flex items-center justify-between bg-zinc-950 p-3 rounded-xl border border-zinc-800">
-              <span className="text-zinc-400 text-sm">Andamento Atual:</span>
-              <span className="text-yellow-400 font-mono font-bold">{config.bpm} BPM • {config.beatsPerMeasure}/{config.beatUnit || 4}</span>
+              <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">BPM:</span>
+              <div className="flex items-center bg-zinc-900 border border-yellow-500 rounded-lg overflow-hidden h-10">
+                <button 
+                  onClick={() => setNewSongBpm(Math.max(20, newSongBpm - 1))}
+                  className="px-3 h-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center justify-center"
+                >
+                  <Minus size={16} />
+                </button>
+                <input
+                  type="number"
+                  value={newSongBpm}
+                  onChange={(e) => setNewSongBpm(Number(e.target.value))}
+                  className="w-16 bg-transparent text-yellow-400 font-mono font-bold text-center focus:outline-none text-base"
+                  min="20"
+                  max="300"
+                />
+                <button 
+                  onClick={() => setNewSongBpm(Math.min(300, newSongBpm + 1))}
+                  className="px-3 h-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-colors flex items-center justify-center"
+                >
+                  <Plus size={16} />
+                </button>
+              </div>
             </div>
             <div className="flex space-x-3">
               <button onClick={() => setIsAddingSong(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>
