@@ -30,6 +30,7 @@ const PRE_INSTALLED_LOOPS: Loop[] = [
   { id: '15', name: '4/4 Trading de 8 compassos 160 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/djvbm4l91t7hc62i42bzv/4-4-trading-eight-160bpm.mp3?rlkey=1ntk7o26havk1it42s2u1wgfo&st=6pz93dck&raw=1', playbackRate: 1.0, baseBpm: 160 },
   { id: '16', name: '3/4 Trading de 4 compassos 160 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/cydi6ixxmv6721le0b5yr/3-4-trading-four-160bpm.mp3?rlkey=ehpzacwhc4kbsfdz7780eqpty&st=0e2rvzhl&raw=1', playbackRate: 1.0, baseBpm: 160 },
   { id: '17', name: '3/4 Trading de 4 compassos 130 BPM', style: 'Trading', filename: 'https://www.dropbox.com/scl/fi/ah22yy6stuibm6asmotqt/3-4-trading-four-130bpm.mp3?rlkey=eaiux3ad2db2ahdhwuhw6ql3y&st=51imsvwj&raw=1', playbackRate: 1.0, baseBpm: 130 },
+  { id: '18', name: 'Jazz', style: 'Jazz', filename: 'https://www.dropbox.com/scl/fi/psfmdeu7mictjey1ikeuc/jazz-125bpm.mp4?rlkey=ncb0egj74p8h11tbuqnruwpa5&st=udal0t4o&raw=1', playbackRate: 1.0, baseBpm: 125 },
 ];
 
 export default function LoopsView() {
