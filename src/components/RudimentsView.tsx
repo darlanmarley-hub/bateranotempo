@@ -1027,20 +1027,20 @@ export default function RudimentsView() {
         <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
         
         <div className="relative z-10 flex-1 text-center sm:text-left w-full">
-          <h3 className="text-2xl font-black text-white mb-2">Quer evoluir ainda mais?</h3>
-          <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words">
+          <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Quer aprender mais sobre Baião, Maracatu, Frevo, Forró, Xote e muito mais?</h3>
+          <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words mt-3">
             Transforme sua forma de tocar bateria com metodologia comprovada e prática.
           </p>
         </div>
         
         <div className="relative z-10 shrink-0">
           <a 
-            href="https://darlanmarley.com" 
+            href="https://darlanmarley.com/ritmos-do-nordeste/" 
             target="_blank" 
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center bg-green-500 text-black font-bold px-6 py-2.5 text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
           >
-            Acessar darlanmarley.com
+            Saiba Mais
           </a>
         </div>
       </div>
