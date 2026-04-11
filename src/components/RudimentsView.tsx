@@ -521,6 +521,7 @@ export default function RudimentsView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
+  const [fullscreenId, setFullscreenId] = useState<string | null>(null);
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
@@ -874,7 +875,7 @@ export default function RudimentsView() {
               }
 
               return (
-                <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
+                <div key={rudiment.id} className={fullscreenId === rudiment.id ? "fixed inset-0 z-[9999] bg-zinc-950 p-4 sm:p-6 flex flex-col space-y-5 overflow-y-auto" : "bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg"}>
                   <div className="flex justify-between items-center gap-2">
                     <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
                     <button
@@ -890,27 +891,16 @@ export default function RudimentsView() {
                   </div>
                   
                   {/* Media Container */}
-              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 p-0 sm:p-2 relative group">
-                <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
+              <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0' : 'p-0 sm:p-2'}`}>
+                <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
                   {rudiment.id === 'paradiddle-1' && (
                     <button
-                      onClick={() => {
-                        const container = document.getElementById(`media-container-${rudiment.id}`);
-                        if (container) {
-                          if (document.fullscreenElement) {
-                            document.exitFullscreen();
-                          } else {
-                            container.requestFullscreen().catch(err => {
-                              console.error(`Error attempting to enable fullscreen: ${err.message}`);
-                            });
-                          }
-                        }
-                      }}
-                      className="absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
-                      title="Tela Cheia"
+                      onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
+                      className={`absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 ${fullscreenId !== rudiment.id ? 'animate-pulse hover:animate-none' : ''}`}
+                      title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
                     >
-                      <Maximize size={18} strokeWidth={3} />
-                      <span>TELA CHEIA</span>
+                      {fullscreenId === rudiment.id ? <X size={18} strokeWidth={3} /> : <Maximize size={18} strokeWidth={3} />}
+                      <span>{fullscreenId === rudiment.id ? "FECHAR" : "TELA CHEIA"}</span>
                     </button>
                   )}
                   {rudiment.videoUrl ? (
