@@ -501,8 +501,19 @@ const READING: Rudiment[] = [
   }
 ];
 
+const PARADIDDLES: Rudiment[] = [
+  {
+    id: 'paradiddle-1',
+    name: 'Paradiddles Accents',
+    videoUrl: 'https://www.dropbox.com/scl/fi/cs696ioy7sav68el2te6e/paradiddle-accents.mp4?rlkey=n7i3vrsdbwnssdox8l4rp2dyn&st=sf35n4nb&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-contain',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16]',
+  }
+];
+
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -563,9 +574,23 @@ export default function RudimentsView() {
       const rate = playbackRates[activeId] || 1;
       if (rudiment?.videoUrl) {
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
-        if (videoEl) videoEl.playbackRate = rate;
+        if (videoEl) {
+          videoEl.playbackRate = rate;
+          // @ts-ignore
+          videoEl.preservesPitch = false;
+          // @ts-ignore
+          if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = false;
+          // @ts-ignore
+          if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = false;
+        }
       } else if (audioRef.current) {
         audioRef.current.playbackRate = rate;
+        // @ts-ignore
+        audioRef.current.preservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
       }
     }
   }, [playbackRates, activeId]);
@@ -675,6 +700,12 @@ export default function RudimentsView() {
           if (videoEl) {
             videoEl.currentTime = 0;
             videoEl.playbackRate = playbackRates[rudiment.id] || 1;
+            // @ts-ignore
+            videoEl.preservesPitch = false;
+            // @ts-ignore
+            if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = false;
+            // @ts-ignore
+            if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = false;
             const playPromise = videoEl.play();
             if (playPromise !== undefined) {
               playPromise.catch(e => {
@@ -689,6 +720,12 @@ export default function RudimentsView() {
           
           audioRef.current.src = rudiment.audioUrl;
           audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
+          // @ts-ignore
+          audioRef.current.preservesPitch = false;
+          // @ts-ignore
+          if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
+          // @ts-ignore
+          if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
           audioRef.current.load();
           
           const playPromise = audioRef.current.play();
@@ -739,7 +776,7 @@ export default function RudimentsView() {
           preload="auto" 
         />
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
+      <div className="grid grid-cols-2 sm:grid-cols-5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
         <button
           onClick={() => {
             setActiveCategory('rudiments');
@@ -772,6 +809,16 @@ export default function RudimentsView() {
         </button>
         <button
           onClick={() => {
+            setActiveCategory('paradiddles');
+            setSelectedRudimentId(PARADIDDLES[0].id);
+            setIsPlaying(false);
+          }}
+          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'paradiddles' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
+        >
+          Paradiddles
+        </button>
+        <button
+          onClick={() => {
             setActiveCategory('schedules');
             setIsPlaying(false);
           }}
@@ -799,7 +846,7 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
+                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -812,7 +859,7 @@ export default function RudimentsView() {
           </div>
 
           <div className="space-y-6">
-            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
+            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -929,10 +976,11 @@ export default function RudimentsView() {
               {/* Controls */}
               <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
                 {/* BPM Control */}
-                <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
-                  <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
-                  <button 
-                    onClick={() => {
+                <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                  <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
+                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
+                    <button 
+                      onClick={() => {
                       const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
                       const currentRate = playbackRates[rudiment.id] || 1;
                       const currentBpm = Math.round(baseBpm * currentRate);
@@ -976,6 +1024,7 @@ export default function RudimentsView() {
                   >
                     <Plus size={18} />
                   </button>
+                  </div>
                 </div>
 
                 {/* Play Button */}
@@ -1006,7 +1055,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 

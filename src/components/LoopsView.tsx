@@ -89,6 +89,12 @@ export default function LoopsView() {
           audioRef.current.load(); // Force load on mobile
         }
         audioRef.current.playbackRate = loop.playbackRate;
+        // @ts-ignore
+        audioRef.current.preservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
         
         const playPromise = audioRef.current.play();
         if (playPromise !== undefined) {
@@ -110,6 +116,12 @@ export default function LoopsView() {
       const loop = loops.find(l => l.id === activeLoopId);
       if (loop) {
         audioRef.current.playbackRate = loop.playbackRate;
+        // @ts-ignore
+        audioRef.current.preservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
+        // @ts-ignore
+        if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
       }
     }
   }, [loops, activeLoopId]);
