@@ -875,32 +875,41 @@ export default function RudimentsView() {
               }
 
               return (
-                <div key={rudiment.id} className={fullscreenId === rudiment.id ? "fixed inset-0 z-[9999] bg-zinc-950 p-4 sm:p-6 flex flex-col space-y-5 overflow-y-auto" : "bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg"}>
-                  <div className="flex justify-between items-center gap-2">
-                    <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
-                    <button
-                      onClick={() => toggleStudied(rudiment.id)}
-                      className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
-                        studiedExercises.includes(rudiment.id)
-                          ? 'bg-green-500/20 text-green-500 border border-green-500/50'
-                          : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
-                      }`}
-                    >
-                      {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
-                    </button>
-                  </div>
+                <div key={rudiment.id} className={fullscreenId === rudiment.id ? "fixed inset-0 z-[9999] bg-black flex flex-col overflow-hidden" : "bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg"}>
+                  {fullscreenId !== rudiment.id && (
+                    <div className="flex justify-between items-center gap-2">
+                      <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                      <button
+                        onClick={() => toggleStudied(rudiment.id)}
+                        className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
+                          studiedExercises.includes(rudiment.id)
+                            ? 'bg-green-500/20 text-green-500 border border-green-500/50'
+                            : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
+                        }`}
+                      >
+                        {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
+                      </button>
+                    </div>
+                  )}
                   
                   {/* Media Container */}
-              <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0' : 'p-0 sm:p-2'}`}>
+              <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
                 <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
                   {rudiment.id === 'paradiddle-1' && (
                     <button
                       onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
-                      className={`absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 ${fullscreenId !== rudiment.id ? 'animate-pulse hover:animate-none' : ''}`}
+                      className={fullscreenId === rudiment.id 
+                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full backdrop-blur-md transition-colors"
+                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
+                      }
                       title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
                     >
-                      {fullscreenId === rudiment.id ? <X size={18} strokeWidth={3} /> : <Maximize size={18} strokeWidth={3} />}
-                      <span>{fullscreenId === rudiment.id ? "FECHAR" : "TELA CHEIA"}</span>
+                      {fullscreenId === rudiment.id ? <X size={24} strokeWidth={2.5} /> : (
+                        <>
+                          <Maximize size={18} strokeWidth={3} />
+                          <span>TELA CHEIA</span>
+                        </>
+                      )}
                     </button>
                   )}
                   {rudiment.videoUrl ? (
@@ -985,8 +994,9 @@ export default function RudimentsView() {
               </div>
 
               {/* Controls */}
-              <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
-                {/* BPM Control */}
+              {fullscreenId !== rudiment.id && (
+                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                  {/* BPM Control */}
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
                   <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
                     <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
@@ -1060,6 +1070,7 @@ export default function RudimentsView() {
                   )}
                 </button>
               </div>
+              )}
             </div>
           );
         })}
