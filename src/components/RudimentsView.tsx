@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone, Repeat } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -508,7 +508,6 @@ export default function RudimentsView() {
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLooping, setIsLooping] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
@@ -758,7 +757,7 @@ export default function RudimentsView() {
       
         <audio 
           ref={audioRef} 
-          loop={isLooping}
+          loop={true}
           onEnded={() => {
             setIsPlaying(false);
             setCurrentTime(0);
@@ -884,7 +883,7 @@ export default function RudimentsView() {
                         src={rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                         playsInline
-                        loop={isLooping}
+                        loop={true}
                         onTimeUpdate={(e) => {
                           if (activeId === rudiment.id) {
                             setCurrentTime(e.currentTarget.currentTime);
@@ -1015,17 +1014,6 @@ export default function RudimentsView() {
 
                 {/* Play Button */}
                 <div className="flex items-center gap-3 w-full sm:w-auto">
-                  <button 
-                    onClick={() => setIsLooping(!isLooping)}
-                    className={`p-3 sm:px-4 sm:py-3 rounded-full flex items-center justify-center transition-all shadow-lg ${
-                      isLooping 
-                        ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30' 
-                        : 'bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700'
-                    }`}
-                    title={isLooping ? "Desativar Repetição" : "Ativar Repetição"}
-                  >
-                    <Repeat size={20} />
-                  </button>
                   <button 
                     onClick={() => togglePlay(rudiment)}
                     className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
