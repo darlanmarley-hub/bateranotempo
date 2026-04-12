@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -507,8 +507,8 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Paradiddles Accents',
     videoUrl: 'https://www.dropbox.com/scl/fi/cs696ioy7sav68el2te6e/paradiddle-accents.mp4?rlkey=n7i3vrsdbwnssdox8l4rp2dyn&st=sf35n4nb&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-contain',
-    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16]',
+    videoClassName: 'w-full h-full block object-contain landscape:max-lg:-rotate-90 landscape:max-lg:w-[100vh] landscape:max-lg:h-[100vw] landscape:max-lg:max-w-none landscape:max-lg:object-cover transition-transform duration-500',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16] landscape:max-lg:aspect-auto landscape:max-lg:w-full landscape:max-lg:h-full',
   }
 ];
 
@@ -522,6 +522,24 @@ export default function RudimentsView() {
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
+
+  // Auto-fullscreen on landscape for paradiddles
+  useEffect(() => {
+    const handleOrientation = () => {
+      if (window.matchMedia("(orientation: landscape)").matches && window.innerHeight < 600) {
+        if (activeCategory === 'paradiddles') {
+          setFullscreenId(selectedRudimentId);
+        }
+      } else {
+        if (activeCategory === 'paradiddles' && fullscreenId) {
+          setFullscreenId(null);
+        }
+      }
+    };
+
+    window.addEventListener('resize', handleOrientation);
+    return () => window.removeEventListener('resize', handleOrientation);
+  }, [activeCategory, selectedRudimentId, fullscreenId]);
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
@@ -777,66 +795,49 @@ export default function RudimentsView() {
           preload="auto" 
         />
 
-      <div className="grid grid-cols-2 sm:grid-cols-5 bg-zinc-900 p-1 rounded-xl border border-zinc-800 mb-6 gap-1">
-        <button
-          onClick={() => {
-            setActiveCategory('rudiments');
-            setSelectedRudimentId(RUDIMENTS[0].id);
-            setIsPlaying(false);
-          }}
-          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'rudiments' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
-        >
-          40 Rudimentos
-        </button>
-        <button
-          onClick={() => {
-            setActiveCategory('polyrhythms');
-            setSelectedRudimentId(POLYRHYTHMS[0].id);
-            setIsPlaying(false);
-          }}
-          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'polyrhythms' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
-        >
-          Aquecimento e Polirritmia
-        </button>
-        <button
-          onClick={() => {
-            setActiveCategory('reading');
-            setSelectedRudimentId(READING[0].id);
-            setIsPlaying(false);
-          }}
-          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'reading' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
-        >
-          Leitura
-        </button>
-        <button
-          onClick={() => {
-            setActiveCategory('paradiddles');
-            setSelectedRudimentId(PARADIDDLES[0].id);
-            setIsPlaying(false);
-          }}
-          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'paradiddles' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
-        >
-          Paradiddles
-        </button>
-        <button
-          onClick={() => {
-            setActiveCategory('schedules');
-            setIsPlaying(false);
-          }}
-          className={`col-span-1 py-3 text-xs sm:text-sm font-bold rounded-lg transition-colors ${activeCategory === 'schedules' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
-        >
-          Cronogramas
-        </button>
-      </div>
-
-      {activeCategory !== 'schedules' ? (
-        <>
-          {activeCategory === 'rudiments' && (
-            <div className="mb-6 bg-blue-500/10 border-2 border-blue-500 text-blue-500 p-4 rounded-xl text-center font-black shadow-[0_0_15px_rgba(59,130,246,0.2)]">
-              Receba novas atualizações clicando em perfil / Atualizar App
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
+        {/* Category Select */}
+        <div className="relative">
+          <label htmlFor="category-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
+            Categoria
+          </label>
+          <div className="relative">
+            <select
+              id="category-select"
+              value={activeCategory}
+              onChange={(e) => {
+                const newCategory = e.target.value as any;
+                setActiveCategory(newCategory);
+                const categoryData = [
+                  { id: 'rudiments', data: RUDIMENTS },
+                  { id: 'polyrhythms', data: POLYRHYTHMS },
+                  { id: 'reading', data: READING },
+                  { id: 'paradiddles', data: PARADIDDLES },
+                  { id: 'schedules', data: [] }
+                ].find(c => c.id === newCategory)?.data;
+                
+                if (categoryData && categoryData.length > 0) {
+                  setSelectedRudimentId(categoryData[0].id);
+                }
+                setIsPlaying(false);
+              }}
+              className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
+            >
+              <option value="rudiments">40 Rudimentos</option>
+              <option value="polyrhythms">Aquecimento e Polirritmia</option>
+              <option value="reading">Leitura</option>
+              <option value="paradiddles">Paradiddles</option>
+              <option value="schedules">Cronogramas</option>
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
+              <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
             </div>
-          )}
-          <div className="mb-6 relative">
+          </div>
+        </div>
+
+        {/* Study Select */}
+        {activeCategory !== 'schedules' && (
+          <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o {activeCategory === 'rudiments' ? 'Rudimento' : 'Estudo'}
             </label>
@@ -858,6 +859,16 @@ export default function RudimentsView() {
               </div>
             </div>
           </div>
+        )}
+      </div>
+
+      {activeCategory !== 'schedules' ? (
+        <>
+          {activeCategory === 'rudiments' && (
+            <div className="mb-6 bg-blue-500/10 border-2 border-blue-500 text-blue-500 p-4 rounded-xl text-center font-black shadow-[0_0_15px_rgba(59,130,246,0.2)]">
+              Receba novas atualizações clicando em perfil / Atualizar App
+            </div>
+          )}
 
           <div className="space-y-6">
             {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
@@ -895,16 +906,22 @@ export default function RudimentsView() {
                   {/* Media Container */}
               <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
                 <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
+                  {activeCategory === 'paradiddles' && fullscreenId !== rudiment.id && (
+                    <div className="absolute top-4 left-4 z-30 flex items-center gap-2 bg-black/70 text-white px-3 py-2 rounded-xl backdrop-blur-md portrait:flex landscape:hidden animate-bounce border border-white/20 shadow-lg pointer-events-none">
+                      <Smartphone className="rotate-90" size={20} />
+                      <span className="text-xs font-bold uppercase tracking-wider">Vire o celular</span>
+                    </div>
+                  )}
                   {rudiment.id === 'paradiddle-1' && (
                     <button
                       onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
                       className={fullscreenId === rudiment.id 
-                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-3 rounded-full backdrop-blur-md transition-colors"
-                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
+                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
+                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none landscape:max-lg:hidden"
                       }
                       title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
                     >
-                      {fullscreenId === rudiment.id ? <X size={24} strokeWidth={2.5} /> : (
+                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : (
                         <>
                           <Maximize size={18} strokeWidth={3} />
                           <span>TELA CHEIA</span>
