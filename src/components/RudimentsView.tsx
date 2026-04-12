@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone, Repeat } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -501,24 +501,14 @@ const READING: Rudiment[] = [
   }
 ];
 
-const PARADIDDLES: Rudiment[] = [
-  {
-    id: 'paradiddle-1',
-    name: 'Paradiddles Accents',
-    videoUrl: 'https://www.dropbox.com/scl/fi/cs696ioy7sav68el2te6e/paradiddle-accents.mp4?rlkey=n7i3vrsdbwnssdox8l4rp2dyn&st=sf35n4nb&raw=1',
-    baseBpm: 60,
-    videoClassName: 'w-full h-full block object-contain',
-    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16]',
-  }
-];
-
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
+  const [isLooping, setIsLooping] = useState(true);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
@@ -768,6 +758,7 @@ export default function RudimentsView() {
       
         <audio 
           ref={audioRef} 
+          loop={isLooping}
           onEnded={() => {
             setIsPlaying(false);
             setCurrentTime(0);
@@ -794,7 +785,6 @@ export default function RudimentsView() {
                   { id: 'rudiments', data: RUDIMENTS },
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
-                  { id: 'paradiddles', data: PARADIDDLES },
                   { id: 'schedules', data: [] }
                 ].find(c => c.id === newCategory)?.data;
                 
@@ -808,7 +798,6 @@ export default function RudimentsView() {
               <option value="rudiments">40 Rudimentos</option>
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
-              <option value="paradiddles">Paradiddles</option>
               <option value="schedules">Cronogramas</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -830,7 +819,7 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
+                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -853,7 +842,7 @@ export default function RudimentsView() {
           )}
 
           <div className="space-y-6">
-            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
+            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -887,24 +876,7 @@ export default function RudimentsView() {
                   
                   {/* Media Container */}
               <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
-                <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
-                  {rudiment.id === 'paradiddle-1' && (
-                    <button
-                      onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
-                      className={fullscreenId === rudiment.id 
-                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
-                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
-                      }
-                      title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
-                    >
-                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : (
-                        <>
-                          <Maximize size={18} strokeWidth={3} />
-                          <span>TELA CHEIA</span>
-                        </>
-                      )}
-                    </button>
-                  )}
+                <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center overflow-hidden" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
                   {rudiment.videoUrl ? (
                     <>
                       <video
@@ -912,7 +884,7 @@ export default function RudimentsView() {
                         src={rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                         playsInline
-                        loop={rudiment.loop}
+                        loop={isLooping}
                         onTimeUpdate={(e) => {
                           if (activeId === rudiment.id) {
                             setCurrentTime(e.currentTarget.currentTime);
@@ -1042,26 +1014,39 @@ export default function RudimentsView() {
                 </div>
 
                 {/* Play Button */}
-                <button 
-                  onClick={() => togglePlay(rudiment)}
-                  className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
-                    activeId === rudiment.id && isPlaying 
-                      ? 'bg-red-500 text-white shadow-red-500/20' 
-                      : 'bg-yellow-500 text-black shadow-yellow-500/20'
-                  }`}
-                >
-                  {activeId === rudiment.id && isPlaying ? (
-                    <>
-                      <Square size={20} fill="currentColor" />
-                      <span>Parar Áudio</span>
-                    </>
-                  ) : (
-                    <>
-                      <Play size={20} fill="currentColor" />
-                      <span>Ouvir Exemplo</span>
-                    </>
-                  )}
-                </button>
+                <div className="flex items-center gap-3 w-full sm:w-auto">
+                  <button 
+                    onClick={() => setIsLooping(!isLooping)}
+                    className={`p-3 sm:px-4 sm:py-3 rounded-full flex items-center justify-center transition-all shadow-lg ${
+                      isLooping 
+                        ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/30' 
+                        : 'bg-zinc-800 text-zinc-400 hover:text-white border border-zinc-700'
+                    }`}
+                    title={isLooping ? "Desativar Repetição" : "Ativar Repetição"}
+                  >
+                    <Repeat size={20} />
+                  </button>
+                  <button 
+                    onClick={() => togglePlay(rudiment)}
+                    className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
+                      activeId === rudiment.id && isPlaying 
+                        ? 'bg-red-500 text-white shadow-red-500/20' 
+                        : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                    }`}
+                  >
+                    {activeId === rudiment.id && isPlaying ? (
+                      <>
+                        <Square size={20} fill="currentColor" />
+                        <span>Parar Áudio</span>
+                      </>
+                    ) : (
+                      <>
+                        <Play size={20} fill="currentColor" />
+                        <span>Ouvir Exemplo</span>
+                      </>
+                    )}
+                  </button>
+                </div>
               </div>
               )}
             </div>
@@ -1070,7 +1055,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 
