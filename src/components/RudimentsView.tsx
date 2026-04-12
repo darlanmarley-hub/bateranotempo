@@ -507,8 +507,8 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Paradiddles Accents',
     videoUrl: 'https://www.dropbox.com/scl/fi/cs696ioy7sav68el2te6e/paradiddle-accents.mp4?rlkey=n7i3vrsdbwnssdox8l4rp2dyn&st=sf35n4nb&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-contain landscape:max-lg:-rotate-90 landscape:max-lg:w-[100vh] landscape:max-lg:h-[100vw] landscape:max-lg:max-w-none landscape:max-lg:object-cover transition-transform duration-500',
-    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16] landscape:max-lg:aspect-auto landscape:max-lg:w-full landscape:max-lg:h-full',
+    videoClassName: 'w-full h-full block object-contain',
+    containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[9/16]',
   }
 ];
 
@@ -522,24 +522,6 @@ export default function RudimentsView() {
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
   const [fullscreenId, setFullscreenId] = useState<string | null>(null);
-
-  // Auto-fullscreen on landscape for paradiddles
-  useEffect(() => {
-    const handleOrientation = () => {
-      if (window.matchMedia("(orientation: landscape)").matches && window.innerHeight < 600) {
-        if (activeCategory === 'paradiddles') {
-          setFullscreenId(selectedRudimentId);
-        }
-      } else {
-        if (activeCategory === 'paradiddles' && fullscreenId) {
-          setFullscreenId(null);
-        }
-      }
-    };
-
-    window.addEventListener('resize', handleOrientation);
-    return () => window.removeEventListener('resize', handleOrientation);
-  }, [activeCategory, selectedRudimentId, fullscreenId]);
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
@@ -906,18 +888,12 @@ export default function RudimentsView() {
                   {/* Media Container */}
               <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
                 <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
-                  {activeCategory === 'paradiddles' && fullscreenId !== rudiment.id && (
-                    <div className="absolute top-4 left-4 z-30 flex items-center gap-2 bg-black/70 text-white px-3 py-2 rounded-xl backdrop-blur-md portrait:flex landscape:hidden animate-bounce border border-white/20 shadow-lg pointer-events-none">
-                      <Smartphone className="rotate-90" size={20} />
-                      <span className="text-xs font-bold uppercase tracking-wider">Vire o celular</span>
-                    </div>
-                  )}
                   {rudiment.id === 'paradiddle-1' && (
                     <button
                       onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
                       className={fullscreenId === rudiment.id 
                         ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
-                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none landscape:max-lg:hidden"
+                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
                       }
                       title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
                     >
