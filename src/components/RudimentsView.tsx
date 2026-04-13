@@ -889,6 +889,23 @@ export default function RudimentsView() {
                   {/* Media Container */}
               <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
                 <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center overflow-hidden" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
+                  {rudiment.videoUrl && (
+                    <button
+                      onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
+                      className={fullscreenId === rudiment.id 
+                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
+                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
+                      }
+                      title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
+                    >
+                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : (
+                        <>
+                          <Maximize size={18} strokeWidth={3} />
+                          <span className="hidden sm:inline">TELA CHEIA</span>
+                        </>
+                      )}
+                    </button>
+                  )}
                   {rudiment.videoUrl ? (
                     <>
                       <video
