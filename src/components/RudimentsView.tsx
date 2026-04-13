@@ -894,16 +894,11 @@ export default function RudimentsView() {
                       onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
                       className={fullscreenId === rudiment.id 
                         ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
-                        : "absolute top-3 right-3 z-30 bg-yellow-500 hover:bg-yellow-400 text-black px-3 py-2 rounded-xl shadow-[0_0_15px_rgba(234,179,8,0.5)] flex items-center gap-2 font-black text-xs sm:text-sm transition-all transform hover:scale-105 animate-pulse hover:animate-none"
+                        : "absolute top-3 right-3 z-30 bg-black/40 hover:bg-black/60 text-white p-2 rounded-lg backdrop-blur-sm transition-all"
                       }
                       title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
                     >
-                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : (
-                        <>
-                          <Maximize size={18} strokeWidth={3} />
-                          <span className="hidden sm:inline">TELA CHEIA</span>
-                        </>
-                      )}
+                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : <Maximize size={18} strokeWidth={2.5} />}
                     </button>
                   )}
                   {rudiment.videoUrl ? (
@@ -911,7 +906,9 @@ export default function RudimentsView() {
                       <video
                         id={`video-${rudiment.id}`}
                         src={rudiment.videoUrl}
-                        className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
+                        className={fullscreenId === rudiment.id 
+                          ? "w-full h-full block pointer-events-none object-contain" 
+                          : (rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]")}
                         playsInline
                         loop={true}
                         onTimeUpdate={(e) => {
