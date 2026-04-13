@@ -504,7 +504,7 @@ const READING: Rudiment[] = [
 const PARADIDDLES: Rudiment[] = [
   {
     id: 'paradiddle-parte-1',
-    name: 'Paradiddles Accents - Parte 1',
+    name: 'Single Paradiddles Accents - Parte 1',
     videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02]',
