@@ -508,7 +508,39 @@ const PARADIDDLES: Rudiment[] = [
     videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02]',
-    containerClassName: 'relative w-full max-w-4xl mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  },
+  {
+    id: 'paradiddle-parte-2',
+    name: 'Single Paradiddles Accents - Parte 2',
+    videoUrl: 'https://www.dropbox.com/scl/fi/cuw9l1s1xx6v9xu6zhwbu/paradiddles-parte2.mp4?rlkey=kuxsjhavcr4xyre9wtlcyylg0&st=es4yoxj1&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  },
+  {
+    id: 'paradiddle-parte-3',
+    name: 'Single Paradiddles Accents - Parte 3',
+    videoUrl: 'https://www.dropbox.com/scl/fi/lule3yr8ffmumm57e7bw1/paradiddles-parte3.mp4?rlkey=xqw9lfkdfr1de9ok7rw26z689&st=uh363aow&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  },
+  {
+    id: 'paradiddle-parte-4',
+    name: 'Single Paradiddles Accents - Parte 4',
+    videoUrl: 'https://www.dropbox.com/scl/fi/b8gnrpbl1tizefjmkevra/paradiddles-parte4.mp4?rlkey=119utzj65tgxygwzsbyhaj3ne&st=95og3pb8&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  },
+  {
+    id: 'paradiddle-parte-5',
+    name: 'Single Paradiddles Accents - Parte 5',
+    videoUrl: 'https://www.dropbox.com/scl/fi/bdhj5ypy36q1vl3t5k3mw/paradiddles-parte5.mp4?rlkey=luenjc77ewxj4vo8lvmmlrqpy&st=36ihm9ex&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   }
 ];
 
