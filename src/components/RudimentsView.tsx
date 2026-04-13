@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Maximize, Smartphone } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -521,7 +521,6 @@ export default function RudimentsView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
-  const [fullscreenId, setFullscreenId] = useState<string | null>(null);
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
@@ -875,8 +874,7 @@ export default function RudimentsView() {
               }
 
               return (
-                <div key={rudiment.id} className={fullscreenId === rudiment.id ? "fixed inset-0 z-[9999] bg-black flex flex-col overflow-hidden" : "bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg"}>
-                  {fullscreenId !== rudiment.id && (
+                <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
                     <div className="flex justify-between items-center gap-2">
                       <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
                       <button
@@ -890,31 +888,16 @@ export default function RudimentsView() {
                         {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
                       </button>
                     </div>
-                  )}
                   
                   {/* Media Container */}
-              <div className={`w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group ${fullscreenId === rudiment.id ? 'flex-1 min-h-0 p-0 border-none rounded-none' : 'p-0 sm:p-2'}`}>
-                <div id={`media-container-${rudiment.id}`} className={fullscreenId === rudiment.id ? "relative w-full h-full flex items-center justify-center overflow-hidden" : (rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]")}>
-                  {rudiment.videoUrl && (
-                    <button
-                      onClick={() => setFullscreenId(fullscreenId === rudiment.id ? null : rudiment.id)}
-                      className={fullscreenId === rudiment.id 
-                        ? "absolute top-4 right-4 z-50 bg-black/50 hover:bg-black/70 text-white p-2 rounded-full backdrop-blur-md transition-colors"
-                        : "absolute top-3 right-3 z-30 bg-black/40 hover:bg-black/60 text-white p-2 rounded-lg backdrop-blur-sm transition-all"
-                      }
-                      title={fullscreenId === rudiment.id ? "Sair da Tela Cheia" : "Tela Cheia"}
-                    >
-                      {fullscreenId === rudiment.id ? <X size={20} strokeWidth={2.5} /> : <Maximize size={18} strokeWidth={2.5} />}
-                    </button>
-                  )}
+              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group p-0 sm:p-2">
+                <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
                   {rudiment.videoUrl ? (
                     <>
                       <video
                         id={`video-${rudiment.id}`}
                         src={rudiment.videoUrl}
-                        className={fullscreenId === rudiment.id 
-                          ? "w-full h-full block pointer-events-none object-contain" 
-                          : (rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]")}
+                        className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                         playsInline
                         loop={true}
                         onTimeUpdate={(e) => {
@@ -991,7 +974,6 @@ export default function RudimentsView() {
               </div>
 
               {/* Controls */}
-              {fullscreenId !== rudiment.id && (
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
                   {/* BPM Control */}
                 <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
@@ -1069,7 +1051,6 @@ export default function RudimentsView() {
                   </button>
                 </div>
               </div>
-              )}
             </div>
           );
         })}
