@@ -242,10 +242,10 @@ export default function LoopsView() {
                             </span>
                             <button
                               onClick={(e) => { e.stopPropagation(); setSessionTime(0); }}
-                              className="p-1 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-md transition-colors"
+                              className="p-1.5 text-zinc-500 hover:text-red-400 hover:bg-red-400/10 rounded-md transition-colors"
                               title="Zerar tempo"
                             >
-                              <RotateCcw size={12} />
+                              <RotateCcw size={16} />
                             </button>
                           </div>
                         )}
