@@ -853,6 +853,12 @@ export default function RudimentsView() {
             </div>
           )}
 
+          {activeCategory === 'paradiddles' && (
+            <div className="mb-6 bg-yellow-500/10 border-2 border-yellow-500 text-yellow-500 p-4 rounded-xl text-center font-black shadow-[0_0_15px_rgba(234,179,8,0.2)]">
+              Sessão em atualização, aguarde!
+            </div>
+          )}
+
           <div className="space-y-6">
             {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
