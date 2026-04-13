@@ -501,8 +501,19 @@ const READING: Rudiment[] = [
   }
 ];
 
+const PARADIDDLES: Rudiment[] = [
+  {
+    id: 'paradiddle-parte-1',
+    name: 'Paradiddles Accents - Parte 1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    containerClassName: 'relative w-full max-w-4xl mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  }
+];
+
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -784,6 +795,7 @@ export default function RudimentsView() {
                   { id: 'rudiments', data: RUDIMENTS },
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
+                  { id: 'paradiddles', data: PARADIDDLES },
                   { id: 'schedules', data: [] }
                 ].find(c => c.id === newCategory)?.data;
                 
@@ -797,6 +809,7 @@ export default function RudimentsView() {
               <option value="rudiments">40 Rudimentos</option>
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
+              <option value="paradiddles">Paradiddles</option>
               <option value="schedules">Cronogramas</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -818,7 +831,7 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
+                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -841,7 +854,7 @@ export default function RudimentsView() {
           )}
 
           <div className="space-y-6">
-            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
+            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -1043,7 +1056,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 
