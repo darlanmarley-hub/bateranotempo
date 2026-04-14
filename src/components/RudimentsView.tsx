@@ -647,6 +647,20 @@ export default function RudimentsView() {
     }
   });
 
+  const [isLoadingVideo, setIsLoadingVideo] = useState(false);
+
+  useEffect(() => {
+    if (activeCategory === 'paradiddles') {
+      setIsLoadingVideo(true);
+      const timer = setTimeout(() => {
+        setIsLoadingVideo(false);
+      }, 4000);
+      return () => clearTimeout(timer);
+    } else {
+      setIsLoadingVideo(false);
+    }
+  }, [selectedRudimentId, activeCategory]);
+
   const toggleStudied = (id: string) => {
     setStudiedExercises(prev => {
       const newStudied = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
@@ -992,6 +1006,11 @@ export default function RudimentsView() {
                 <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
                   {rudiment.videoUrl ? (
                     <>
+                      {isLoadingVideo && activeCategory === 'paradiddles' && (
+                        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 backdrop-blur-md">
+                          <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
+                        </div>
+                      )}
                       <video
                         id={`video-${rudiment.id}`}
                         src={rudiment.videoUrl}
