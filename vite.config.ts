@@ -12,7 +12,11 @@ export default defineConfig(({mode}) => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
+        injectRegister: 'auto',
         includeAssets: ['icon-batera-32-v4.png', 'icon-batera-192-v4.png'],
+        devOptions: {
+          enabled: true
+        },
         manifest: {
           name: 'Batera no Tempo',
           short_name: 'Batera no Tempo',

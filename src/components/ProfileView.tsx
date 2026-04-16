@@ -1,13 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
-import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw } from 'lucide-react';
+import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw, Download } from 'lucide-react';
 
 export default function ProfileView() {
   const handleRefresh = () => {
     window.location.reload();
   };
   const [user, setUser] = useState<User | null>(null);
+  const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   useEffect(() => {
     if (!hasSupabaseConfig) return;
@@ -22,6 +23,25 @@ export default function ProfileView() {
 
     return () => subscription.unsubscribe();
   }, []);
+
+  useEffect(() => {
+    const handler = (e: any) => {
+      e.preventDefault();
+      setDeferredPrompt(e);
+    };
+    window.addEventListener('beforeinstallprompt', handler);
+    return () => window.removeEventListener('beforeinstallprompt', handler);
+  }, []);
+
+  const handleInstall = async () => {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        setDeferredPrompt(null);
+      }
+    }
+  };
 
   const handleLogout = async () => {
     await supabase.auth.signOut({ scope: 'local' });
@@ -107,11 +127,27 @@ export default function ProfileView() {
             </p>
             <button
               onClick={handleRefresh}
-              className="w-full flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl transition-colors"
+              className="w-full flex items-center justify-center space-x-2 bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 rounded-xl transition-colors mb-4"
             >
               <RefreshCw size={18} />
               <span>Recarregar Aplicativo</span>
             </button>
+
+            {deferredPrompt && (
+              <>
+                <h3 className="text-lg font-bold text-white mb-2 mt-6 border-t border-zinc-800 pt-6">Instalar Aplicativo</h3>
+                <p className="text-zinc-400 text-sm mb-4">
+                  Instale o Batera no Tempo no seu dispositivo para acesso rápido e offline.
+                </p>
+                <button
+                  onClick={handleInstall}
+                  className="w-full flex items-center justify-center space-x-2 bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3 rounded-xl transition-colors shadow-[0_0_15px_rgba(234,179,8,0.3)]"
+                >
+                  <Download size={18} />
+                  <span>Instalar App</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
       )}
