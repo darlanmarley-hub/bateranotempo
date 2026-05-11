@@ -1,18 +1,13 @@
 {
   "name": "Batera no Tempo",
-  "short_name": "Batera no Tempo",
+  "short_name": "BNT",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
     {
-      "src": "/icon-batera-192-v4.png",
-      "sizes": "192x192",
-      "type": "image/png"
-    },
-    {
-      "src": "/icon-batera-512-v4.png",
+      "src": "/favicon.png",
       "sizes": "512x512",
       "type": "image/png"
     }
