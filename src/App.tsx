@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
@@ -68,65 +68,60 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Reusable callback to check user and device status
+  const checkAccess = useCallback(async () => {
+    if (!user || !user.email) return;
+
+    try {
+      const { data } = await supabase
+        .from("customers")
+        .select("*")
+        .eq("email", user.email)
+        .eq("status", "approved");
+
+      if (!data || data.length === 0) {
+        setIsApproved(false);
+        return;
+      }
+
+      const deviceId = getDeviceId();
+
+      // Fetch current user session tracking
+      const { data: dbSession, error: sessionErr } = await supabase
+        .from('user_sessions')
+        .select('*')
+        .eq('user_id', user.id)
+        .maybeSingle();
+
+      if (sessionErr) throw sessionErr;
+
+      if (!dbSession || !dbSession.device_id) {
+        await supabase.from('user_sessions').upsert({
+          id: dbSession?.id,
+          user_id: user.id,
+          device_id: deviceId,
+          revoked: false
+        }, { onConflict: 'user_id' });
+        setIsApproved(true);
+        setDeviceBlocked(false);
+      } else {
+        if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
+          setDeviceBlocked(true);
+          setIsApproved(false);
+        } else {
+          setDeviceBlocked(false);
+          setIsApproved(true);
+        }
+      }
+    } catch (e) {
+      console.error('Error verifying user_session:', e);
+      setIsApproved(true); // default to allowed under safety fallback
+    }
+  }, [user]);
+
   // Check if user is an approved customer and handle device tracking using user_sessions and realtime subscription
   useEffect(() => {
     if (user) {
-      const checkAccess = async () => {
-        if (!user?.email) return;
-
-        const { data } = await supabase
-          .from("customers")
-          .select("*")
-          .eq("email", user.email)
-          .eq("status", "approved");
-
-        if (!data || data.length === 0) {
-          setIsApproved(false);
-          return;
-        }
-
-        const deviceId = getDeviceId();
-
-        try {
-          // Fetch current user session tracking
-          const { data: dbSession, error: sessionErr } = await supabase
-            .from('user_sessions')
-            .select('*')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          if (sessionErr) throw sessionErr;
-
-          if (!dbSession || !dbSession.device_id) {
-            if (!dbSession) {
-              await supabase.from('user_sessions').insert({
-                user_id: user.id,
-                device_id: deviceId,
-                revoked: false
-              });
-            } else {
-              await supabase.from('user_sessions')
-                .update({
-                  device_id: deviceId,
-                  revoked: false
-                })
-                .eq('id', dbSession.id);
-            }
-            setIsApproved(true);
-          } else {
-            if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
-              setDeviceBlocked(true);
-              setIsApproved(false);
-            } else {
-              setIsApproved(true);
-            }
-          }
-        } catch (e) {
-          console.error('Error verifying user_session on startup:', e);
-          setIsApproved(true); // default to allowed under safety fallback
-        }
-      };
-
       checkAccess();
 
       // Realtime channel checking for changes in user_sessions table
@@ -172,7 +167,14 @@ export default function App() {
     } else {
       setIsApproved(null);
     }
-  }, [user]);
+  }, [user, checkAccess]);
+
+  // Check device whenever navigating back to the home tab (metronome)
+  useEffect(() => {
+    if (user && activeTab === 'metronome') {
+      checkAccess();
+    }
+  }, [activeTab, user, checkAccess]);
 
   // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
   
@@ -448,20 +450,12 @@ export default function App() {
           .eq('user_id', user.id)
           .maybeSingle();
 
-        if (!dbSession) {
-          await supabase.from('user_sessions').insert({
-            user_id: user.id,
-            device_id: deviceId,
-            revoked: false
-          });
-        } else {
-          await supabase.from('user_sessions')
-            .update({
-              device_id: deviceId,
-              revoked: false
-            })
-            .eq('id', dbSession.id);
-        }
+        await supabase.from('user_sessions').upsert({
+          id: dbSession?.id,
+          user_id: user.id,
+          device_id: deviceId,
+          revoked: false
+        }, { onConflict: 'user_id' });
           
         setDeviceBlocked(false);
         setIsApproved(true);

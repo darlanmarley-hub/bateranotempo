@@ -52,20 +52,12 @@ export default function AuthScreen() {
 
           if (!dbSession || !dbSession.device_id) {
             // "caso em em user_sessions nao tenha device_id também, apenas salvar no banco."
-            if (!dbSession) {
-              await supabase.from('user_sessions').insert({
-                user_id: user.id,
-                device_id: device_id,
-                revoked: false
-              });
-            } else {
-              await supabase.from('user_sessions')
-                .update({
-                  device_id: device_id,
-                  revoked: false
-                })
-                .eq('id', dbSession.id);
-            }
+            await supabase.from('user_sessions').upsert({
+              id: dbSession?.id,
+              user_id: user.id,
+              device_id: device_id,
+              revoked: false
+            }, { onConflict: 'user_id' });
           } else {
             // Check if device_id is equal to local device_id
             if (dbSession.device_id !== device_id) {
@@ -75,12 +67,12 @@ export default function AuthScreen() {
               );
 
               if (confirmChange) {
-                await supabase.from('user_sessions')
-                  .update({
-                    device_id: device_id,
-                    revoked: false
-                  })
-                  .eq('id', dbSession.id);
+                await supabase.from('user_sessions').upsert({
+                  id: dbSession.id,
+                  user_id: user.id,
+                  device_id: device_id,
+                  revoked: false
+                }, { onConflict: 'user_id' });
               } else {
                 await supabase.auth.signOut();
                 setLoading(false);
@@ -164,7 +156,7 @@ export default function AuthScreen() {
 
       if (updateError) throw updateError;
 
-      // 4. Save/Update user_sessions with device_id
+      // 4. Save/Update user_sessions with device_id using upsert
       if (signInData?.user) {
         const uId = signInData.user.id;
         const deviceId = getDeviceId();
@@ -174,20 +166,12 @@ export default function AuthScreen() {
           .eq('user_id', uId)
           .maybeSingle();
 
-        if (!dbSession) {
-          await supabase.from('user_sessions').insert({
-            user_id: uId,
-            device_id: deviceId,
-            revoked: false
-          });
-        } else {
-          await supabase.from('user_sessions')
-            .update({
-              device_id: deviceId,
-              revoked: false
-            })
-            .eq('id', dbSession.id);
-        }
+        await supabase.from('user_sessions').upsert({
+          id: dbSession?.id,
+          user_id: uId,
+          device_id: deviceId,
+          revoked: false
+        }, { onConflict: 'user_id' });
       }
 
       setAuthSuccess('Senha atualizada e conta ativada com sucesso!');
