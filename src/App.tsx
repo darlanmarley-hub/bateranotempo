@@ -9,11 +9,18 @@ import RudimentsView from './components/RudimentsView';
 import ProfileView from './components/ProfileView';
 import AuthScreen from './components/AuthScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
+import ChangePasswordScreen from './components/ChangePasswordScreen';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { getDeviceId } from './utils/deviceId';
 
 export default function App() {
+  const isChangePasswordRoute = window.location.pathname === '/change-password';
+
+  if (isChangePasswordRoute) {
+    return <ChangePasswordScreen />;
+  }
+
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);

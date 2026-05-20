@@ -6,3 +6,12 @@ coverage/
 *.log
 .env*
 !.env.example
+
+# Ignorar arquivos binários grandes que travam o diff do Git/GitHub no painel
+*.mp3
+*.wav
+*.mp4
+*.ogg
+*.zip
+*.tar.gz
+*.rar
