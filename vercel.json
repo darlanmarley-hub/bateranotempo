@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/((?!assets/|pwa-icon\\.svg|manifest\\.json|app-icon-.*\\.png|batera-icon-.*\\.png|icon-batera-.*\\.png|loops/).*)",
+      "destination": "/index.html"
+    }
+  ]
+}
