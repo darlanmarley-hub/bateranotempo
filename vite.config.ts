@@ -13,7 +13,7 @@ export default defineConfig(({mode}) => {
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
-        includeAssets: ['icon-batera-32-v4.png', 'icon-batera-192-v4.png'],
+        includeAssets: ['batera-icon-gold.png'],
         devOptions: {
           enabled: true
         },
@@ -26,13 +26,13 @@ export default defineConfig(({mode}) => {
           display: 'standalone',
           icons: [
             {
-              src: 'icon-batera-192-v4.png',
+              src: 'batera-icon-gold.png',
               sizes: '192x192',
               type: 'image/png',
               purpose: 'any'
             },
             {
-              src: 'icon-batera-512-v4.png',
+              src: 'batera-icon-gold.png',
               sizes: '512x512',
               type: 'image/png',
               purpose: 'any maskable'
