@@ -17,11 +17,24 @@ export default function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenPro
     setMessage(null);
 
     try {
-      const { error } = await supabase.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + '/change-password',
+      const response = await fetch('https://wviioxdatdbvbwvgibjf.supabase.co/functions/v1/recovery-password', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ email }),
       });
-      
-      if (error) throw error;
+
+      if (!response.ok) {
+        let errorMsg = 'Erro ao processar solicitação de recuperação.';
+        try {
+          const errorData = await response.json();
+          errorMsg = errorData.message || errorData.error || errorMsg;
+        } catch (e) {
+          // Fallback se não for JSON ou não tiver mensagem de erro amigável
+        }
+        throw new Error(errorMsg);
+      }
       
       setMessage({
         type: 'success',

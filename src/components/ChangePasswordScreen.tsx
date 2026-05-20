@@ -13,6 +13,16 @@ export default function ChangePasswordScreen() {
   const [success, setSuccess] = useState(false);
 
   useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const idParam = urlParams.get('id');
+    const codeParam = urlParams.get('code');
+
+    if (idParam && codeParam) {
+      setIsAuthenticated(true);
+      setAuthChecking(false);
+      return;
+    }
+
     if (!hasSupabaseConfig) {
       setError('Configuração do Supabase ausente.');
       setAuthChecking(false);
@@ -71,11 +81,41 @@ export default function ChangePasswordScreen() {
     setLoading(true);
 
     try {
-      const { error } = await supabase.auth.updateUser({
-        password: novaSenha
-      });
+      const urlParams = new URLSearchParams(window.location.search);
+      const idParam = urlParams.get('id');
+      const codeParam = urlParams.get('code');
 
-      if (error) throw error;
+      if (idParam && codeParam) {
+        const response = await fetch('https://wviioxdatdbvbwvgibjf.supabase.co/functions/v1/change-password', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            user_id: idParam,
+            code: codeParam,
+            password: novaSenha,
+          }),
+        });
+
+        if (!response.ok) {
+          let errorMsg = 'Erro ao alterar a senha.';
+          try {
+            const errorData = await response.json();
+            errorMsg = errorData.message || errorData.error || errorMsg;
+          } catch (e) {
+            // fallback
+          }
+          throw new Error(errorMsg);
+        }
+      } else {
+        // Fallback para comportamento padrão do Supabase
+        const { error } = await supabase.auth.updateUser({
+          password: novaSenha
+        });
+
+        if (error) throw error;
+      }
 
       setSuccess(true);
       setTimeout(() => {
