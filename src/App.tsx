@@ -68,7 +68,7 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  // Check if user is an approved customer and handle device tracking
+  // Check if user is an approved customer and handle device tracking using user_sessions and realtime subscription
   useEffect(() => {
     if (user) {
       const checkAccess = async () => {
@@ -87,54 +87,88 @@ export default function App() {
 
         const deviceId = getDeviceId();
 
-        const { data: device } = await supabase
-          .from("devices")
-          .select("*")
-          .eq("email", user.email)
-          .maybeSingle();
+        try {
+          // Fetch current user session tracking
+          const { data: dbSession, error: sessionErr } = await supabase
+            .from('user_sessions')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
 
-        if (!device) {
-          await supabase.from("devices").insert({
-            email: user.email,
-            device_id: deviceId,
-          });
+          if (sessionErr) throw sessionErr;
 
-          setIsApproved(true);
-        } else {
-          if (device.device_id !== deviceId) {
-            setDeviceBlocked(true);
-            setIsApproved(false);
-          } else {
+          if (!dbSession || !dbSession.device_id) {
+            if (!dbSession) {
+              await supabase.from('user_sessions').insert({
+                user_id: user.id,
+                device_id: deviceId,
+                revoked: false
+              });
+            } else {
+              await supabase.from('user_sessions')
+                .update({
+                  device_id: deviceId,
+                  revoked: false
+                })
+                .eq('id', dbSession.id);
+            }
             setIsApproved(true);
+          } else {
+            if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
+              setDeviceBlocked(true);
+              setIsApproved(false);
+            } else {
+              setIsApproved(true);
+            }
           }
+        } catch (e) {
+          console.error('Error verifying user_session on startup:', e);
+          setIsApproved(true); // default to allowed under safety fallback
         }
       };
 
       checkAccess();
 
-      // Polling to log out if another device takes over the session
-      const interval = setInterval(async () => {
-        const currentDeviceId = getDeviceId();
-        if (!currentDeviceId) return;
+      // Realtime channel checking for changes in user_sessions table
+      console.log('Starting realtime channel for user_sessions updates...');
+      const channel = supabase
+        .channel(`user_sessions_${user.id}`)
+        .on(
+          'postgres_changes',
+          {
+            event: '*',
+            schema: 'public',
+            table: 'user_sessions',
+            filter: `user_id=eq.${user.id}`,
+          },
+          (payload) => {
+            console.log('Realtime update received on user_sessions:', payload);
+            const newSession = payload.new as { id?: string; user_id?: string; device_id?: string; revoked?: boolean } | null;
+            const currentDeviceId = getDeviceId();
+            
+            if (!newSession) {
+              // Deletion or empty payload
+              setDeviceBlocked(true);
+              setIsApproved(false);
+              return;
+            }
 
-        try {
-          const { data: device } = await supabase
-            .from("devices")
-            .select("device_id")
-            .eq("email", user.email)
-            .single();
-
-          if (device && device.device_id !== currentDeviceId) {
-            // Another device took over, block this one
-            setDeviceBlocked(true);
-            setIsApproved(false);
+            if (newSession.device_id !== currentDeviceId || newSession.revoked === true) {
+              setDeviceBlocked(true);
+              setIsApproved(false);
+            } else {
+              setDeviceBlocked(false);
+              setIsApproved(true);
+            }
           }
-        } catch (e) {
-          // Ignore errors during polling
-        }
-      }, 10000); // Check every 10 seconds
+        )
+        .subscribe((status) => {
+          console.log(`Realtime channel status: ${status}`);
+        });
 
-      return () => clearInterval(interval);
+      return () => {
+        supabase.removeChannel(channel);
+      };
     } else {
       setIsApproved(null);
     }
@@ -408,12 +442,26 @@ export default function App() {
         const deviceId = getDeviceId();
         if (!deviceId) return;
         
-        await supabase
-          .from("devices")
-          .update({
-            device_id: deviceId
-          })
-          .eq("email", user.email);
+        const { data: dbSession } = await supabase
+          .from('user_sessions')
+          .select('*')
+          .eq('user_id', user.id)
+          .maybeSingle();
+
+        if (!dbSession) {
+          await supabase.from('user_sessions').insert({
+            user_id: user.id,
+            device_id: deviceId,
+            revoked: false
+          });
+        } else {
+          await supabase.from('user_sessions')
+            .update({
+              device_id: deviceId,
+              revoked: false
+            })
+            .eq('id', dbSession.id);
+        }
           
         setDeviceBlocked(false);
         setIsApproved(true);

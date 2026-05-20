@@ -39,59 +39,57 @@ export default function AuthScreen() {
       if (authData?.user) {
         const user = authData.user;
         const device_id = getDeviceId();
-        const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || '';
 
         try {
-          console.log("Chamando validate-device...");
-          const response = await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'Authorization': `Bearer ${authData.session?.access_token}`
-            },
-            body: JSON.stringify({
-              user_id: user.id,
-              device_id
-            })
-          });
+          // Verify user_sessions table
+          const { data: dbSession, error: dbSessionError } = await supabase
+            .from('user_sessions')
+            .select('*')
+            .eq('user_id', user.id)
+            .maybeSingle();
 
-          if (response.ok) {
-            const result = await response.json();
-            console.log("Resposta:", result);
-            
-            if (!result.allowed) {
+          if (dbSessionError) throw dbSessionError;
+
+          if (!dbSession || !dbSession.device_id) {
+            // "caso em em user_sessions nao tenha device_id também, apenas salvar no banco."
+            if (!dbSession) {
+              await supabase.from('user_sessions').insert({
+                user_id: user.id,
+                device_id: device_id,
+                revoked: false
+              });
+            } else {
+              await supabase.from('user_sessions')
+                .update({
+                  device_id: device_id,
+                  revoked: false
+                })
+                .eq('id', dbSession.id);
+            }
+          } else {
+            // Check if device_id is equal to local device_id
+            if (dbSession.device_id !== device_id) {
+              // "se nao for, perguntar ao usuário se ele deseja mudar para o dispositivo atual."
               const confirmChange = window.confirm(
-                "Sua conta já está ativa em outro dispositivo.\n\nDeseja continuar aqui e desconectar o outro aparelho?"
+                "Sua conta já está ativa em outro dispositivo.\n\nDeseja alterar o acesso para este dispositivo atual e desconectar o outro aparelho?"
               );
 
-              if (!confirmChange) {
+              if (confirmChange) {
+                await supabase.from('user_sessions')
+                  .update({
+                    device_id: device_id,
+                    revoked: false
+                  })
+                  .eq('id', dbSession.id);
+              } else {
                 await supabase.auth.signOut();
+                setLoading(false);
                 return;
-              }
-
-              // 🔁 força troca
-              console.log("Chamando validate-device...");
-              const forceResponse = await fetch(`${supabaseUrl}/functions/v1/validate-device`, {
-                method: 'POST',
-                headers: { 
-                  'Content-Type': 'application/json',
-                  'Authorization': `Bearer ${authData.session?.access_token}`
-                },
-                body: JSON.stringify({
-                  user_id: user.id,
-                  device_id,
-                  force_change: true
-                })
-              });
-              
-              if (forceResponse.ok) {
-                const forceResult = await forceResponse.json();
-                console.log("Resposta:", forceResult);
               }
             }
           }
         } catch (err) {
-          console.error("Erro ao validar dispositivo:", err);
+          console.error("Erro ao validar sessão do dispositivo:", err);
         }
       }
     } catch (error: any) {
@@ -165,6 +163,32 @@ export default function AuthScreen() {
         .eq('email', email);
 
       if (updateError) throw updateError;
+
+      // 4. Save/Update user_sessions with device_id
+      if (signInData?.user) {
+        const uId = signInData.user.id;
+        const deviceId = getDeviceId();
+        const { data: dbSession } = await supabase
+          .from('user_sessions')
+          .select('*')
+          .eq('user_id', uId)
+          .maybeSingle();
+
+        if (!dbSession) {
+          await supabase.from('user_sessions').insert({
+            user_id: uId,
+            device_id: deviceId,
+            revoked: false
+          });
+        } else {
+          await supabase.from('user_sessions')
+            .update({
+              device_id: deviceId,
+              revoked: false
+            })
+            .eq('id', dbSession.id);
+        }
+      }
 
       setAuthSuccess('Senha atualizada e conta ativada com sucesso!');
     } catch (error: any) {
