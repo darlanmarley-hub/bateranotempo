@@ -507,7 +507,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 1',
     videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -515,7 +515,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 2',
     videoUrl: 'https://www.dropbox.com/scl/fi/cuw9l1s1xx6v9xu6zhwbu/paradiddles-parte2.mp4?rlkey=kuxsjhavcr4xyre9wtlcyylg0&st=es4yoxj1&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -523,7 +523,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 3',
     videoUrl: 'https://www.dropbox.com/scl/fi/lule3yr8ffmumm57e7bw1/paradiddles-parte3.mp4?rlkey=xqw9lfkdfr1de9ok7rw26z689&st=uh363aow&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -531,7 +531,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 4',
     videoUrl: 'https://www.dropbox.com/scl/fi/b8gnrpbl1tizefjmkevra/paradiddles-parte4.mp4?rlkey=119utzj65tgxygwzsbyhaj3ne&st=95og3pb8&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -539,7 +539,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 5',
     videoUrl: 'https://www.dropbox.com/scl/fi/bdhj5ypy36q1vl3t5k3mw/paradiddles-parte5.mp4?rlkey=luenjc77ewxj4vo8lvmmlrqpy&st=36ihm9ex&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -547,7 +547,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 6',
     videoUrl: 'https://www.dropbox.com/scl/fi/bko97vadi8wehldrevhu2/paradiddles-parte6.mp4?rlkey=l7c5tgfmolk1se95xcmnadg6o&st=5ho07jkw&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -555,7 +555,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 7',
     videoUrl: 'https://www.dropbox.com/scl/fi/tu3oq8a8wxe1inw4wodwg/paradiddles-parte7.mp4?rlkey=gg64c28jlvklq2uebqa4hf30r&st=w4gnzv0h&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -563,7 +563,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 8',
     videoUrl: 'https://www.dropbox.com/scl/fi/d2tsc1fvratrk2ij7049c/paradiddles-parte8.mp4?rlkey=mnq1bnzymxox5o519ihxvl7m7&st=l22azoe1&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -571,7 +571,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 9',
     videoUrl: 'https://www.dropbox.com/scl/fi/p88aui1c8ba8xkr87rnia/paraddidles-parte9.mp4?rlkey=ue47h2u3wpa6g5mnkyyazim8k&st=0t18743o&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -579,7 +579,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 10',
     videoUrl: 'https://www.dropbox.com/scl/fi/3hoglej86mvoansjaidnu/paradiddles-parte10.mp4?rlkey=v1qdurppwmdod7eg4xnwb589p&st=zyu2dzjn&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -587,7 +587,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 11',
     videoUrl: 'https://www.dropbox.com/scl/fi/y6lyc1lw0cs1xaajwddhb/paradiddles-parte11.mp4?rlkey=2yrc4ifcku9agjwmfukzqwzbe&st=6lfmk9dg&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -595,7 +595,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 12',
     videoUrl: 'https://www.dropbox.com/scl/fi/nyigeoik2fqsgch3q9i4r/paradiddles-parte12.mp4?rlkey=crhc1y7nxte569duuuiwm5fwe&st=9ug0ta6p&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -603,7 +603,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 13',
     videoUrl: 'https://www.dropbox.com/scl/fi/mg7vbrgy4o9jk5caqmaf4/paradiddles-parte13.mp4?rlkey=zjujhgcqmq9alsnb1umjyfw76&st=wq4w7jni&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   },
   {
@@ -611,7 +611,7 @@ const PARADIDDLES: Rudiment[] = [
     name: 'Single Paradiddles Accents - Parte 14',
     videoUrl: 'https://www.dropbox.com/scl/fi/6sj3jrpbvcc9zcfzodl6d/paradiddles-parte14.mp4?rlkey=4heaxsnua5jlt0l20exyr4dzs&st=aqcpwndo&raw=1',
     baseBpm: 60,
-    videoClassName: 'w-full h-full block object-cover scale-[1.02]',
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
   }
 ];
