@@ -616,6 +616,8 @@ const PARADIDDLES: Rudiment[] = [
   }
 ];
 
+const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
+
 export default function RudimentsView() {
   const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -648,6 +650,41 @@ export default function RudimentsView() {
   });
 
   const [isLoadingVideo, setIsLoadingVideo] = useState(false);
+
+  const adjustTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const adjustIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const stopAdjusting = () => {
+    if (adjustTimeoutRef.current) clearTimeout(adjustTimeoutRef.current);
+    if (adjustIntervalRef.current) clearInterval(adjustIntervalRef.current);
+  };
+
+  const handleAdjustBpm = (rudiment: Rudiment, direction: 'increase' | 'decrease', currentBaseBpm: number) => {
+    stopAdjusting();
+
+    const doAdjust = () => {
+      setPlaybackRates(prev => {
+        const currentRate = prev[rudiment.id] || 1;
+        const currentBpm = Math.round(currentBaseBpm * currentRate);
+        const newBpm = direction === 'increase' 
+           ? Math.min(240, currentBpm + 5) 
+           : Math.max(40, currentBpm - 5);
+        
+        if (currentBpm === newBpm) return prev;
+        
+        const newRate = newBpm / currentBaseBpm;
+        return { ...prev, [rudiment.id]: newRate };
+      });
+    };
+
+    doAdjust();
+
+    adjustTimeoutRef.current = setTimeout(() => {
+      adjustIntervalRef.current = setInterval(() => {
+        doAdjust();
+      }, 100);
+    }, 400);
+  };
 
   useEffect(() => {
     if (activeCategory === 'paradiddles') {
@@ -688,7 +725,7 @@ export default function RudimentsView() {
   // Update playback rate when it changes
   useEffect(() => {
     if (activeId) {
-      const rudiment = RUDIMENTS.find(r => r.id === activeId);
+      const rudiment = ALL_STUDIES.find(r => r.id === activeId);
       const rate = playbackRates[activeId] || 1;
       if (rudiment?.videoUrl) {
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
@@ -1097,50 +1134,34 @@ export default function RudimentsView() {
                   <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
                     <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
                     <button 
-                      onClick={() => {
-                      const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
-                      const currentRate = playbackRates[rudiment.id] || 1;
-                      const currentBpm = Math.round(baseBpm * currentRate);
-                      const newBpm = Math.max(40, currentBpm - 5);
-                      const newRate = newBpm / baseBpm;
-                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: newRate }));
-                      if (activeId === rudiment.id && isPlaying) {
-                        if (rudiment.videoUrl) {
-                          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-                          if (videoEl) videoEl.playbackRate = newRate;
-                        } else if (audioRef.current) {
-                          audioRef.current.playbackRate = newRate;
-                        }
-                      }
-                    }} 
-                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
-                  >
-                    <Minus size={18} />
-                  </button>
-                  <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
-                  <button 
-                    onClick={() => {
-                      const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
-                      const currentRate = playbackRates[rudiment.id] || 1;
-                      const currentBpm = Math.round(baseBpm * currentRate);
-                      const newBpm = Math.min(240, currentBpm + 5);
-                      const newRate = newBpm / baseBpm;
-                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: newRate }));
-                      if (activeId === rudiment.id && isPlaying) {
-                        if (rudiment.videoUrl) {
-                          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-                          if (videoEl) videoEl.playbackRate = newRate;
-                        } else if (audioRef.current) {
-                          audioRef.current.playbackRate = newRate;
-                        }
-                      }
-                    }} 
-                    className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors" 
-                    disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
-                  >
-                    <Plus size={18} />
-                  </button>
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        handleAdjustBpm(rudiment, 'decrease', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
+                      }}
+                      onPointerUp={stopAdjusting}
+                      onPointerLeave={stopAdjusting}
+                      onPointerCancel={stopAdjusting}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors select-none touch-none" 
+                      disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
+                    >
+                      <Minus size={18} />
+                    </button>
+                    <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
+                    <button 
+                      onPointerDown={(e) => {
+                        e.preventDefault();
+                        handleAdjustBpm(rudiment, 'increase', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
+                      }}
+                      onPointerUp={stopAdjusting}
+                      onPointerLeave={stopAdjusting}
+                      onPointerCancel={stopAdjusting}
+                      onContextMenu={(e) => e.preventDefault()}
+                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors select-none touch-none" 
+                      disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
+                    >
+                      <Plus size={18} />
+                    </button>
                   </div>
                 </div>
 

@@ -37,52 +37,8 @@ export default function AuthScreen() {
       }
 
       if (authData?.user) {
-        const user = authData.user;
-        const device_id = getDeviceId();
-
-        try {
-          // Verify user_sessions table
-          const { data: dbSession, error: dbSessionError } = await supabase
-            .from('user_sessions')
-            .select('*')
-            .eq('user_id', user.id)
-            .maybeSingle();
-
-          if (dbSessionError) throw dbSessionError;
-
-          if (!dbSession || !dbSession.device_id) {
-            // "caso em em user_sessions nao tenha device_id também, apenas salvar no banco."
-            await supabase.from('user_sessions').upsert({
-              id: dbSession?.id,
-              user_id: user.id,
-              device_id: device_id,
-              revoked: false
-            }, { onConflict: 'user_id' });
-          } else {
-            // Check if device_id is equal to local device_id
-            if (dbSession.device_id !== device_id) {
-              // "se nao for, perguntar ao usuário se ele deseja mudar para o dispositivo atual."
-              const confirmChange = window.confirm(
-                "Sua conta já está ativa em outro dispositivo.\n\nDeseja alterar o acesso para este dispositivo atual e desconectar o outro aparelho?"
-              );
-
-              if (confirmChange) {
-                await supabase.from('user_sessions').upsert({
-                  id: dbSession.id,
-                  user_id: user.id,
-                  device_id: device_id,
-                  revoked: false
-                }, { onConflict: 'user_id' });
-              } else {
-                await supabase.auth.signOut();
-                setLoading(false);
-                return;
-              }
-            }
-          }
-        } catch (err) {
-          console.error("Erro ao validar sessão do dispositivo:", err);
-        }
+        // Device validation is now handled entirely by App.tsx visually
+        // which prevents window.confirm from being blocked in iframes and causing a silent logout.
       }
     } catch (error: any) {
       setAuthError(error.message || 'Erro ao autenticar.');
