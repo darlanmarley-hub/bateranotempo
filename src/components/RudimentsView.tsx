@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -619,7 +619,7 @@ const PARADIDDLES: Rudiment[] = [
 const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -627,6 +627,33 @@ export default function RudimentsView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
+
+  const [favoriteStudies, setFavoriteStudies] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('favoriteStudies');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const toggleFavorite = (id: string) => {
+    setFavoriteStudies(prev => {
+      const newFavs = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
+      localStorage.setItem('favoriteStudies', JSON.stringify(newFavs));
+      return newFavs;
+    });
+  };
+
+  useEffect(() => {
+    if (activeCategory === 'favorites') {
+      if (favoriteStudies.length === 0) {
+        setSelectedRudimentId('');
+      } else if (!favoriteStudies.includes(selectedRudimentId)) {
+        setSelectedRudimentId(favoriteStudies[0]);
+      }
+    }
+  }, [favoriteStudies, activeCategory, selectedRudimentId]);
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
@@ -945,16 +972,20 @@ export default function RudimentsView() {
               onChange={(e) => {
                 const newCategory = e.target.value as any;
                 setActiveCategory(newCategory);
+                const currentFavs = ALL_STUDIES.filter(s => favoriteStudies.includes(s.id));
                 const categoryData = [
                   { id: 'rudiments', data: RUDIMENTS },
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
                   { id: 'paradiddles', data: PARADIDDLES },
+                  { id: 'favorites', data: currentFavs },
                   { id: 'schedules', data: [] }
                 ].find(c => c.id === newCategory)?.data;
                 
                 if (categoryData && categoryData.length > 0) {
                   setSelectedRudimentId(categoryData[0].id);
+                } else {
+                  setSelectedRudimentId('');
                 }
                 setIsPlaying(false);
               }}
@@ -964,6 +995,7 @@ export default function RudimentsView() {
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">Paradiddles</option>
+              <option value="favorites" className="text-yellow-500 font-bold">★ Favoritos</option>
               <option value="schedules">Cronogramas</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -985,7 +1017,10 @@ export default function RudimentsView() {
                 onChange={(e) => setSelectedRudimentId(e.target.value)}
                 className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
               >
-                {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
+                {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
+                  <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
+                )}
+                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1008,7 +1043,16 @@ export default function RudimentsView() {
           )}
 
           <div className="space-y-6">
-            {(activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
+            {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
+              <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center shadow-lg">
+                <Heart size={48} className="text-zinc-700 mb-4" />
+                <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Nenhum estudo favoritado</h3>
+                <p className="text-zinc-400 max-w-md">
+                  Você ainda não favoritou nenhum estudo. Navegue pelas outras categorias e clique no ícone de coração para salvar seus estudos favoritos aqui.
+                </p>
+              </div>
+            )}
+            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -1025,7 +1069,16 @@ export default function RudimentsView() {
               return (
                 <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
                     <div className="flex justify-between items-center gap-2">
-                      <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                      <div className="flex items-center gap-2 sm:gap-3">
+                        <button
+                          onClick={() => toggleFavorite(rudiment.id)}
+                          className="text-zinc-500 hover:text-red-500 transition-colors"
+                          title="Adicionar aos favoritos"
+                        >
+                          <Heart size={24} className={favoriteStudies.includes(rudiment.id) ? "fill-red-500 text-red-500" : ""} />
+                        </button>
+                        <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
+                      </div>
                       <button
                         onClick={() => toggleStudied(rudiment.id)}
                         className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
