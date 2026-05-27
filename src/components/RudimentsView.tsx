@@ -995,7 +995,7 @@ export default function RudimentsView() {
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">Paradiddles</option>
-              <option value="favorites" className="text-yellow-500 font-bold">★ Favoritos</option>
+              <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
               <option value="schedules">Cronogramas</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
