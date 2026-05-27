@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock } from 'lucide-react';
+import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock, Heart } from 'lucide-react';
 
 export interface Loop {
   id: string;
@@ -43,6 +43,23 @@ export default function LoopsView() {
   const [selectedTradingId, setSelectedTradingId] = useState<string>(tradingLoops[0]?.id || '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [sessionTime, setSessionTime] = useState(0);
+
+  const [favoriteLoops, setFavoriteLoops] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('favoriteLoops');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const toggleFavorite = (id: string) => {
+    setFavoriteLoops(prev => {
+      const newFavs = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
+      localStorage.setItem('favoriteLoops', JSON.stringify(newFavs));
+      return newFavs;
+    });
+  };
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioUrlRef = useRef<string | null>(null);
@@ -214,7 +231,9 @@ export default function LoopsView() {
             className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
           >
             {regularLoops.map(loop => (
-              <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
+              <option key={loop.id} value={loop.id} className="text-white font-medium">
+                {favoriteLoops.includes(loop.id) ? '♥ ' : ''}{loop.name}
+              </option>
             ))}
           </select>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -228,12 +247,21 @@ export default function LoopsView() {
           <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
             {/* Header: Title and Play Button */}
                   <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-4 overflow-hidden">
+                    <div className="flex items-center space-x-4 overflow-hidden w-full">
                       <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                         <Music className="text-yellow-500" size={24} />
                       </div>
-                      <div className="flex flex-col">
-                        <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                      <div className="flex flex-col min-w-0">
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={(e) => { e.stopPropagation(); toggleFavorite(loop.id); }}
+                            className="text-zinc-500 hover:text-red-500 transition-colors shrink-0"
+                            title="Adicionar aos favoritos"
+                          >
+                            <Heart size={20} className={favoriteLoops.includes(loop.id) ? "fill-red-500 text-red-500" : ""} />
+                          </button>
+                          <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                        </div>
                         {activeLoopId === loop.id && (
                           <div className="flex items-center mt-1 space-x-2">
                             <span className="text-yellow-500 font-mono text-sm font-bold flex items-center">
@@ -352,7 +380,9 @@ export default function LoopsView() {
             className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
           >
             {tradingLoops.map(loop => (
-              <option key={loop.id} value={loop.id} className="text-white font-medium">{loop.name}</option>
+              <option key={loop.id} value={loop.id} className="text-white font-medium">
+                {favoriteLoops.includes(loop.id) ? '♥ ' : ''}{loop.name}
+              </option>
             ))}
           </select>
           <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -366,11 +396,20 @@ export default function LoopsView() {
           <div key={loop.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-6 shadow-lg">
             {/* Header: Title and Play Button */}
             <div className="flex items-center justify-between">
-              <div className="flex items-center space-x-4 overflow-hidden">
+              <div className="flex items-center space-x-4 overflow-hidden w-full">
                 <div className="w-12 h-12 rounded-full bg-zinc-800 flex items-center justify-center shrink-0">
                   <Music className="text-yellow-500" size={24} />
                 </div>
-                <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                <div className="flex items-center gap-2 min-w-0">
+                  <button
+                    onClick={(e) => { e.stopPropagation(); toggleFavorite(loop.id); }}
+                    className="text-zinc-500 hover:text-red-500 transition-colors shrink-0"
+                    title="Adicionar aos favoritos"
+                  >
+                    <Heart size={20} className={favoriteLoops.includes(loop.id) ? "fill-red-500 text-red-500" : ""} />
+                  </button>
+                  <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
+                </div>
               </div>
               
               <button 
