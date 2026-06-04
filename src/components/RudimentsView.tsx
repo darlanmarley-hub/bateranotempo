@@ -1261,7 +1261,7 @@ export default function RudimentsView() {
         
         <div className="relative z-10 shrink-0">
           <a 
-            href="https://darlanmarley.com/ritmos-do-nordeste/" 
+            href="https://darlanmarley.com" 
             target="_blank" 
             rel="noopener noreferrer"
             className="inline-flex items-center justify-center bg-green-500 text-black font-bold px-6 py-2.5 text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
