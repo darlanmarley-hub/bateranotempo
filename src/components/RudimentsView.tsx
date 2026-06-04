@@ -11,7 +11,6 @@ export interface Rudiment {
   audioUrl?: string;
   baseBpm?: number;
   bpmTimeline?: { time: number; bpm: number }[];
-  useCountdown?: boolean;
   videoClassName?: string;
   containerClassName?: string;
   loop?: boolean;
@@ -60,229 +59,191 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '1',
     name: 'Single Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/03kowohby8nm8qjm3r1v3/single-stroke.mp4?rlkey=9jmbipfe0i9whdnrt0bp8ozqs&st=nduaz7aw&raw=1',
   },
   {
     id: '2',
     name: 'Single Stroke Four',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/m991y7fiwrrvjcdej7jeg/single-stroke-four.mp4?rlkey=us0u6ecattko2vdxqzpdzdhzl&st=v6uhle3c&raw=1',
   },
   {
     id: '3',
     name: 'Single Stroke Seven',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/axg7l1d0d6f62wifv6trx/single-stroke-seven.mp4?rlkey=ycelohhr5s7nspykz8zdt1ngy&st=ht6389zc&raw=1',
   },
   {
     id: '4',
     name: 'Double Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/u9kuw0osbhthzl8o4wcap/double-stroke-roll.mp4?rlkey=n6j0eelmnfzihr31s79wfbe04&st=wrkzjfs0&raw=1',
   },
   {
     id: '5',
     name: 'Triple Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/rtorjkd3o87x873azn84t/triple-stroke-roll.mp4?rlkey=jgvf1klch6przitzhj9v70ldb&st=28px6sft&raw=1',
   },
   {
     id: '6',
     name: 'Five Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/zytjk463jrpb59l2ajzgz/five-stroke-roll.mp4?rlkey=kbprs7pvxrjcae69h7ba8pksm&st=etv8araj&raw=1',
   },
   {
     id: '7',
     name: 'Five Stroke Roll (Triplet)',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/mscld0g6dr01yc0ez3ddm/five-stroke-roll-Triplet.mp4?rlkey=2udg5bknyysdpuagkvtoa15wr&st=kk3v38o6&raw=1',
   },
   {
     id: '8',
     name: 'Six Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/s1darf3t7qrdulclsmhf5/six-stroke-roll.mp4?rlkey=8zq1ebh8er11ez0rutiy7glk8&st=d1c3s5b9&raw=1',
   },
   {
     id: '9',
     name: 'Seven Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/3mjjdsfvf9tcs9k4o3v1a/seven-stroke-roll.mp4?rlkey=qp35f7drp14lfx91e572baw4g&st=76aysotv&raw=1',
   },
   {
     id: '10',
     name: 'Seven Stroke Roll (Triplet)',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/akit76uwxstzsttp7nixh/seven-stroke-roll-triplet.mp4?rlkey=i63cwqktbte35i7zoe7htdro3&st=7k5hfaej&raw=1',
   },
   {
     id: '11',
     name: 'Nine Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/ftdeodvz6j9z39oo93mxl/nine-stroke-roll.mp4?rlkey=w56a45omqlmp95vkqv11q5qp3&st=wy6o9p0f&raw=1',
   },
   {
     id: '12',
     name: 'Ten Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/iq1d2iqg0dzsxukksps06/ten-stroke-roll.mp4?rlkey=wzirysfkzs1bvp2z57lxo632k&st=zxvfdx6h&raw=1',
   },
   {
     id: '13',
     name: 'Eleven Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/of6wga6gp0ng2cx23wyx0/eleven-stroke-roll.mp4?rlkey=boewj34ijcprrrl1c8an6v1ei&st=k4buz7uf&raw=1',
   },
   {
     id: '14',
     name: 'Thirteen Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/m9vlqvwl3fro1pgrujfh3/thirteen-stroke-roll.mp4?rlkey=3rl1cacvjv67xvma76fv3qv9m&st=0yc4qzbt&raw=1',
   },
   {
     id: '15',
     name: 'Fifteen Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/vs16etvpwd3b172m6mdsu/Fifteen-Stroke-Roll.mp4?rlkey=zyrsjp3p3w2os3x67i37nxjyz&st=sdcemm1h&raw=1',
   },
   {
     id: '16',
     name: 'Seventeen Stroke Roll',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/90y8r4rm2kzwbypyfh4ej/seventeen-stroke-roll.mp4?rlkey=bauctqgg5t228onlwu6zzu5kg&st=fims0kch&raw=1',
   },
   {
     id: '17',
     name: 'Single Paradiddle',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/p8y5xd2iezh50qa3qpvu8/single-paradiddle.mp4?rlkey=lil2pxq587i9xu9y3zfs547k9&st=couqnwsp&raw=1',
   },
   {
     id: '18',
     name: 'Double Paradiddle',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/r4h9flr91mx7bvsu6zrd9/double-paradiddle.mp4?rlkey=951c9augm3ltagfm0ef7rok51&st=fqosjezz&raw=1',
   },
   {
     id: '19',
     name: 'Triple Paradiddle',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/p45t2y063tyuhnbk4fyja/triple-paradiddle.mp4?rlkey=52ua8z1yjpzzf8xu44opd989f&st=l5hkepqt&raw=1',
   },
   {
     id: '20',
     name: 'Paradiddle-Diddle',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/m5g5wjdtsqlvnbjw7bnlo/paradiddle-diddle.mp4?rlkey=2024uepqfw546sda0exadd98v&st=ufr49743&raw=1',
   },
   {
     id: '21',
     name: 'Flam',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/9762gk0ph66ll9keo89yk/flam.mp4?rlkey=6tk54hcwjc6aaxs38l8b9msjf&st=o1nl54j0&raw=1',
   },
   {
     id: '22',
     name: 'Flam Accent',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/l33mrx04dm9za1t6r9vcx/flam-accent.mp4?rlkey=d77nz4083kjjvmjtwzwfkroib&st=d9zezbxc&raw=1',
   },
   {
     id: '23',
     name: 'Flam Tap',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/racza08g8ljr5yyq27sfm/flam-tap.mp4?rlkey=w840mp5yuprlannwfy4z3ficx&st=rmqg8r8l&raw=1',
   },
   {
     id: '24',
     name: 'Flamacue',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/g0gvj0gg83k11d5r6w06i/flamacue.mp4?rlkey=j1pmi66lhray5tsau0dbztsua&st=ol55hvxw&raw=1',
   },
   {
     id: '25',
     name: 'Flam Paradiddle',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/ulc3jnwhinjdhp2rf55ab/flam-paradiddle.mp4?rlkey=liwzd4esohikrf1gp4nr3tadr&st=swvvlawz&raw=1',
   },
   {
     id: '26',
     name: 'Pataflafla',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/lls6k7727796jpsu45y6c/pataflafla.mp4?rlkey=5sj51fb4887aiept178e289la&st=w164tm3c&raw=1',
   },
   {
     id: '27',
     name: 'Single Flammed Mill',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/mogymjydoq7lwjptjs4u4/single-flammed.mp4?rlkey=g3qowbxac9g8qut1y9z8bnc8l&st=613xr5q9&raw=1',
   },
   {
     id: '28',
     name: 'Swiss Army (Triplet)',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/ugumiq7q1wo4wyplmby53/swiss-army-triplet.mp4?rlkey=ttz0yp45yphu1wka429dwne12&st=g9c59ymz&raw=1',
   },
   {
     id: '29',
     name: 'Inverted Flam Tap',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/5eo8v54ov4c6s8zmb92xq/inverted-flam-tap.mp4?rlkey=46hbsn46uws85kvn7h5c15jhp&st=nv6ax8f5&raw=1',
   },
   {
     id: '30',
     name: 'Flam Drag',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/b0cspff10zcu32oz245qh/flam-drag.mp4?rlkey=1rdrpnrbch2waulpxrv2h1xpy&st=jo8e78ni&raw=1',
   },
   {
     id: '31',
     name: 'Drag',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/q5fxur3uafczo78eenisf/drag.mp4?rlkey=6tfksgpng7hcwkokq0xbf52r3&st=63aaj15g&raw=1',
   },
   {
     id: '32',
     name: 'Single Drag Tap',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/ttc681lyz0z10tv4xsrsu/single-drag-tap.mp4?rlkey=6ob13cqqri2qm445llv8r3795&st=34jdo3vt&raw=1',
   },
   {
     id: '33',
     name: 'Double Drag Tap',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/53k00e3emvq4om3yjvs90/double-drag-tap.mp4?rlkey=3uc62cldetik1mljzqwqoy2ya&st=0c90mzec&raw=1',
   },
   {
     id: '34',
     name: 'Drag Paradiddle 1',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/n3isildh9k98e8fv4lyor/drag-paradiddle-1.mp4?rlkey=kjmjsqz5g3tui06nn26n99lnq&st=btcm34lg&raw=1',
   },
   {
     id: '35',
     name: 'Drag Paradiddle #2',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/mxzx85hc89ik7lv4l2m92/drag-paradiddle-2.mp4?rlkey=bkmbldl92ekf0ogz4bqi6qcvn&st=3bvux9mf&raw=1',
   },
   {
     id: '36',
     name: 'Single Ratamacue',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/el45ogmoo7yxzzxl15tmn/single-ratamacue.mp4?rlkey=lanwh56mjddc8d3i8jlihors2&st=7zrhfkv3&raw=1',
   },
   {
     id: '37',
     name: 'Double Ratamacue',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/s6gjgt0oc01rmy661uej0/double-ratamacue.mp4?rlkey=kadtg1z62ajgq2zri2t0xmwf8&st=jyakp06t&raw=1',
   },
   {
     id: '38',
     name: 'Triple Ratamacue',
-    useCountdown: true,
     videoUrl: 'https://www.dropbox.com/scl/fi/u7a9cg92xufp1e9fnzzu3/triple-ratamacue.mp4?rlkey=bqdtvswb8tnwnawi092drmw72&st=y93x8f10&raw=1',
   }
 ];
@@ -293,7 +254,6 @@ const POLYRHYTHMS: Rudiment[] = [
     name: 'Aquecimento/Warm-up',
     videoUrl: 'https://www.dropbox.com/scl/fi/cpud700cqddvmauvkyugl/aquecimento-warm-up-80BPM.mp4?rlkey=dn986anedbgby70ygtzhcav7d&st=ns3qnuuv&raw=1',
     baseBpm: 80,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -306,7 +266,6 @@ const POLYRHYTHMS: Rudiment[] = [
       { time: 0, bpm: 60 },
       { time: 24, bpm: 80 }
     ],
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
     overlays: [
@@ -319,7 +278,6 @@ const POLYRHYTHMS: Rudiment[] = [
     name: 'Polirritmia 02',
     videoUrl: 'https://www.dropbox.com/scl/fi/syagdgoswifm4co2bbkcr/polirritmia2.mp4?rlkey=zvoo6sfhcrs71f8dxlpd4wewa&st=r4xtwkr1&raw=1',
     baseBpm: 153,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
     overlays: [
@@ -334,7 +292,6 @@ const POLYRHYTHMS: Rudiment[] = [
     name: 'Polirritmia 03',
     videoUrl: 'https://www.dropbox.com/scl/fi/8lr2u00fqicnxw12y9i2y/polirritmia3.mp4?rlkey=2v4cw1k110eqyxrof5yn9tri1&st=gsxyoy3r&raw=1',
     baseBpm: 120,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[1.15] sm:scale-[1.2] translate-y-[3%]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
     overlays: [
@@ -354,7 +311,6 @@ const READING: Rudiment[] = [
       { time: 0, bpm: 80 },
       { time: 73, bpm: 100 }
     ],
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -363,7 +319,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 2',
     videoUrl: 'https://www.dropbox.com/scl/fi/me9px8yhvs0v0wgiuexjy/leitura-02.mp4?rlkey=2598p9nph6zc6z2gi0nr9ig12&st=5gj9mg47&raw=1',
     baseBpm: 70,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover brightness-125 contrast-150 scale-[0.90]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -376,7 +331,6 @@ const READING: Rudiment[] = [
       { time: 0, bpm: 60 },
       { time: 49, bpm: 80 }
     ],
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[0.90]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -389,7 +343,6 @@ const READING: Rudiment[] = [
       { time: 0, bpm: 60 },
       { time: 49, bpm: 80 }
     ],
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover invert grayscale brightness-125 contrast-150 scale-[0.90]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -398,7 +351,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 5',
     videoUrl: 'https://www.dropbox.com/scl/fi/ojg9ml714jchmz0nd2pve/leitura05.mp4?rlkey=tp4eu4kc7jjyhprlzd723ro6z&st=nwe6ehqv&raw=1',
     baseBpm: 60,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -407,7 +359,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 6',
     videoUrl: 'https://www.dropbox.com/scl/fi/sh1sqonqsxaedvrxjt5q1/leitura06.mp4?rlkey=w76yjp2h7bhol4ddbw47smbde&st=kwh4ke4m&raw=1',
     baseBpm: 60,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -416,7 +367,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 7',
     videoUrl: 'https://www.dropbox.com/scl/fi/34k440t27vpxayajjmipo/leitura07-60BPM.mp4?rlkey=8abvujk6joolj1x2dzg2kj55s&st=uaa1enw7&raw=1',
     baseBpm: 60,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -425,7 +375,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 8',
     videoUrl: 'https://www.dropbox.com/scl/fi/1uh24ut9v9wx3hhwd0iwu/leitura08-100BPM.mp4?rlkey=533yh780kf59jmsy5pdjn61g3&st=uwjjgo76&raw=1',
     baseBpm: 100,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -434,7 +383,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 9',
     videoUrl: 'https://www.dropbox.com/scl/fi/lr0ga6f7izxxrmfd8qitw/leitura09-120BPM.mp4?rlkey=nknjzvxcdom53xaqw6l3w627r&st=zvvb2hni&raw=1',
     baseBpm: 120,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -443,7 +391,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 10',
     videoUrl: 'https://www.dropbox.com/scl/fi/xlk7pfsqf3uiekvewshrl/leitura10-70BPM.mp4?rlkey=iywkt7zimlbsdidoycrv2bltc&st=3d75m5yp&raw=1',
     baseBpm: 70,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -452,7 +399,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 11',
     videoUrl: 'https://www.dropbox.com/scl/fi/tu1xtdf5uzjtmrzud2wvf/leitura11-110BPM.mp4?rlkey=1hvlg1oncy9zazrpphfo4zn2e&st=t864j37q&raw=1',
     baseBpm: 110,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -461,7 +407,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 12',
     videoUrl: 'https://www.dropbox.com/scl/fi/z5pvamggxe3j7vbder3bq/leitura12-75BPM.mp4?rlkey=jh6aicoldugdk1icik16ynlmt&st=3e3cnif3&raw=1',
     baseBpm: 75,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -470,7 +415,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 13',
     videoUrl: 'https://www.dropbox.com/scl/fi/elrl12gm60874g3x8sv70/leitura13-65BPM.mp4?rlkey=8akmek33117tz5mfi14kicbwe&st=spq412cb&raw=1',
     baseBpm: 65,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -479,7 +423,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 14',
     videoUrl: 'https://www.dropbox.com/scl/fi/gjwomasy0rzkz90ce2ens/leitura14-95BPM.mp4?rlkey=yj0r3w1bkpszkluiogicj7i05&st=f0ym6ap8&raw=1',
     baseBpm: 95,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -488,7 +431,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 15',
     videoUrl: 'https://www.dropbox.com/scl/fi/nmxhjua2wb33lae9ufnr8/leitura15.mp4?rlkey=q3n7ufix7t7nz3nd3jah71mcq&st=eo760nhz&raw=1',
     baseBpm: 75,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -497,7 +439,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 16',
     videoUrl: 'https://www.dropbox.com/scl/fi/ub9n8e6iheuakuo6yz1wi/leitura16.mp4?rlkey=r2jix3nk5jwauk6obw0c1nyj0&st=2kl0m9e8&raw=1',
     baseBpm: 67,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -506,7 +447,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 17',
     videoUrl: 'https://www.dropbox.com/scl/fi/7apek3kouti8jmb8ab990/leitura17.mp4?rlkey=8uqsqqa683ri6nmtv17tt3l2u&st=ozagi3c1&raw=1',
     baseBpm: 65,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -515,7 +455,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 18',
     videoUrl: 'https://www.dropbox.com/scl/fi/oz085reyosm216o1zcbgc/leitura18.mp4?rlkey=k383ky7wc3o7ecvwgokimmlrb&st=dry5f1n4&raw=1',
     baseBpm: 90,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -524,7 +463,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 19',
     videoUrl: 'https://www.dropbox.com/scl/fi/q5irqcx919ja17idoe5sy/leitura19.mp4?rlkey=b97k6ik226rnob0ff5675ubeh&st=sxoqvyvk&raw=1',
     baseBpm: 65,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   },
@@ -533,7 +471,6 @@ const READING: Rudiment[] = [
     name: 'Leitura 20',
     videoUrl: 'https://www.dropbox.com/scl/fi/eywvb4avmh0rfdu4qu6nh/leitura20.mp4?rlkey=g091n352p0ku0sbyo2d141wqk&st=jouj1sma&raw=1',
     baseBpm: 85,
-    useCountdown: true,
     videoClassName: 'w-full h-full block object-cover scale-[0.90] [clip-path:inset(4%_0_4%_0)]',
     containerClassName: 'relative w-full max-w-sm mx-auto overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[9/16]',
   }
@@ -658,7 +595,6 @@ const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 export default function RudimentsView() {
   const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
@@ -891,7 +827,6 @@ export default function RudimentsView() {
 
     if (activeId === rudiment.id && isPlaying) {
       setIsPlaying(false);
-      setCountdown(null);
       if (rudiment.videoUrl) {
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
         videoEl?.pause();
@@ -955,22 +890,7 @@ export default function RudimentsView() {
         }
       };
 
-      if (rudiment.useCountdown) {
-        setCountdown(4);
-        let count = 4;
-        const interval = setInterval(() => {
-          count -= 1;
-          if (count > 0) {
-            setCountdown(count);
-          } else {
-            clearInterval(interval);
-            setCountdown(null);
-            startMedia();
-          }
-        }, 1000);
-      } else {
-        startMedia();
-      }
+      startMedia();
     }
   };
 
@@ -1207,11 +1127,6 @@ export default function RudimentsView() {
                     </div>
                   )}
                 </div>
-                {countdown !== null && activeId === rudiment.id && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl">
-                    <span className="text-white text-8xl font-black animate-pulse">{countdown}</span>
-                  </div>
-                )}
               </div>
 
               {/* Controls */}
