@@ -595,6 +595,7 @@ const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 export default function RudimentsView() {
   const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
+  const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
@@ -704,6 +705,7 @@ export default function RudimentsView() {
   };
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
   // Cleanup audio on unmount
   useEffect(() => {
@@ -711,6 +713,9 @@ export default function RudimentsView() {
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.src = '';
+      }
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
       }
     };
   }, []);
@@ -825,8 +830,13 @@ export default function RudimentsView() {
       return;
     }
 
-    if (activeId === rudiment.id && isPlaying) {
+    if (activeId === rudiment.id && (isPlaying || countdown !== null)) {
+      if (countdownTimerRef.current) {
+        clearInterval(countdownTimerRef.current);
+        countdownTimerRef.current = null;
+      }
       setIsPlaying(false);
+      setCountdown(null);
       if (rudiment.videoUrl) {
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
         videoEl?.pause();
@@ -890,7 +900,27 @@ export default function RudimentsView() {
         }
       };
 
-      startMedia();
+      const needsCountdown = POLYRHYTHMS.some(p => p.id === rudiment.id) || READING.some(r => r.id === rudiment.id);
+      
+      if (needsCountdown) {
+        setCountdown(4);
+        let count = 4;
+        countdownTimerRef.current = setInterval(() => {
+          count -= 1;
+          if (count > 0) {
+            setCountdown(count);
+          } else {
+            if (countdownTimerRef.current) {
+              clearInterval(countdownTimerRef.current);
+              countdownTimerRef.current = null;
+            }
+            setCountdown(null);
+            startMedia();
+          }
+        }, 1000);
+      } else {
+        startMedia();
+      }
     }
   };
 
@@ -1127,6 +1157,11 @@ export default function RudimentsView() {
                     </div>
                   )}
                 </div>
+                {countdown !== null && activeId === rudiment.id && (
+                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl">
+                    <span className="text-white text-8xl font-black animate-pulse">{countdown}</span>
+                  </div>
+                )}
               </div>
 
               {/* Controls */}
