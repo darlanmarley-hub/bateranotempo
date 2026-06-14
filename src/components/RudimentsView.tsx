@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 
@@ -642,6 +642,28 @@ export default function RudimentsView() {
   const [formData, setFormData] = useState<Schedule>({ id: '', title: '', level: '', totalDuration: '', items: [] });
   const [formError, setFormError] = useState('');
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [completedScheduleItems, setCompletedScheduleItems] = useState<string[]>(() => {
+    try {
+      const saved = localStorage.getItem('completedScheduleItems');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    localStorage.setItem('completedScheduleItems', JSON.stringify(completedScheduleItems));
+  }, [completedScheduleItems]);
+
+  const toggleScheduleItemCompletion = (scheduleId: string, itemIndex: number) => {
+    const itemKey = `${scheduleId}-${itemIndex}`;
+    setCompletedScheduleItems(prev => 
+      prev.includes(itemKey) 
+        ? prev.filter(key => key !== itemKey) 
+        : [...prev, itemKey]
+    );
+  };
+
   const [studiedExercises, setStudiedExercises] = useState<string[]>(() => {
     try {
       const saved = localStorage.getItem('studiedExercises');
@@ -1524,28 +1546,44 @@ export default function RudimentsView() {
                 {isExpanded && (
                   <div className="px-5 pb-5 pt-2 border-t border-zinc-800/50">
                     <div className="space-y-3">
-                      {schedule.items.length > 0 ? schedule.items.map((item, index) => (
-                        <div key={index} className="bg-black/50 rounded-xl p-4 border border-zinc-800/50">
+                      {schedule.items.length > 0 ? schedule.items.map((item, index) => {
+                        const isCompleted = completedScheduleItems.includes(`${schedule.id}-${index}`);
+                        return (
+                        <div 
+                          key={index} 
+                          className={`bg-black/50 rounded-xl p-4 border transition-colors cursor-pointer ${isCompleted ? 'border-green-500/50 opacity-70' : 'border-zinc-800/50 hover:border-zinc-700'}`}
+                          onClick={() => toggleScheduleItemCompletion(schedule.id, index)}
+                        >
                           <div className="flex justify-between items-start mb-2">
-                            <h4 className="text-white font-bold flex items-center gap-2">
-                              <span className="bg-zinc-800 text-zinc-400 w-6 h-6 rounded-full flex items-center justify-center text-xs">
+                            <h4 className={`font-bold flex items-center gap-2 ${isCompleted ? 'text-green-500 line-through' : 'text-white'}`}>
+                              <button 
+                                className="flex-shrink-0 transition-colors mr-1"
+                                onClick={(e) => { e.stopPropagation(); toggleScheduleItemCompletion(schedule.id, index); }}
+                              >
+                                {isCompleted ? (
+                                  <CheckCircle2 className="text-green-500" size={24} />
+                                ) : (
+                                  <Circle className="text-zinc-500 hover:text-zinc-300" size={24} />
+                                )}
+                              </button>
+                              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isCompleted ? 'bg-green-500/20 text-green-500' : 'bg-zinc-800 text-zinc-400'}`}>
                                 {index + 1}
                               </span>
                               {item.name}
                             </h4>
                             {item.duration && (
-                              <span className="text-yellow-500 text-xs font-bold bg-yellow-500/10 px-2 py-1 rounded-md whitespace-nowrap">
+                              <span className="text-yellow-500 text-xs font-bold bg-yellow-500/10 px-2 py-1 rounded-md whitespace-nowrap mt-1">
                                 {item.duration}
                               </span>
                             )}
                           </div>
                           {item.description && (
-                            <p className="text-zinc-400 text-sm pl-8">
+                            <p className={`${isCompleted ? 'text-green-500/70' : 'text-zinc-400'} text-sm pl-11`}>
                               {item.description}
                             </p>
                           )}
                         </div>
-                      )) : (
+                      )}) : (
                         <div className="text-center py-6 text-zinc-500 text-sm">
                           Nenhum exercício adicionado a este cronograma.
                         </div>
