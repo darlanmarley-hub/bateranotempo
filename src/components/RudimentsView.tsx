@@ -1042,12 +1042,6 @@ export default function RudimentsView() {
 
       {activeCategory !== 'schedules' ? (
         <>
-          {activeCategory === 'rudiments' && (
-            <div className="mb-6 bg-blue-500/10 border-2 border-blue-500 text-blue-500 p-4 rounded-xl text-center font-black shadow-[0_0_15px_rgba(59,130,246,0.2)]">
-              Receba novas atualizações clicando em perfil / Atualizar App
-            </div>
-          )}
-
           <div className="space-y-6">
             {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
               <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-8 sm:p-12 flex flex-col items-center justify-center text-center shadow-lg">
