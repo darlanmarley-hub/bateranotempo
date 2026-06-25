@@ -479,7 +479,7 @@ const READING: Rudiment[] = [
 const PARADIDDLES: Rudiment[] = [
   {
     id: 'paradiddle-parte-1',
-    name: 'Single Paradiddles Accents - Parte 1',
+    name: 'Paradiddle Single 01',
     videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -487,7 +487,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-2',
-    name: 'Single Paradiddles Accents - Parte 2',
+    name: 'Paradiddle Single 02',
     videoUrl: 'https://www.dropbox.com/scl/fi/cuw9l1s1xx6v9xu6zhwbu/paradiddles-parte2.mp4?rlkey=kuxsjhavcr4xyre9wtlcyylg0&st=es4yoxj1&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -495,7 +495,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-3',
-    name: 'Single Paradiddles Accents - Parte 3',
+    name: 'Paradiddle Single 03',
     videoUrl: 'https://www.dropbox.com/scl/fi/lule3yr8ffmumm57e7bw1/paradiddles-parte3.mp4?rlkey=xqw9lfkdfr1de9ok7rw26z689&st=uh363aow&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -503,7 +503,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-4',
-    name: 'Single Paradiddles Accents - Parte 4',
+    name: 'Paradiddle Single 04',
     videoUrl: 'https://www.dropbox.com/scl/fi/b8gnrpbl1tizefjmkevra/paradiddles-parte4.mp4?rlkey=119utzj65tgxygwzsbyhaj3ne&st=95og3pb8&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -511,7 +511,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-5',
-    name: 'Single Paradiddles Accents - Parte 5',
+    name: 'Paradiddle Single 05',
     videoUrl: 'https://www.dropbox.com/scl/fi/bdhj5ypy36q1vl3t5k3mw/paradiddles-parte5.mp4?rlkey=luenjc77ewxj4vo8lvmmlrqpy&st=36ihm9ex&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -519,7 +519,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-6',
-    name: 'Single Paradiddles Accents - Parte 6',
+    name: 'Paradiddle Single 06',
     videoUrl: 'https://www.dropbox.com/scl/fi/bko97vadi8wehldrevhu2/paradiddles-parte6.mp4?rlkey=l7c5tgfmolk1se95xcmnadg6o&st=5ho07jkw&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -527,7 +527,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-7',
-    name: 'Single Paradiddles Accents - Parte 7',
+    name: 'Paradiddle Single 07',
     videoUrl: 'https://www.dropbox.com/scl/fi/tu3oq8a8wxe1inw4wodwg/paradiddles-parte7.mp4?rlkey=gg64c28jlvklq2uebqa4hf30r&st=w4gnzv0h&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -535,7 +535,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-8',
-    name: 'Single Paradiddles Accents - Parte 8',
+    name: 'Paradiddle Single 08',
     videoUrl: 'https://www.dropbox.com/scl/fi/d2tsc1fvratrk2ij7049c/paradiddles-parte8.mp4?rlkey=mnq1bnzymxox5o519ihxvl7m7&st=l22azoe1&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -543,7 +543,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-9',
-    name: 'Single Paradiddles Accents - Parte 9',
+    name: 'Paradiddle Single 09',
     videoUrl: 'https://www.dropbox.com/scl/fi/p88aui1c8ba8xkr87rnia/paraddidles-parte9.mp4?rlkey=ue47h2u3wpa6g5mnkyyazim8k&st=0t18743o&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -551,7 +551,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-10',
-    name: 'Single Paradiddles Accents - Parte 10',
+    name: 'Paradiddle Single 10',
     videoUrl: 'https://www.dropbox.com/scl/fi/3hoglej86mvoansjaidnu/paradiddles-parte10.mp4?rlkey=v1qdurppwmdod7eg4xnwb589p&st=zyu2dzjn&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -559,7 +559,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-11',
-    name: 'Single Paradiddles Accents - Parte 11',
+    name: 'Paradiddle Single 11',
     videoUrl: 'https://www.dropbox.com/scl/fi/y6lyc1lw0cs1xaajwddhb/paradiddles-parte11.mp4?rlkey=2yrc4ifcku9agjwmfukzqwzbe&st=6lfmk9dg&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -567,7 +567,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-12',
-    name: 'Single Paradiddles Accents - Parte 12',
+    name: 'Paradiddle Single 12',
     videoUrl: 'https://www.dropbox.com/scl/fi/nyigeoik2fqsgch3q9i4r/paradiddles-parte12.mp4?rlkey=crhc1y7nxte569duuuiwm5fwe&st=9ug0ta6p&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -575,7 +575,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-13',
-    name: 'Single Paradiddles Accents - Parte 13',
+    name: 'Paradiddle Single 13',
     videoUrl: 'https://www.dropbox.com/scl/fi/mg7vbrgy4o9jk5caqmaf4/paradiddles-parte13.mp4?rlkey=zjujhgcqmq9alsnb1umjyfw76&st=wq4w7jni&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -583,7 +583,7 @@ const PARADIDDLES: Rudiment[] = [
   },
   {
     id: 'paradiddle-parte-14',
-    name: 'Single Paradiddles Accents - Parte 14',
+    name: 'Paradiddle Single 14',
     videoUrl: 'https://www.dropbox.com/scl/fi/6sj3jrpbvcc9zcfzodl6d/paradiddles-parte14.mp4?rlkey=4heaxsnua5jlt0l20exyr4dzs&st=aqcpwndo&raw=1',
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
@@ -591,10 +591,22 @@ const PARADIDDLES: Rudiment[] = [
   }
 ];
 
-const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
+const WARMUP_POWER_PRO: Rudiment[] = [
+  {
+    id: 'wp_1',
+    name: 'Warm Up 01',
+    description: 'Exercício de aquecimento Power Pro.',
+    videoUrl: 'https://www.dropbox.com/scl/fi/i7v8txsi5yv0z0cfc82bn/warm-up-01-50bpm.mp4?rlkey=p8iwk65hxumfdbp3l67q51bx8&st=arq4x888&raw=1',
+    videoClassName: 'w-full h-auto block grayscale',
+    containerClassName: 'relative w-full max-w-[250px] mx-auto flex items-center justify-center bg-black rounded-xl overflow-hidden',
+    baseBpm: 50
+  }
+];
+
+const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES, ...WARMUP_POWER_PRO];
 
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'warmup_power_pro' | 'favorites' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -984,6 +996,7 @@ export default function RudimentsView() {
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
                   { id: 'paradiddles', data: PARADIDDLES },
+                  { id: 'warmup_power_pro', data: WARMUP_POWER_PRO },
                   { id: 'favorites', data: currentFavs },
                   { id: 'schedules', data: [] }
                 ].find(c => c.id === newCategory)?.data;
@@ -1000,9 +1013,10 @@ export default function RudimentsView() {
               <option value="rudiments">40 Rudimentos</option>
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
-              <option value="paradiddles">Paradiddles</option>
-              <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
+              <option value="paradiddles">Paradiddle Single</option>
+              <option value="warmup_power_pro">Warm Up Power Pro</option>
               <option value="schedules">Cronogramas</option>
+              <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
               <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
@@ -1026,7 +1040,7 @@ export default function RudimentsView() {
                 {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
                   <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
                 )}
-                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
+                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'warmup_power_pro' ? WARMUP_POWER_PRO : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1058,7 +1072,7 @@ export default function RudimentsView() {
                 </p>
               </div>
             )}
-            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
+            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'warmup_power_pro' ? WARMUP_POWER_PRO : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -1254,7 +1268,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles' || activeCategory === 'warmup_power_pro') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 
