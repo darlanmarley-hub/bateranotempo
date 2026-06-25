@@ -596,9 +596,9 @@ const WARMUP_POWER_PRO: Rudiment[] = [
     id: 'wp_1',
     name: 'Warm Up 01',
     description: 'Exercício de aquecimento Power Pro.',
-    videoUrl: 'https://www.dropbox.com/scl/fi/i7v8txsi5yv0z0cfc82bn/warm-up-01-50bpm.mp4?rlkey=p8iwk65hxumfdbp3l67q51bx8&st=arq4x888&raw=1',
-    videoClassName: 'w-full h-auto block grayscale',
-    containerClassName: 'relative w-full max-w-[250px] mx-auto flex items-center justify-center bg-black rounded-xl overflow-hidden',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ii550f2kl1fkeviivvjvh/warm-up-power-50bpm.mp4?rlkey=2sp79vbwf05zi6z7ync58dleg&st=wmjyrjt3&raw=1',
+    videoClassName: 'w-full h-full block object-cover grayscale scale-[1.05]',
+    containerClassName: 'relative w-full max-w-[250px] mx-auto flex items-center justify-center bg-black rounded-xl overflow-hidden aspect-[9/16]',
     baseBpm: 50
   }
 ];
