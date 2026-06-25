@@ -591,22 +591,10 @@ const PARADIDDLES: Rudiment[] = [
   }
 ];
 
-const WARMUP_POWER_PRO: Rudiment[] = [
-  {
-    id: 'wp_1',
-    name: 'Warm Up 01',
-    description: 'Exercício de aquecimento Power Pro.',
-    videoUrl: 'https://www.dropbox.com/scl/fi/ii550f2kl1fkeviivvjvh/warm-up-power-50bpm.mp4?rlkey=2sp79vbwf05zi6z7ync58dleg&st=wmjyrjt3&raw=1',
-    videoClassName: 'w-full h-full block object-cover grayscale scale-[1.05]',
-    containerClassName: 'relative w-full max-w-[250px] mx-auto flex items-center justify-center bg-black rounded-xl overflow-hidden aspect-[9/16]',
-    baseBpm: 50
-  }
-];
-
-const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES, ...WARMUP_POWER_PRO];
+const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'warmup_power_pro' | 'favorites' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -996,7 +984,6 @@ export default function RudimentsView() {
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
                   { id: 'paradiddles', data: PARADIDDLES },
-                  { id: 'warmup_power_pro', data: WARMUP_POWER_PRO },
                   { id: 'favorites', data: currentFavs },
                   { id: 'schedules', data: [] }
                 ].find(c => c.id === newCategory)?.data;
@@ -1014,7 +1001,6 @@ export default function RudimentsView() {
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">Paradiddle Single</option>
-              <option value="warmup_power_pro">Warm Up Power Pro</option>
               <option value="schedules">Cronogramas</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
             </select>
@@ -1040,7 +1026,7 @@ export default function RudimentsView() {
                 {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
                   <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
                 )}
-                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'warmup_power_pro' ? WARMUP_POWER_PRO : READING).map(study => (
+                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1072,7 +1058,7 @@ export default function RudimentsView() {
                 </p>
               </div>
             )}
-            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'warmup_power_pro' ? WARMUP_POWER_PRO : READING)
+            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               // Calculate which note should be highlighted
@@ -1268,7 +1254,7 @@ export default function RudimentsView() {
       </div>
 
       {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles' || activeCategory === 'warmup_power_pro') && (
+      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
         <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
           <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
             <iframe 
