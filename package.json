@@ -21,6 +21,7 @@
     "better-sqlite3": "^12.4.1",
     "dotenv": "^17.2.3",
     "express": "^4.21.2",
+    "idb": "^8.0.3",
     "jimp": "^1.6.0",
     "jspdf": "^4.2.1",
     "jspdf-autotable": "^5.0.7",
