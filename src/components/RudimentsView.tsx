@@ -604,7 +604,7 @@ export default function RudimentsView() {
   useEffect(() => {
     // Release old URLs
     return () => {
-      Object.values(offlineVideoUrls).forEach(url => URL.revokeObjectURL(url));
+      Object.values(offlineVideoUrls).forEach(url => URL.revokeObjectURL(url as string));
     };
   }, []);
 
@@ -1657,7 +1657,8 @@ export default function RudimentsView() {
               <p className="text-zinc-500 text-sm">Nenhum download em andamento.</p>
             ) : (
               <div className="space-y-4">
-                {Object.entries(tasks).map(([id, task]) => {
+                {Object.entries(tasks).map(([id, t]) => {
+                  const task = t as any;
                   const rudiment = ALL_STUDIES.find(r => r.id === id);
                   if (!rudiment) return null;
                   return (

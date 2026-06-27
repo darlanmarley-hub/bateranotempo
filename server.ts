@@ -1,4 +1,5 @@
 import express from "express";
+import { Readable } from "stream";
 import { createServer as createViteServer } from "vite";
 import { createClient } from "@supabase/supabase-js";
 import path from "path";
@@ -41,10 +42,8 @@ async function startServer() {
       
       if (response.body) {
         // @ts-ignore
-        for await (const chunk of response.body) {
-          res.write(chunk);
-        }
-        res.end();
+        const stream = Readable.fromWeb(response.body);
+        stream.pipe(res);
       } else {
         res.status(500).send("No body");
       }
