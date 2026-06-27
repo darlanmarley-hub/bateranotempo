@@ -1733,13 +1733,7 @@ export default function RudimentsView() {
             )}
           </section>
 
-          <section>
-            <div className="flex items-center gap-2 mb-4">
-              <Clock className="text-zinc-400" size={24} />
-              <h3 className="text-xl font-black text-white">Atualizações Disponíveis</h3>
-            </div>
-            <p className="text-zinc-500 text-sm">Todos os seus vídeos estão atualizados.</p>
-          </section>
+
         </div>
       )}
     </div>
