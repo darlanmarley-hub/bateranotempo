@@ -1157,6 +1157,7 @@ export default function RudimentsView() {
                         </div>
                       )}
                       <video
+                        key={offlineVideoUrls[rudiment.id] || rudiment.videoUrl}
                         id={`video-${rudiment.id}`}
                         src={offlineVideoUrls[rudiment.id] || rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
@@ -1706,12 +1707,23 @@ export default function RudimentsView() {
                   const rudiment = ALL_STUDIES.find(r => r.id === id);
                   if (!rudiment) return null;
                   return (
-                    <div key={id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
+                    <div key={id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between hover:bg-zinc-800 transition-colors cursor-pointer" onClick={() => {
+                      const getCategoryForId = (vid: string) => {
+                        if (RUDIMENTS.some(r => r.id === vid)) return 'rudiments';
+                        if (POLYRHYTHMS.some(r => r.id === vid)) return 'polyrhythms';
+                        if (READING.some(r => r.id === vid)) return 'reading';
+                        if (PARADIDDLES.some(r => r.id === vid)) return 'paradiddles';
+                        return 'rudiments';
+                      };
+                      setActiveCategory(getCategoryForId(id) as any);
+                      setSelectedRudimentId(id);
+                      window.scrollTo(0, 0);
+                    }}>
                       <div>
                         <h4 className="text-white font-bold">{rudiment.name}</h4>
                         <span className="text-blue-500 text-xs font-bold bg-blue-500/10 px-2 py-1 rounded-md mt-2 inline-block">Baixado</span>
                       </div>
-                      <button onClick={() => removeVideo(id)} className="p-2 bg-zinc-800 rounded-lg text-red-500 hover:bg-zinc-700" title="Remover download">
+                      <button onClick={(e) => { e.stopPropagation(); removeVideo(id); }} className="p-2 bg-zinc-800 rounded-lg text-red-500 hover:bg-zinc-700 hover:text-red-400" title="Remover download">
                         <Trash2 size={20} />
                       </button>
                     </div>
