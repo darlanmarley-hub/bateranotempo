@@ -602,10 +602,7 @@ export default function RudimentsView() {
   const [offlineVideoUrls, setOfflineVideoUrls] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    // Release old URLs
-    return () => {
-      Object.values(offlineVideoUrls).forEach(url => URL.revokeObjectURL(url as string));
-    };
+    // No need to revoke Data URIs
   }, []);
 
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -647,12 +644,25 @@ export default function RudimentsView() {
     if (downloadedIds.includes(selectedRudimentId) && !offlineVideoUrls[selectedRudimentId]) {
       getVideo(selectedRudimentId).then(blob => {
         if (blob) {
-          setOfflineVideoUrls(prev => ({...prev, [selectedRudimentId]: URL.createObjectURL(blob)}));
+          const reader = new FileReader();
+          reader.onloadend = () => {
+            setOfflineVideoUrls({ [selectedRudimentId]: reader.result as string });
+          };
+          reader.readAsDataURL(blob);
         }
       });
     }
   }, [selectedRudimentId, downloadedIds, offlineVideoUrls]);
 
+  // Ensure media stays playing if src changes
+  useEffect(() => {
+    if (isPlaying && activeId) {
+      const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
+      if (videoEl && videoEl.paused) {
+        videoEl.play().catch(e => console.error("Error resuming video:", e));
+      }
+    }
+  }, [isPlaying, activeId, offlineVideoUrls]);
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
       const saved = localStorage.getItem('customSchedules');
@@ -890,6 +900,16 @@ export default function RudimentsView() {
       }
     } else {
       setActiveId(rudiment.id);
+      
+      if (rudiment.videoUrl) {
+        // Prime the video synchronously to bypass Safari auto-play restrictions
+        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+        if (videoEl) {
+          videoEl.play().then(() => { videoEl.pause(); }).catch(() => {});
+        }
+      } else if (audioRef.current && rudiment.audioUrl) {
+        audioRef.current.play().then(() => { audioRef.current?.pause(); }).catch(() => {});
+      }
       
       const startMedia = () => {
         setIsPlaying(true);
@@ -1157,7 +1177,6 @@ export default function RudimentsView() {
                         </div>
                       )}
                       <video
-                        key={offlineVideoUrls[rudiment.id] || rudiment.videoUrl}
                         id={`video-${rudiment.id}`}
                         src={offlineVideoUrls[rudiment.id] || rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}

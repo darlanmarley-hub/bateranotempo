@@ -41,10 +41,17 @@ export function useVideoDownload() {
         [id]: { status: 'downloading', progress: 0, controller, chunks: [], receivedLength: 0 }
       }));
 
-      const proxyUrl = `/api/proxy-video?url=${encodeURIComponent(url)}`;
-      const response = await fetch(proxyUrl, { signal: controller.signal });
-      
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      // Try direct URL first, then proxy if it fails due to CORS
+      let response: Response;
+      try {
+        response = await fetch(url, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      } catch (e: any) {
+        if (e.name === 'AbortError') throw e;
+        const proxyUrl = `/api/proxy-video?url=${encodeURIComponent(url)}`;
+        response = await fetch(proxyUrl, { signal: controller.signal });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      }
       if (!response.body) throw new Error("No response body");
 
       const contentLengthStr = response.headers.get('content-length');
