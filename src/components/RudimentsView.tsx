@@ -2,8 +2,6 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
-import { useVideoDownload } from '../lib/useVideoDownload';
-import { getVideo } from '../lib/videoDb';
 
 export interface Rudiment {
   id: string;
@@ -596,15 +594,8 @@ const PARADIDDLES: Rudiment[] = [
 const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 export default function RudimentsView() {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'downloads'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
   
-  const { downloadedIds, tasks, startDownload, pauseDownload, resumeDownload, cancelDownload, removeVideo } = useVideoDownload();
-  const [offlineVideoUrls, setOfflineVideoUrls] = useState<Record<string, string>>({});
-
-  useEffect(() => {
-    // No need to revoke Data URIs
-  }, []);
-
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -640,29 +631,6 @@ export default function RudimentsView() {
     }
   }, [favoriteStudies, activeCategory, selectedRudimentId]);
 
-  useEffect(() => {
-    if (downloadedIds.includes(selectedRudimentId) && !offlineVideoUrls[selectedRudimentId]) {
-      getVideo(selectedRudimentId).then(blob => {
-        if (blob) {
-          const reader = new FileReader();
-          reader.onloadend = () => {
-            setOfflineVideoUrls({ [selectedRudimentId]: reader.result as string });
-          };
-          reader.readAsDataURL(blob);
-        }
-      });
-    }
-  }, [selectedRudimentId, downloadedIds, offlineVideoUrls]);
-
-  // Ensure media stays playing if src changes
-  useEffect(() => {
-    if (isPlaying && activeId) {
-      const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
-      if (videoEl && videoEl.paused) {
-        videoEl.play().catch(e => console.error("Error resuming video:", e));
-      }
-    }
-  }, [isPlaying, activeId, offlineVideoUrls]);
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
       const saved = localStorage.getItem('customSchedules');
@@ -1046,7 +1014,6 @@ export default function RudimentsView() {
               <option value="paradiddles">Paradiddle Single</option>
               <option value="schedules">Cronogramas</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
-              <option value="downloads" className="text-blue-500 font-bold">⬇ Downloads</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
               <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
@@ -1055,7 +1022,7 @@ export default function RudimentsView() {
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'downloads' && (
+        {activeCategory !== 'schedules' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o {activeCategory === 'rudiments' ? 'Rudimento' : 'Estudo'}
@@ -1084,7 +1051,7 @@ export default function RudimentsView() {
         )}
       </div>
 
-      {activeCategory !== 'schedules' && activeCategory !== 'downloads' ? (
+      {activeCategory !== 'schedules' ? (
         <>
           <div className="space-y-6">
             {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
@@ -1124,35 +1091,6 @@ export default function RudimentsView() {
                         <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-end">
-                        {downloadedIds.includes(rudiment.id) ? (
-                          <span className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-bold bg-blue-500/20 text-blue-500 border border-blue-500/50">
-                            <CheckCircle2 size={16} /> Offline
-                          </span>
-                        ) : tasks[rudiment.id] ? (
-                          <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold bg-zinc-800 border border-zinc-700">
-                            <span className="text-white">{tasks[rudiment.id].progress}%</span>
-                            {tasks[rudiment.id].status === 'downloading' ? (
-                              <button onClick={() => pauseDownload(rudiment.id)} className="text-yellow-500 hover:text-yellow-400">
-                                <Pause size={16} />
-                              </button>
-                            ) : tasks[rudiment.id].status === 'paused' ? (
-                              <button onClick={() => resumeDownload(rudiment.id)} className="text-green-500 hover:text-green-400">
-                                <Play size={16} />
-                              </button>
-                            ) : null}
-                            <button onClick={() => cancelDownload(rudiment.id)} className="text-red-500 hover:text-red-400">
-                              <X size={16} />
-                            </button>
-                          </div>
-                        ) : rudiment.videoUrl ? (
-                          <button
-                            onClick={() => startDownload(rudiment.id, rudiment.videoUrl!)}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-lg text-sm font-bold bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white transition-colors"
-                          >
-                            <Download size={16} /> Baixar
-                          </button>
-                        ) : null}
-
                         <button
                           onClick={() => toggleStudied(rudiment.id)}
                           className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
@@ -1178,7 +1116,7 @@ export default function RudimentsView() {
                       )}
                       <video
                         id={`video-${rudiment.id}`}
-                        src={offlineVideoUrls[rudiment.id] || rudiment.videoUrl}
+                        src={rudiment.videoUrl}
                         className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                         playsInline
                         loop={true}
@@ -1666,95 +1604,7 @@ export default function RudimentsView() {
         </div>
       )}
       
-      {activeCategory === 'downloads' && (
-        <div className="space-y-8">
-          <section>
-            <div className="flex items-center gap-2 mb-4">
-              <Download className="text-yellow-500" size={24} />
-              <h3 className="text-xl font-black text-white">Baixando</h3>
-            </div>
-            {Object.keys(tasks).length === 0 ? (
-              <p className="text-zinc-500 text-sm">Nenhum download em andamento.</p>
-            ) : (
-              <div className="space-y-4">
-                {Object.entries(tasks).map(([id, t]) => {
-                  const task = t as any;
-                  const rudiment = ALL_STUDIES.find(r => r.id === id);
-                  if (!rudiment) return null;
-                  return (
-                    <div key={id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between">
-                      <div>
-                        <h4 className="text-white font-bold">{rudiment.name}</h4>
-                        <div className="flex items-center gap-2 mt-2">
-                          <div className="w-32 h-2 bg-zinc-800 rounded-full overflow-hidden">
-                            <div className="h-full bg-yellow-500 transition-all duration-300" style={{ width: `${task.progress}%` }}></div>
-                          </div>
-                          <span className="text-zinc-400 text-xs font-bold">{task.progress}%</span>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        {task.status === 'downloading' ? (
-                          <button onClick={() => pauseDownload(id)} className="p-2 bg-zinc-800 rounded-lg text-yellow-500 hover:bg-zinc-700">
-                            <Pause size={20} />
-                          </button>
-                        ) : task.status === 'paused' ? (
-                          <button onClick={() => resumeDownload(id)} className="p-2 bg-zinc-800 rounded-lg text-green-500 hover:bg-zinc-700">
-                            <Play size={20} />
-                          </button>
-                        ) : null}
-                        <button onClick={() => cancelDownload(id)} className="p-2 bg-zinc-800 rounded-lg text-red-500 hover:bg-zinc-700">
-                          <X size={20} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-          <section>
-            <div className="flex items-center gap-2 mb-4">
-              <CheckCircle2 className="text-blue-500" size={24} />
-              <h3 className="text-xl font-black text-white">Disponíveis Offline</h3>
-            </div>
-            {downloadedIds.length === 0 ? (
-              <p className="text-zinc-500 text-sm">Nenhum vídeo disponível offline.</p>
-            ) : (
-              <div className="space-y-4">
-                {downloadedIds.map(id => {
-                  const rudiment = ALL_STUDIES.find(r => r.id === id);
-                  if (!rudiment) return null;
-                  return (
-                    <div key={id} className="bg-zinc-900 border border-zinc-800 rounded-xl p-4 flex items-center justify-between hover:bg-zinc-800 transition-colors cursor-pointer" onClick={() => {
-                      const getCategoryForId = (vid: string) => {
-                        if (RUDIMENTS.some(r => r.id === vid)) return 'rudiments';
-                        if (POLYRHYTHMS.some(r => r.id === vid)) return 'polyrhythms';
-                        if (READING.some(r => r.id === vid)) return 'reading';
-                        if (PARADIDDLES.some(r => r.id === vid)) return 'paradiddles';
-                        return 'rudiments';
-                      };
-                      setActiveCategory(getCategoryForId(id) as any);
-                      setSelectedRudimentId(id);
-                      window.scrollTo(0, 0);
-                    }}>
-                      <div>
-                        <h4 className="text-white font-bold">{rudiment.name}</h4>
-                        <span className="text-blue-500 text-xs font-bold bg-blue-500/10 px-2 py-1 rounded-md mt-2 inline-block">Baixado</span>
-                      </div>
-                      <button onClick={(e) => { e.stopPropagation(); removeVideo(id); }} className="p-2 bg-zinc-800 rounded-lg text-red-500 hover:bg-zinc-700 hover:text-red-400" title="Remover download">
-                        <Trash2 size={20} />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-
-
-        </div>
-      )}
+      {/* End of content */}
     </div>
   );
 }

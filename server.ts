@@ -19,45 +19,6 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
-  app.get("/api/proxy-video", async (req, res) => {
-    const videoUrl = req.query.url as string;
-    if (!videoUrl) {
-      return res.status(400).send("No URL provided");
-    }
-
-    try {
-      const response = await fetch(videoUrl, {
-        headers: {
-          "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-          "Accept": "video/mp4,video/*;q=0.9,*/*;q=0.8"
-        }
-      });
-      if (!response.ok) {
-        return res.status(response.status).send(response.statusText);
-      }
-      
-      const contentLength = response.headers.get("content-length");
-      if (contentLength) {
-        res.setHeader("Content-Length", contentLength);
-      }
-      const contentType = response.headers.get("content-type");
-      if (contentType) {
-        res.setHeader("Content-Type", contentType);
-      }
-      
-      if (response.body) {
-        // @ts-ignore
-        const stream = Readable.fromWeb(response.body);
-        stream.pipe(res);
-      } else {
-        res.status(500).send("No body");
-      }
-    } catch (error: any) {
-      console.error("Proxy video error:", error);
-      res.status(500).send(error.message);
-    }
-  });
-
   // Kiwify Webhook Endpoint
   app.post("/api/webhooks/kiwify", async (req, res) => {
     try {
