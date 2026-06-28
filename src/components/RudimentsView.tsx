@@ -869,14 +869,18 @@ export default function RudimentsView() {
     } else {
       setActiveId(rudiment.id);
       
-      if (rudiment.videoUrl) {
-        // Prime the video synchronously to bypass Safari auto-play restrictions
-        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-        if (videoEl) {
-          videoEl.play().then(() => { videoEl.pause(); }).catch(() => {});
+      const needsCountdown = POLYRHYTHMS.some(p => p.id === rudiment.id) || READING.some(r => r.id === rudiment.id);
+
+      if (needsCountdown) {
+        if (rudiment.videoUrl) {
+          // Prime the video synchronously to bypass Safari auto-play restrictions
+          const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+          if (videoEl) {
+            videoEl.play().then(() => { videoEl.pause(); }).catch(() => {});
+          }
+        } else if (audioRef.current && rudiment.audioUrl) {
+          audioRef.current.play().then(() => { audioRef.current?.pause(); }).catch(() => {});
         }
-      } else if (audioRef.current && rudiment.audioUrl) {
-        audioRef.current.play().then(() => { audioRef.current?.pause(); }).catch(() => {});
       }
       
       const startMedia = () => {
@@ -904,7 +908,9 @@ export default function RudimentsView() {
             if (playPromise !== undefined) {
               playPromise.catch(e => {
                 console.error("Video play error:", e);
-                setIsPlaying(false);
+                if (e.name !== 'AbortError') {
+                  setIsPlaying(false);
+                }
               });
             }
           }
@@ -926,15 +932,14 @@ export default function RudimentsView() {
           if (playPromise !== undefined) {
             playPromise.catch(e => {
               console.error("Audio play error:", e);
-              setIsPlaying(false);
-              alert(`Erro ao reproduzir o áudio.`);
+              if (e.name !== 'AbortError') {
+                setIsPlaying(false);
+              }
             });
           }
         }
       };
 
-      const needsCountdown = POLYRHYTHMS.some(p => p.id === rudiment.id) || READING.some(r => r.id === rudiment.id);
-      
       if (needsCountdown) {
         setCountdown(4);
         let count = 4;
