@@ -120,6 +120,25 @@ export default function ProfileView() {
             </p>
           </div>
 
+          <div className="bg-blue-500/10 border border-blue-500/20 rounded-3xl p-6">
+            <h3 className="text-blue-500 font-bold mb-2 flex items-center gap-2">
+              <AlertCircle size={20} />
+              Solução de Problemas
+            </h3>
+            <p className="text-zinc-300 text-sm mb-3">
+              Se o sistema não está aparecendo alguma das funções, faça isso:
+            </p>
+            <p className="text-zinc-400 text-sm mb-4">
+              Aplique a correção 1 e faça o teste, assim sucessivamente...
+            </p>
+            <div className="text-zinc-400 text-sm space-y-2">
+              <p>1- Vá em perfil, Recarregar Aplicativo</p>
+              <p>2- Veja se está atualizado o seu sistema Android ou IOS</p>
+              <p>3- Veja se precisa atualizar o seu navegador</p>
+              <p>4- Troque de navegador e entre com seu login e senha</p>
+            </div>
+          </div>
+
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg">
             <h3 className="text-lg font-bold text-white mb-2">Atualizar App</h3>
             <p className="text-zinc-400 text-sm mb-4">
