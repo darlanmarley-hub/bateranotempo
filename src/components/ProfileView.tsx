@@ -132,10 +132,11 @@ export default function ProfileView() {
               Aplique a correção 1 e faça o teste, assim sucessivamente...
             </p>
             <div className="text-zinc-400 text-sm space-y-2">
-              <p>1- Vá em perfil, Recarregar Aplicativo</p>
-              <p>2- Veja se está atualizado o seu sistema Android ou IOS</p>
-              <p>3- Veja se precisa atualizar o seu navegador</p>
-              <p>4- Troque de navegador e entre com seu login e senha</p>
+              <p>1- Vá em perfil, Recarregar Aplicativo;</p>
+              <p>2- Saia e entre de novo no sistema;</p>
+              <p>3- Veja se está atualizado o seu sistema Android ou IOS;</p>
+              <p>4- Veja se precisa atualizar o seu navegador;</p>
+              <p>5- Troque de navegador e entre com seu login e senha.</p>
             </div>
           </div>
 
