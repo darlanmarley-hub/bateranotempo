@@ -336,6 +336,8 @@ export default function App() {
   const [saveSetlistId, setSaveSetlistId] = useState('');
   const [newSetlistName, setNewSetlistName] = useState('');
   const [activeSongId, setActiveSongId] = useState<string | null>(null);
+  const [saveSongMinutes, setSaveSongMinutes] = useState(0);
+  const [saveSongSeconds, setSaveSongSeconds] = useState(0);
 
   useEffect(() => {
     const filteredSetlists = setlists.filter(s => (s.type || 'show') === saveType);
@@ -392,6 +394,8 @@ export default function App() {
       setSetlists(prev => [...prev, newSetlist]);
     }
 
+    const totalSeconds = (saveSongMinutes * 60) + saveSongSeconds;
+
     const newSong = {
       id: generateUUID(),
       name: saveSongName,
@@ -399,7 +403,8 @@ export default function App() {
       beatsPerMeasure: config.beatsPerMeasure,
       beatUnit: config.beatUnit,
       subdivision: config.subdivision,
-      accents: config.accents || [0]
+      accents: config.accents || [0],
+      timerSeconds: totalSeconds > 0 ? totalSeconds : undefined
     };
 
     setSetlists(prev => prev.map(s => {
@@ -412,6 +417,8 @@ export default function App() {
     setIsSaveModalOpen(false);
     setSaveSongName('');
     setNewSetlistName('');
+    setSaveSongMinutes(0);
+    setSaveSongSeconds(0);
     setSaveSetlistId(targetSetlistId);
     
     // Optional: automatically switch to setlists tab to show it was saved
@@ -659,6 +666,36 @@ export default function App() {
                   />
                 </div>
               )}
+
+              <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800 space-y-2">
+                <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider block">Duração do Metrônomo:</span>
+                <div className="flex items-center space-x-4">
+                  <div className="flex-1 flex items-center space-x-2">
+                    <input
+                      type="number"
+                      value={saveSongMinutes === 0 ? '' : saveSongMinutes}
+                      onChange={(e) => setSaveSongMinutes(Math.max(0, Number(e.target.value)))}
+                      placeholder="0"
+                      className="w-full bg-zinc-900 text-yellow-400 font-mono font-bold text-center rounded-lg py-2 border border-zinc-800 focus:border-yellow-500 focus:outline-none text-sm"
+                      min="0"
+                    />
+                    <span className="text-zinc-500 text-xs">min</span>
+                  </div>
+                  <div className="flex-1 flex items-center space-x-2">
+                    <input
+                      type="number"
+                      value={saveSongSeconds === 0 ? '' : saveSongSeconds}
+                      onChange={(e) => setSaveSongSeconds(Math.max(0, Math.min(59, Number(e.target.value))))}
+                      placeholder="0"
+                      className="w-full bg-zinc-900 text-yellow-400 font-mono font-bold text-center rounded-lg py-2 border border-zinc-800 focus:border-yellow-500 focus:outline-none text-sm"
+                      min="0"
+                      max="59"
+                    />
+                    <span className="text-zinc-500 text-xs">seg</span>
+                  </div>
+                </div>
+                <p className="text-zinc-600 text-[10px] italic">Deixe em 0 para tocar sem limite de tempo.</p>
+              </div>
 
               <div className="flex items-center justify-between bg-zinc-950 p-4 rounded-xl border border-zinc-800 mt-2">
                 <span className="text-zinc-400 text-sm">Andamento Atual:</span>

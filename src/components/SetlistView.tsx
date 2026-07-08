@@ -13,6 +13,7 @@ export interface Song {
   subdivision: number;
   accents: number[];
   practiceTime?: number;
+  timerSeconds?: number;
 }
 
 export interface Setlist {
@@ -43,10 +44,15 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   const [newSongName, setNewSongName] = useState('');
   const [newSongBpm, setNewSongBpm] = useState(config.bpm);
+  const [newSongMinutes, setNewSongMinutes] = useState(0);
+  const [newSongSeconds, setNewSongSeconds] = useState(0);
   const [isAddingSong, setIsAddingSong] = useState(false);
   const [editingSongId, setEditingSongId] = useState<string | null>(null);
   const [editSongName, setEditSongName] = useState('');
   const [editSongBpm, setEditSongBpm] = useState(120);
+  const [editSongMinutes, setEditSongMinutes] = useState(0);
+  const [editSongSeconds, setEditSongSeconds] = useState(0);
+  const [songPlayTimeRemaining, setSongPlayTimeRemaining] = useState<number | null>(null);
 
   const activeSetlist = setlists.find(s => s.id === activeSetlistId);
 
@@ -105,6 +111,34 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       }
     };
   }, [isPlaying, activeSongId, activeSetlist?.id, activeSetlist?.type, setSetlists]);
+
+  // Play Limit Timer Logic
+  useEffect(() => {
+    const activeSong = activeSetlist?.songs.find(s => s.id === activeSongId);
+    if (isPlaying && activeSong && activeSong.timerSeconds && activeSong.timerSeconds > 0) {
+      setSongPlayTimeRemaining(activeSong.timerSeconds);
+      
+      const interval = window.setInterval(() => {
+        setSongPlayTimeRemaining(prev => {
+          if (prev === null) return null;
+          if (prev <= 1) {
+            engine.stop();
+            if (setIsPlaying) setIsPlaying(false);
+            clearInterval(interval);
+            return 0;
+          }
+          return prev - 1;
+        });
+      }, 1000);
+      
+      return () => {
+        clearInterval(interval);
+        setSongPlayTimeRemaining(null);
+      };
+    } else {
+      setSongPlayTimeRemaining(null);
+    }
+  }, [isPlaying, activeSongId, activeSetlist?.id, engine, setIsPlaying]);
 
   const formatTime = (seconds: number) => {
     const h = Math.floor(seconds / 3600);
@@ -168,6 +202,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   const handleAddSong = () => {
     if (!newSongName.trim() || !activeSetlist) return;
+    const totalSeconds = (newSongMinutes * 60) + newSongSeconds;
     const newSong: Song = {
       id: generateUUID(),
       name: newSongName,
@@ -175,7 +210,8 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       beatsPerMeasure: config.beatsPerMeasure,
       beatUnit: config.beatUnit,
       subdivision: config.subdivision,
-      accents: config.accents || [0]
+      accents: config.accents || [0],
+      timerSeconds: totalSeconds > 0 ? totalSeconds : undefined
     };
     const updatedSetlists = setlists.map(s => {
       if (s.id === activeSetlist.id) {
@@ -186,6 +222,8 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     setSetlists(updatedSetlists);
     setNewSongName('');
     setNewSongBpm(config.bpm);
+    setNewSongMinutes(0);
+    setNewSongSeconds(0);
     setIsAddingSong(false);
   };
 
@@ -220,16 +258,26 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     setEditingSongId(song.id);
     setEditSongName(song.name);
     setEditSongBpm(song.bpm);
+    const mins = song.timerSeconds ? Math.floor(song.timerSeconds / 60) : 0;
+    const secs = song.timerSeconds ? song.timerSeconds % 60 : 0;
+    setEditSongMinutes(mins);
+    setEditSongSeconds(secs);
   };
 
   const handleSaveEditSong = (songId: string) => {
     if (!activeSetlist || !editSongName.trim()) return;
+    const totalSeconds = (editSongMinutes * 60) + editSongSeconds;
     const updatedSetlists = setlists.map(s => {
       if (s.id === activeSetlist.id) {
         return {
           ...s,
           songs: s.songs.map(song => 
-            song.id === songId ? { ...song, name: editSongName, bpm: editSongBpm } : song
+            song.id === songId ? { 
+              ...song, 
+              name: editSongName, 
+              bpm: editSongBpm, 
+              timerSeconds: totalSeconds > 0 ? totalSeconds : undefined 
+            } : song
           )
         };
       }
@@ -242,6 +290,8 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const handleCancelEditSong = () => {
     setEditingSongId(null);
     setEditSongName('');
+    setEditSongMinutes(0);
+    setEditSongSeconds(0);
   };
 
   const handleDeleteSong = (songId: string) => {
@@ -366,6 +416,38 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                                       </button>
                                     </div>
                                   </div>
+                                  <div className="flex items-center space-x-2" onClick={(e) => e.stopPropagation()}>
+                                    <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider">Timer:</span>
+                                    <div className="flex items-center bg-zinc-950 border border-zinc-800 rounded-lg overflow-hidden h-8">
+                                      <input
+                                        type="number"
+                                        value={editSongMinutes === 0 ? '' : editSongMinutes}
+                                        onChange={(e) => setEditSongMinutes(Math.max(0, Number(e.target.value)))}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                          if (e.key === 'Escape') handleCancelEditSong();
+                                        }}
+                                        placeholder="Min"
+                                        className="w-12 bg-transparent text-yellow-400 font-mono font-bold text-center focus:outline-none text-xs"
+                                        min="0"
+                                      />
+                                      <span className="text-zinc-600 text-xs border-r border-zinc-800 pr-1 shrink-0">m</span>
+                                      <input
+                                        type="number"
+                                        value={editSongSeconds === 0 ? '' : editSongSeconds}
+                                        onChange={(e) => setEditSongSeconds(Math.max(0, Math.min(59, Number(e.target.value))))}
+                                        onKeyDown={(e) => {
+                                          if (e.key === 'Enter') handleSaveEditSong(song.id);
+                                          if (e.key === 'Escape') handleCancelEditSong();
+                                        }}
+                                        placeholder="Seg"
+                                        className="w-12 bg-transparent text-yellow-400 font-mono font-bold text-center focus:outline-none text-xs"
+                                        min="0"
+                                        max="59"
+                                      />
+                                      <span className="text-zinc-600 text-xs pr-2 shrink-0">s</span>
+                                    </div>
+                                  </div>
                                 </div>
                               ) : (
                                 <h4 className="text-white font-bold text-sm sm:text-base truncate">{song.name}</h4>
@@ -374,6 +456,14 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                                 <div className="flex flex-wrap items-center gap-2 mt-2">
                                   <span className="bg-zinc-950 text-yellow-400 text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md">{song.bpm} BPM</span>
                                   <span className="bg-zinc-950 text-zinc-400 text-[10px] sm:text-xs font-mono px-2 py-1 rounded-md">{song.beatsPerMeasure}/{song.beatUnit || 4}</span>
+                                  {song.timerSeconds && song.timerSeconds > 0 && (
+                                    <span className={`text-[10px] sm:text-xs font-mono font-bold px-2 py-1 rounded-md flex items-center gap-1 ${isPlaying && activeSongId === song.id ? 'bg-red-500/20 text-red-400 border border-red-500/30 animate-pulse' : 'bg-zinc-950 text-zinc-400'}`}>
+                                      <Clock size={12} />
+                                      {isPlaying && activeSongId === song.id && songPlayTimeRemaining !== null
+                                        ? `Para em: ${formatTime(songPlayTimeRemaining)}`
+                                        : `Toque: ${formatTime(song.timerSeconds)}`}
+                                    </span>
+                                  )}
                                 </div>
                               )}
                               {activeSetlist.type === 'study' && editingSongId !== song.id && (
@@ -486,6 +576,35 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                   <Plus size={16} />
                 </button>
               </div>
+            </div>
+            <div className="bg-zinc-950 p-3 rounded-xl border border-zinc-800 space-y-2">
+              <span className="text-zinc-400 text-xs font-bold uppercase tracking-wider block">Duração do Metrônomo:</span>
+              <div className="flex items-center space-x-4">
+                <div className="flex-1 flex items-center space-x-2">
+                  <input
+                    type="number"
+                    value={newSongMinutes === 0 ? '' : newSongMinutes}
+                    onChange={(e) => setNewSongMinutes(Math.max(0, Number(e.target.value)))}
+                    placeholder="0"
+                    className="w-full bg-zinc-900 text-yellow-400 font-mono font-bold text-center rounded-lg py-2 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+                    min="0"
+                  />
+                  <span className="text-zinc-500 text-sm">min</span>
+                </div>
+                <div className="flex-1 flex items-center space-x-2">
+                  <input
+                    type="number"
+                    value={newSongSeconds === 0 ? '' : newSongSeconds}
+                    onChange={(e) => setNewSongSeconds(Math.max(0, Math.min(59, Number(e.target.value))))}
+                    placeholder="0"
+                    className="w-full bg-zinc-900 text-yellow-400 font-mono font-bold text-center rounded-lg py-2 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
+                    min="0"
+                    max="59"
+                  />
+                  <span className="text-zinc-500 text-sm">seg</span>
+                </div>
+              </div>
+              <p className="text-zinc-600 text-[10px] italic">Deixe em 0 para tocar sem limite de tempo.</p>
             </div>
             <div className="flex space-x-3">
               <button onClick={() => setIsAddingSong(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>

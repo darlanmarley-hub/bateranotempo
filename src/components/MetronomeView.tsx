@@ -200,11 +200,14 @@ export default function MetronomeView({
                 transition={{ duration: 0.2 }}
               />
               <button
-                onClick={() => toggleAccent(i)}
-                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-colors ${
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  toggleAccent(i);
+                }}
+                className={`w-8 h-8 sm:w-10 sm:h-10 rounded-full flex items-center justify-center text-xs sm:text-sm font-bold transition-all transform active:scale-90 select-none touch-manipulation ${
                   config.accents.includes(i)
-                    ? 'bg-yellow-500/20 text-yellow-500 border border-yellow-500/50'
-                    : 'bg-zinc-900 text-zinc-500 border border-zinc-800 hover:bg-zinc-800 hover:text-zinc-300'
+                    ? 'bg-yellow-500 text-black border-yellow-500 font-bold shadow-[0_0_10px_rgba(234,179,8,0.3)]'
+                    : 'bg-zinc-900 text-zinc-500 border border-zinc-800 active:bg-zinc-800 active:text-zinc-300'
                 }`}
               >
                 {i + 1}
@@ -274,8 +277,11 @@ export default function MetronomeView({
 
         {/* Play Button */}
         <button
-          onClick={handlePlayPause}
-          className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center shadow-lg transition-all transform hover:scale-105 active:scale-95 shrink-0 ${
+          onPointerDown={(e) => {
+            e.preventDefault();
+            handlePlayPause();
+          }}
+          className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center shadow-lg transition-all transform active:scale-95 hover:scale-105 shrink-0 select-none touch-manipulation ${
             isPlaying
               ? 'bg-red-500 text-white shadow-red-500/20'
               : 'bg-yellow-500 text-black shadow-yellow-500/20'
@@ -288,8 +294,11 @@ export default function MetronomeView({
       {/* Actions */}
       <div className="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4 w-full max-w-xs sm:max-w-none justify-center items-start">
         <button
-          onClick={handleTapTempo}
-          className="px-6 py-3 rounded-full border border-zinc-700 text-zinc-400 hover:bg-zinc-800 hover:text-white transition-all font-medium tracking-wide uppercase text-sm w-full sm:w-auto"
+          onPointerDown={(e) => {
+            e.preventDefault();
+            handleTapTempo();
+          }}
+          className="px-6 py-3 rounded-full border border-zinc-700 text-zinc-400 active:bg-zinc-800 active:text-white active:scale-95 transition-all font-medium tracking-wide uppercase text-sm w-full sm:w-auto select-none touch-manipulation"
         >
           Tap Tempo
         </button>
@@ -387,11 +396,14 @@ export default function MetronomeView({
             ].map((sub) => (
               <button
                 key={sub.val}
-                onClick={() => handleSubdivisionChange(sub.val)}
-                className={`flex flex-col items-center justify-center p-3 rounded-xl transition-all duration-200 border min-h-[80px] ${
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  handleSubdivisionChange(sub.val);
+                }}
+                className={`flex flex-col items-center justify-center p-3 rounded-xl transition-all duration-200 border min-h-[80px] select-none touch-manipulation active:scale-95 ${
                   config.subdivision === sub.val
                     ? 'bg-yellow-500 text-black border-yellow-500 shadow-[0_0_15px_rgba(234,179,8,0.2)] scale-105 z-10'
-                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 hover:bg-zinc-800 hover:text-zinc-200'
+                    : 'bg-zinc-950 text-zinc-400 border-zinc-800 active:bg-zinc-900 active:text-zinc-200'
                 }`}
               >
                 <div className="flex-1 flex items-center justify-center w-full">

@@ -125,18 +125,15 @@ export default function ProfileView() {
               <AlertCircle size={20} />
               Solução de Problemas
             </h3>
-            <p className="text-zinc-300 text-sm mb-3">
-              Se o sistema não está aparecendo alguma das funções, faça isso:
-            </p>
-            <p className="text-zinc-400 text-sm mb-4">
-              Aplique a correção 1 e faça o teste, assim sucessivamente...
+            <p className="text-zinc-300 text-sm mb-4">
+              Se alguma funcionalidade do sistema não estiver aparecendo, siga as etapas abaixo na ordem indicada. Após cada etapa, verifique se o problema foi resolvido antes de prosseguir para a próxima.
             </p>
             <div className="text-zinc-400 text-sm space-y-2">
-              <p>1- Vá em perfil, Recarregar Aplicativo;</p>
-              <p>2- Saia e entre de novo no sistema;</p>
-              <p>3- Veja se está atualizado o seu sistema Android ou IOS;</p>
-              <p>4- Veja se precisa atualizar o seu navegador;</p>
-              <p>5- Troque de navegador e entre com seu login e senha.</p>
+              <p>1. Acesse <strong>Perfil</strong> e toque em <strong>Recarregar Aplicativo</strong>.</p>
+              <p>2. Saia da sua conta e faça login novamente.</p>
+              <p>3. Verifique se o sistema operacional do seu dispositivo (<strong>Android</strong> ou <strong>iOS</strong>) está atualizado.</p>
+              <p>4. Confira se o seu navegador está na versão mais recente.</p>
+              <p>5. Caso o problema persista, utilize outro navegador e faça login novamente com seu e-mail e senha.</p>
             </div>
           </div>
 
