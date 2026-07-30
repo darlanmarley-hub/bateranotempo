@@ -1174,40 +1174,38 @@ export default function RudimentsView({
                   
                                 {/* Notice when video finishes */}
                   {endedVideoIds[rudiment.id] && (
-                    <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_25px_rgba(239,68,68,0.4)] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                      <div className="flex items-center space-x-3 text-center sm:text-left">
-                        <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
-                          <Activity className="text-red-400 animate-pulse" size={22} />
-                        </div>
-                        <div>
-                          <p className="text-white font-extrabold text-sm sm:text-base tracking-tight leading-snug drop-shadow-md">
-                            Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
-                          </p>
-                        </div>
+                    <div className="w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                      {/* Red Text Card */}
+                      <div className="bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-5 sm:p-6 shadow-[0_0_25px_rgba(239,68,68,0.35)] text-center sm:text-left">
+                        <p className="text-white font-medium text-base sm:text-lg md:text-xl tracking-normal leading-snug drop-shadow-md">
+                          Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
+                        </p>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          const currentRate = playbackRates[rudiment.id] || 1;
-                          const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
-                          const targetBpm = Math.round(baseBpm * currentRate);
-                          handleToggleMetronome(targetBpm);
-                        }}
-                        className="shrink-0 bg-green-500 hover:bg-green-400 text-black font-black px-5 py-3 rounded-xl flex items-center space-x-2 text-sm sm:text-base transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
-                      >
-                        {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
-                          <>
-                            <Square size={20} fill="currentColor" />
-                            <span>Parar Metrônomo</span>
-                          </>
-                        ) : (
-                          <>
-                            <Activity size={20} />
-                            <span>Tocar Metrônomo</span>
-                          </>
-                        )}
-                      </button>
-
+                      {/* Standalone Green Button */}
+                      <div className="flex justify-center sm:justify-start">
+                        <button
+                          onClick={() => {
+                            const currentRate = playbackRates[rudiment.id] || 1;
+                            const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
+                            const targetBpm = Math.round(baseBpm * currentRate);
+                            handleToggleMetronome(targetBpm);
+                          }}
+                          className="w-full sm:w-auto bg-green-500 hover:bg-green-400 text-black font-black px-6 py-3.5 rounded-xl flex items-center justify-center space-x-3 text-base sm:text-lg transition-all transform hover:scale-[1.02] active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
+                        >
+                          {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
+                            <>
+                              <Square size={22} fill="currentColor" />
+                              <span>Parar Metrônomo</span>
+                            </>
+                          ) : (
+                            <>
+                              <Activity size={22} />
+                              <span>Tocar Metrônomo</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
                     </div>
                   )}
 
