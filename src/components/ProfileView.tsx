@@ -174,8 +174,8 @@ export default function ProfileView() {
       <div className="space-y-6">
         {/* PROFILE PHOTO CARD */}
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg flex flex-col items-center text-center relative overflow-hidden">
-          <div className="relative group mb-4">
-            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-yellow-500/40 bg-zinc-800 flex items-center justify-center overflow-hidden shadow-xl shadow-yellow-500/10 transition-transform duration-300 group-hover:scale-105">
+          <div className="relative group mb-3 cursor-pointer" onClick={() => fileInputRef.current?.click()}>
+            <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full border-4 border-yellow-500/40 bg-zinc-800 flex items-center justify-center overflow-hidden shadow-xl shadow-yellow-500/10 transition-transform duration-300 group-hover:scale-105 group-hover:border-yellow-500">
               {avatarUrl ? (
                 <img
                   src={avatarUrl}
@@ -183,13 +183,17 @@ export default function ProfileView() {
                   className="w-full h-full object-cover"
                 />
               ) : (
-                <UserIcon size={56} className="text-zinc-500" />
+                <UserIcon size={56} className="text-zinc-500 group-hover:text-yellow-500 transition-colors" />
               )}
             </div>
 
-            {/* Camera Overlay Icon */}
+            {/* Camera Overlay Icon on the circle */}
             <button
-              onClick={() => fileInputRef.current?.click()}
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                fileInputRef.current?.click();
+              }}
               disabled={photoUploading}
               className="absolute bottom-1 right-1 bg-yellow-500 hover:bg-yellow-400 text-black p-2.5 rounded-full shadow-lg transition-all active:scale-90"
               title="Alterar foto de perfil"
@@ -210,33 +214,24 @@ export default function ProfileView() {
             className="hidden"
           />
 
-          <h3 className="text-lg font-bold text-white mb-1">Foto de Perfil</h3>
-          <p className="text-zinc-400 text-xs sm:text-sm mb-4">
-            Escolha uma imagem para personalizar sua conta.
+          <h3 className="text-lg font-bold text-white mb-0.5">Foto de Perfil</h3>
+          <p className="text-zinc-400 text-xs sm:text-sm mb-2">
+            Toque no ícone da câmera para escolher uma imagem.
           </p>
 
-          <div className="flex items-center space-x-3">
+          {avatarUrl && (
             <button
-              onClick={() => fileInputRef.current?.click()}
+              type="button"
+              onClick={handleRemovePhoto}
               disabled={photoUploading}
-              className="flex items-center space-x-2 bg-yellow-500 hover:bg-yellow-400 text-black font-bold px-4 py-2 rounded-xl text-sm transition-colors shadow-md"
+              className="mt-1 flex items-center space-x-1.5 text-zinc-400 hover:text-red-400 text-xs transition-colors py-1 px-2.5 rounded-lg hover:bg-red-500/10"
+              title="Remover foto"
             >
-              <Camera size={16} />
-              <span>{avatarUrl ? 'Alterar Foto' : 'Adicionar Foto'}</span>
+              <Trash2 size={14} />
+              <span>Remover foto</span>
             </button>
+          )}
 
-            {avatarUrl && (
-              <button
-                onClick={handleRemovePhoto}
-                disabled={photoUploading}
-                className="flex items-center space-x-2 bg-zinc-800 hover:bg-red-500/20 hover:text-red-400 text-zinc-400 font-bold px-3 py-2 rounded-xl text-sm transition-colors"
-                title="Remover foto"
-              >
-                <Trash2 size={16} />
-                <span>Remover</span>
-              </button>
-            )}
-          </div>
 
           {photoSuccess && (
             <div className="mt-3 flex items-center gap-1.5 text-xs text-green-400 bg-green-500/10 px-3 py-1.5 rounded-lg border border-green-500/20">
