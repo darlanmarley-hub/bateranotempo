@@ -84,6 +84,8 @@ export default function MetronomeView({
       engine.stop();
       setIsPlaying(false);
     } else {
+      engine.setConfig({ accents: [] });
+      setConfig(prev => ({ ...prev, accents: [] }));
       engine.setSmartFeatures({ readingMode: { ...engine.smartFeatures.readingMode, enabled: false } });
       engine.start();
       setIsPlaying(true);

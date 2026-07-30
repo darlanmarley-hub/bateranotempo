@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
+import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 
 export interface Rudiment {
   id: string;
@@ -593,7 +594,23 @@ const PARADIDDLES: Rudiment[] = [
 
 const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
-export default function RudimentsView() {
+interface RudimentsViewProps {
+  engine?: MetronomeEngine | null;
+  config?: MetronomeConfig;
+  setConfig?: React.Dispatch<React.SetStateAction<MetronomeConfig>>;
+  isMetronomePlaying?: boolean;
+  setIsMetronomePlaying?: (playing: boolean) => void;
+  onNavigateToMetronome?: () => void;
+}
+
+export default function RudimentsView({
+  engine,
+  config,
+  setConfig,
+  isMetronomePlaying = false,
+  setIsMetronomePlaying,
+  onNavigateToMetronome
+}: RudimentsViewProps = {}) {
   const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
   
   const [countdown, setCountdown] = useState<number | null>(null);
@@ -603,6 +620,7 @@ export default function RudimentsView() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
+  const [endedVideoIds, setEndedVideoIds] = useState<Record<string, boolean>>({});
 
   const [favoriteStudies, setFavoriteStudies] = useState<string[]>(() => {
     try {
@@ -692,12 +710,18 @@ export default function RudimentsView() {
         const currentRate = prev[rudiment.id] || 1;
         const currentBpm = Math.round(currentBaseBpm * currentRate);
         const newBpm = direction === 'increase' 
-           ? Math.min(240, currentBpm + 5) 
-           : Math.max(40, currentBpm - 5);
+           ? Math.min(240, currentBpm + 1) 
+           : Math.max(40, currentBpm - 1);
         
         if (currentBpm === newBpm) return prev;
         
         const newRate = newBpm / currentBaseBpm;
+
+        if (engine) {
+          engine.setConfig({ bpm: newBpm });
+          if (setConfig) setConfig(p => ({ ...p, bpm: newBpm }));
+        }
+
         return { ...prev, [rudiment.id]: newRate };
       });
     };
@@ -710,6 +734,44 @@ export default function RudimentsView() {
       }, 100);
     }, 400);
   };
+
+  const handleToggleMetronome = (targetBpm: number) => {
+    if (engine) {
+      engine.setConfig({ bpm: targetBpm, accents: [] });
+      if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm, accents: [] }));
+
+      if (isMetronomePlaying || engine.getIsPlaying()) {
+        engine.stop();
+        if (setIsMetronomePlaying) setIsMetronomePlaying(false);
+      } else {
+        document.querySelectorAll('video').forEach(v => v.pause());
+        if (audioRef.current) audioRef.current.pause();
+        setIsPlaying(false);
+
+        engine.setSmartFeatures({ readingMode: { ...engine.smartFeatures.readingMode, enabled: false } });
+        engine.start();
+        if (setIsMetronomePlaying) setIsMetronomePlaying(true);
+      }
+    } else if (onNavigateToMetronome) {
+      onNavigateToMetronome();
+    }
+  };
+
+  useEffect(() => {
+    if (selectedRudimentId) {
+      const rudiment = ALL_STUDIES.find(r => r.id === selectedRudimentId);
+      if (rudiment) {
+        const baseBpm = getCurrentBaseBpm(rudiment, 0);
+        const currentRate = playbackRates[rudiment.id] || 1;
+        const targetBpm = Math.round(baseBpm * currentRate);
+        if (engine && (isMetronomePlaying || engine.getIsPlaying())) {
+          engine.setConfig({ bpm: targetBpm });
+          if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm }));
+        }
+      }
+    }
+  }, [selectedRudimentId, playbackRates, engine, isMetronomePlaying, setConfig]);
+
 
   useEffect(() => {
     setIsLoadingVideo(true);
@@ -885,6 +947,7 @@ export default function RudimentsView() {
       
       const startMedia = () => {
         setIsPlaying(true);
+        setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
         if (rudiment.videoUrl) {
           audioRef.current?.pause();
           
@@ -1109,39 +1172,80 @@ export default function RudimentsView() {
                       </div>
                     </div>
                   
-                  {/* Media Container */}
-              <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group p-0 sm:p-2">
-                <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
-                  {rudiment.videoUrl ? (
-                    <>
-                      {isLoadingVideo && (
-                        <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 backdrop-blur-md">
-                          <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
+                                {/* Notice when video finishes */}
+                  {endedVideoIds[rudiment.id] && (
+                    <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_25px_rgba(239,68,68,0.4)] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                      <div className="flex items-center space-x-3 text-center sm:text-left">
+                        <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
+                          <Activity className="text-red-400 animate-pulse" size={22} />
                         </div>
-                      )}
-                      <video
-                        id={`video-${rudiment.id}`}
-                        src={rudiment.videoUrl}
-                        className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
-                        playsInline
-                        loop={true}
-                        onTimeUpdate={(e) => {
-                          if (activeId === rudiment.id) {
-                            setCurrentTime(e.currentTarget.currentTime);
-                          }
+                        <div>
+                          <p className="text-white font-extrabold text-sm sm:text-base tracking-tight leading-snug drop-shadow-md">
+                            Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
+                          </p>
+                        </div>
+                      </div>
+
+                      <button
+                        onClick={() => {
+                          const currentRate = playbackRates[rudiment.id] || 1;
+                          const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
+                          const targetBpm = Math.round(baseBpm * currentRate);
+                          handleToggleMetronome(targetBpm);
                         }}
-                        onPlay={() => {
-                          setActiveId(rudiment.id);
-                          setIsPlaying(true);
-                          audioRef.current?.pause();
-                        }}
-                        onPause={() => {
-                          if (activeId === rudiment.id) setIsPlaying(false);
-                        }}
-                        onEnded={() => {
-                          if (activeId === rudiment.id) setIsPlaying(false);
-                        }}
-                      />
+                        className="shrink-0 bg-green-500 hover:bg-green-400 text-black font-black px-5 py-3 rounded-xl flex items-center space-x-2 text-sm sm:text-base transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
+                      >
+                        {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
+                          <>
+                            <Square size={20} fill="currentColor" />
+                            <span>Parar Metrônomo</span>
+                          </>
+                        ) : (
+                          <>
+                            <Activity size={20} />
+                            <span>Tocar Metrônomo</span>
+                          </>
+                        )}
+                      </button>
+
+                    </div>
+                  )}
+
+                  {/* Media Container */}
+                  <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group p-0 sm:p-2">
+                    <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
+                      {rudiment.videoUrl ? (
+                        <>
+                          {isLoadingVideo && (
+                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 backdrop-blur-md">
+                              <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
+                            </div>
+                          )}
+                          <video
+                            id={`video-${rudiment.id}`}
+                            src={rudiment.videoUrl}
+                            className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
+                            playsInline
+                            loop={false}
+                            onTimeUpdate={(e) => {
+                              if (activeId === rudiment.id) {
+                                setCurrentTime(e.currentTarget.currentTime);
+                              }
+                            }}
+                            onPlay={() => {
+                              setActiveId(rudiment.id);
+                              setIsPlaying(true);
+                              setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
+                              audioRef.current?.pause();
+                            }}
+                            onPause={() => {
+                              if (activeId === rudiment.id) setIsPlaying(false);
+                            }}
+                            onEnded={() => {
+                              if (activeId === rudiment.id) setIsPlaying(false);
+                              setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: true }));
+                            }}
+                          />
                       {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
                         const effectiveTime = activeId === rudiment.id ? currentTime : 0;
                         const shouldShow = 

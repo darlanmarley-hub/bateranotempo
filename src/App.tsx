@@ -574,7 +574,13 @@ export default function App() {
           <LoopsView />
         )}
         {activeTab === 'rudiments' && (
-          <RudimentsView />
+          <RudimentsView
+            engine={engineRef.current}
+            config={config}
+            setConfig={setConfig}
+            isMetronomePlaying={isPlaying}
+            setIsMetronomePlaying={setIsPlaying}
+          />
         )}
         {activeTab === 'profile' && (
           <ProfileView />
