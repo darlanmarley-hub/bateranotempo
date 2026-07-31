@@ -704,7 +704,6 @@ export default function RudimentsView({
 
   const handleAdjustBpm = (rudiment: Rudiment, direction: 'increase' | 'decrease', currentBaseBpm: number) => {
     stopAdjusting();
-
     const doAdjust = () => {
       setPlaybackRates(prev => {
         const currentRate = prev[rudiment.id] || 1;
@@ -718,8 +717,8 @@ export default function RudimentsView({
         const newRate = newBpm / currentBaseBpm;
 
         if (engine) {
-          engine.setConfig({ bpm: newBpm });
-          if (setConfig) setConfig(p => ({ ...p, bpm: newBpm }));
+          engine.setConfig({ bpm: newBpm, subdivision: 1 });
+          if (setConfig) setConfig(p => ({ ...p, bpm: newBpm, subdivision: 1 }));
         }
 
         return { ...prev, [rudiment.id]: newRate };
@@ -737,8 +736,8 @@ export default function RudimentsView({
 
   const handleToggleMetronome = (targetBpm: number) => {
     if (engine) {
-      engine.setConfig({ bpm: targetBpm, accents: [] });
-      if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm, accents: [] }));
+      engine.setConfig({ bpm: targetBpm, accents: [], subdivision: 1 });
+      if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm, accents: [], subdivision: 1 }));
 
       if (isMetronomePlaying || engine.getIsPlaying()) {
         engine.stop();
@@ -761,12 +760,14 @@ export default function RudimentsView({
     if (selectedRudimentId) {
       const rudiment = ALL_STUDIES.find(r => r.id === selectedRudimentId);
       if (rudiment) {
-        const baseBpm = getCurrentBaseBpm(rudiment, 0);
+        const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+        const time = videoEl ? videoEl.currentTime : (activeId === rudiment.id ? currentTime : (endedVideoIds[rudiment.id] ? Infinity : 0));
+        const baseBpm = getCurrentBaseBpm(rudiment, time);
         const currentRate = playbackRates[rudiment.id] || 1;
         const targetBpm = Math.round(baseBpm * currentRate);
         if (engine && (isMetronomePlaying || engine.getIsPlaying())) {
-          engine.setConfig({ bpm: targetBpm });
-          if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm }));
+          engine.setConfig({ bpm: targetBpm, subdivision: 1 });
+          if (setConfig) setConfig(p => ({ ...p, bpm: targetBpm, subdivision: 1 }));
         }
       }
     }
@@ -1187,7 +1188,9 @@ export default function RudimentsView({
                         <button
                           onClick={() => {
                             const currentRate = playbackRates[rudiment.id] || 1;
-                            const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
+                            const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
+                            const time = videoEl ? videoEl.currentTime : (activeId === rudiment.id ? currentTime : (endedVideoIds[rudiment.id] ? Infinity : 0));
+                            const baseBpm = getCurrentBaseBpm(rudiment, time);
                             const targetBpm = Math.round(baseBpm * currentRate);
                             handleToggleMetronome(targetBpm);
                           }}
