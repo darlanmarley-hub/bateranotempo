@@ -135,26 +135,23 @@ export default function AuthScreen() {
                 </span>
               </>
             ) : (
-              <>
-                <span className="text-sm sm:text-base">Faça login para acessar</span>
-                <div className="mt-4 flex flex-col sm:flex-row items-center justify-center gap-2">
-                  <span className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
-                    VALIDE SEU ACESSO
-                  </span>
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      setIsFirstAccess(true);
-                      setAuthError('');
-                      setAuthSuccess('');
-                      setAccountAlreadyActive(false);
-                    }}
-                    className="bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm px-4 py-2 rounded-xl transition-all shadow-lg shadow-emerald-500/20 active:scale-95 uppercase tracking-wider"
-                  >
-                    CLIQUE AQUI
-                  </button>
-                </div>
-              </>
+              <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
+                <span className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
+                  VALIDE SEU ACESSO
+                </span>
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setIsFirstAccess(true);
+                    setAuthError('');
+                    setAuthSuccess('');
+                    setAccountAlreadyActive(false);
+                  }}
+                  className="bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm px-4 py-2 rounded-xl transition-all shadow-lg shadow-emerald-500/20 active:scale-95 uppercase tracking-wider"
+                >
+                  CLIQUE AQUI
+                </button>
+              </div>
             )}
           </div>
         </div>
@@ -193,6 +190,12 @@ export default function AuthScreen() {
           {!isFirstAccess ? (
             // LOGIN FORM
             <form onSubmit={handleLogin} className="space-y-4">
+              <div className="text-center pb-1">
+                <span className="text-sm sm:text-base font-semibold text-zinc-300">
+                  Faça login para acessar
+                </span>
+              </div>
+
               <input
                 type="email"
                 placeholder="Seu e-mail"
