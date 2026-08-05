@@ -131,7 +131,7 @@ export default function AuthScreen() {
                   Primeiro Acesso
                 </span>
                 <span className="text-xs sm:text-sm text-zinc-400 max-w-xs text-center">
-                  Informe o e-mail usado na compra para receber o link de cadastro de senha
+                  Informe o e-mail usado na compra para validar o seu acesso
                 </span>
               </>
             ) : (
