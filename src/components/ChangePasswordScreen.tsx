@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import { Lock, AlertCircle, CheckCircle2, Eye, EyeOff } from 'lucide-react';
+import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
 export default function ChangePasswordScreen() {
   const [novaSenha, setNovaSenha] = useState('');
@@ -12,8 +13,10 @@ export default function ChangePasswordScreen() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
+  const urlParams = new URLSearchParams(window.location.search);
+  const isFirstAccessLink = Boolean(urlParams.get('id') && urlParams.get('code'));
+
   useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
     const idParam = urlParams.get('id');
     const codeParam = urlParams.get('code');
 
@@ -81,12 +84,11 @@ export default function ChangePasswordScreen() {
     setLoading(true);
 
     try {
-      const urlParams = new URLSearchParams(window.location.search);
       const idParam = urlParams.get('id');
       const codeParam = urlParams.get('code');
 
       if (idParam && codeParam) {
-        const response = await fetch('https://wviioxdatdbvbwvgibjf.supabase.co/functions/v1/change-password', {
+        const response = await fetch(getEdgeFunctionUrl('change-password'), {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
@@ -147,9 +149,13 @@ export default function ChangePasswordScreen() {
           <div className="flex items-center justify-center w-20 h-20 bg-yellow-500 rounded-3xl mb-6 shadow-2xl shadow-yellow-500/20 transform rotate-3">
             <Lock size={40} className="text-black -rotate-3" />
           </div>
-          <h1 className="text-3xl font-black text-white tracking-tight mb-2">Alterar Senha</h1>
+          <h1 className="text-3xl font-black text-white tracking-tight mb-2">
+            {isFirstAccessLink ? 'Ativar Conta' : 'Alterar Senha'}
+          </h1>
           <p className="text-zinc-400">
-            Crie uma nova senha segura para acessar sua conta
+            {isFirstAccessLink
+              ? 'Cadastre sua senha para ativar sua conta'
+              : 'Crie uma nova senha segura para acessar sua conta'}
           </p>
         </div>
 
@@ -160,7 +166,7 @@ export default function ChangePasswordScreen() {
                 <AlertCircle size={32} className="shrink-0 text-red-500" />
                 <h3 className="font-bold text-white text-base">Não Autenticado</h3>
                 <p className="text-zinc-400 text-sm">
-                  O link de recuperação de senha pode ter expirado ou é inválido.
+                  O link de ativação ou recuperação de senha pode ter expirado ou é inválido.
                 </p>
               </div>
               <button
@@ -173,7 +179,11 @@ export default function ChangePasswordScreen() {
           ) : success ? (
             <div className="bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 p-4 rounded-xl flex items-center space-x-3">
               <CheckCircle2 size={24} className="shrink-0" />
-              <p className="font-bold">Senha alterada com sucesso! Redirecionando...</p>
+              <p className="font-bold">
+                {isFirstAccessLink
+                  ? 'Conta ativada com sucesso! Redirecionando...'
+                  : 'Senha alterada com sucesso! Redirecionando...'}
+              </p>
             </div>
           ) : (
             <form onSubmit={handleSetPassword} className="space-y-5">

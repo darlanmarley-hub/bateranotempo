@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import { LogIn, AlertCircle, Activity, Eye, EyeOff } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
-import { getDeviceId } from '../utils/deviceId';
+import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
 export default function AuthScreen() {
   const [email, setEmail] = useState('');
@@ -12,10 +12,8 @@ export default function AuthScreen() {
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  
   const [isFirstAccess, setIsFirstAccess] = useState(false);
-  const [firstAccessStep, setFirstAccessStep] = useState<'email' | 'password'>('email');
-  const [cpfPrefix, setCpfPrefix] = useState('');
+  const [accountAlreadyActive, setAccountAlreadyActive] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,87 +52,52 @@ export default function AuthScreen() {
     setLoading(true);
     setAuthError('');
     setAuthSuccess('');
+    setAccountAlreadyActive(false);
+
+    const cleanEmail = email.trim().toLowerCase();
 
     try {
-      const { data, error } = await supabase
-        .from('customers')
-        .select('*')
-        .eq('email', email)
-        .eq('status', 'first-access')
-        .maybeSingle();
-
-      if (error) throw error;
-
-      if (!data) {
-        setAuthError('E-mail não encontrado ou já ativado.');
-        return;
-      }
-
-      setFirstAccessStep('password');
-    } catch (error: any) {
-      setAuthError(error.message || 'Erro ao verificar e-mail.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleFirstAccessPassword = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!hasSupabaseConfig) return;
-
-    setLoading(true);
-    setAuthError('');
-    setAuthSuccess('');
-
-    try {
-      // 1. Sign in with the default password (first 6 digits of CPF)
-      const { data: signInData, error: signInError } = await supabase.auth.signInWithPassword({
-        email,
-        password: cpfPrefix,
+      const response = await fetch(getEdgeFunctionUrl('first-access'), {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: cleanEmail }),
       });
 
-      if (signInError) {
-        throw new Error('Os primeiros 6 dígitos do CPF estão incorretos.');
-      }
+      const data = await response.json().catch(() => ({}));
 
-      // 2. Update the user's password to the new one
-      const { error: updateAuthError } = await supabase.auth.updateUser({
-        password: password,
-      });
+      if (!response.ok) {
+        const errorMsg = data.error || data.message;
 
-      if (updateAuthError) throw updateAuthError;
+        if (response.status === 400) {
+          const lowerMsg = (errorMsg || '').toLowerCase();
+          if (lowerMsg.includes('ativada') || lowerMsg.includes('ativa')) {
+            setAccountAlreadyActive(true);
+            throw new Error(errorMsg || 'Conta já ativada. Faça login ou recupere sua senha.');
+          }
+          throw new Error(errorMsg || 'Informe um e-mail válido.');
+        }
 
-      // 3. Update customer status to approved
-      const { error: updateError } = await supabase
-        .from('customers')
-        .update({ status: 'approved' })
-        .eq('email', email);
+        if (response.status === 404) {
+          throw new Error(errorMsg || 'E-mail não encontrado. Verifique se utilizou o mesmo e-mail da compra.');
+        }
 
-      if (updateError) throw updateError;
+        if (response.status === 500) {
+          throw new Error('Erro no servidor. Tente novamente em alguns minutos.');
+        }
 
-      // 4. Save/Update user_sessions with device_id using upsert
-      if (signInData?.user) {
-        const uId = signInData.user.id;
-        const deviceId = getDeviceId();
-        const { data: dbSession } = await supabase
-          .from('user_sessions')
-          .select('*')
-          .eq('user_id', uId)
-          .maybeSingle();
+        throw new Error(errorMsg || 'Erro ao processar solicitação.');
+       }
 
-        await supabase.from('user_sessions').upsert({
-          id: dbSession?.id,
-          user_id: uId,
-          device_id: deviceId,
-          revoked: false
-        }, { onConflict: 'user_id' });
-      }
-
-      setAuthSuccess('Senha atualizada e conta ativada com sucesso!');
+      setAuthSuccess(
+        data.message ||
+          'E-mail enviado! Verifique sua caixa de entrada para cadastrar sua senha.'
+      );
     } catch (error: any) {
-      setAuthError(error.message || 'Erro ao ativar conta.');
-      // Sign out just in case it failed midway
-      await supabase.auth.signOut();
+      if (error.name === 'TypeError' && error.message?.includes('fetch')) {
+        setAuthError('Não foi possível conectar. Verifique sua internet e tente novamente.');
+      } else {
+        setAuthError(error.message || 'Erro inesperado. Tente novamente.');
+      }
     } finally {
       setLoading(false);
     }
@@ -162,39 +125,63 @@ export default function AuthScreen() {
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Batera no Tempo</h1>
           <div className="text-zinc-400 mt-2 flex flex-col items-center">
-            {isFirstAccess 
-              ? (firstAccessStep === 'email' ? <span className="text-yellow-500 font-black text-lg sm:text-xl uppercase tracking-widest">Primeiro Acesso</span> : 'Crie sua senha') 
-              : (
-                <>
-                  <span className="text-sm sm:text-base">Faça login para acessar</span>
-                  <button 
-                    type="button"
-                    onClick={() => {
-                      setIsFirstAccess(true);
-                      setFirstAccessStep('email');
-                      setAuthError('');
-                      setAuthSuccess('');
-                    }}
-                    className="mt-5 text-base sm:text-lg text-zinc-400 hover:text-yellow-500 transition-colors"
-                  >
-                    <span className="font-bold text-white">PRIMEIRA VEZ AQUI?</span> <span className="underline decoration-yellow-500/50 underline-offset-4">Cadastre-se aqui!</span>
-                  </button>
-                </>
-              )}
+            {isFirstAccess ? (
+              <>
+                <span className="text-yellow-500 font-black text-lg sm:text-xl uppercase tracking-widest mb-1">
+                  Primeiro Acesso
+                </span>
+                <span className="text-xs sm:text-sm text-zinc-400 max-w-xs text-center">
+                  Informe o e-mail usado na compra para receber o link de cadastro de senha
+                </span>
+              </>
+            ) : (
+              <>
+                <span className="text-sm sm:text-base">Faça login para acessar</span>
+                <button 
+                  type="button"
+                  onClick={() => {
+                    setIsFirstAccess(true);
+                    setAuthError('');
+                    setAuthSuccess('');
+                    setAccountAlreadyActive(false);
+                  }}
+                  className="mt-5 text-base sm:text-lg text-zinc-400 hover:text-yellow-500 transition-colors"
+                >
+                  <span className="font-bold text-white">PRIMEIRA VEZ AQUI?</span> <span className="underline decoration-yellow-500/50 underline-offset-4">Cadastre-se aqui!</span>
+                </button>
+              </>
+            )}
           </div>
         </div>
 
         <div className="bg-zinc-900/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl sm:rounded-[2rem] border border-zinc-800/50 shadow-2xl">
 
           {authError && (
-            <div className="bg-red-500/10 text-red-500 p-3 rounded mb-4 text-center">
-              {authError}
+            <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3.5 rounded-xl mb-4 text-center text-sm font-medium">
+              <p>{authError}</p>
+              {accountAlreadyActive && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowForgotPassword(true);
+                    setIsFirstAccess(false);
+                    setAuthError('');
+                    setAccountAlreadyActive(false);
+                  }}
+                  className="mt-2 text-xs font-bold text-yellow-500 hover:text-yellow-400 underline block mx-auto transition-colors"
+                >
+                  Já tem conta? Recupere sua senha
+                </button>
+              )}
             </div>
           )}
 
           {authSuccess && (
-            <div className="bg-green-500/10 text-green-500 p-3 rounded mb-4 text-center">
-              {authSuccess}
+            <div className="bg-emerald-500/10 border border-emerald-500/20 text-emerald-500 p-4 rounded-xl mb-4 text-center text-sm space-y-2">
+              <p className="font-bold">{authSuccess}</p>
+              <p className="text-xs text-zinc-400">
+                Verifique também a caixa de spam. O link expira em 24 horas.
+              </p>
             </div>
           )}
 
@@ -232,65 +219,29 @@ export default function AuthScreen() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2"
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2 disabled:opacity-50"
               >
                 {loading ? "Carregando..." : "Entrar"}
               </button>
             </form>
           ) : (
             // FIRST ACCESS FORM
-            <form onSubmit={firstAccessStep === 'email' ? handleFirstAccessEmail : handleFirstAccessPassword} className="space-y-4">
+            <form onSubmit={handleFirstAccessEmail} className="space-y-4">
               <input
                 type="email"
                 placeholder="Seu e-mail de compra"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                disabled={firstAccessStep === 'password'}
-                className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none disabled:opacity-50 disabled:cursor-not-allowed"
+                className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
                 required
               />
-
-              {firstAccessStep === 'password' && (
-                <div className="space-y-4">
-                  <input
-                    type="text"
-                    placeholder="Primeiros 6 dígitos do CPF"
-                    value={cpfPrefix}
-                    onChange={(e) => setCpfPrefix(e.target.value.replace(/\D/g, '').slice(0, 6))}
-                    className="w-full p-3.5 sm:p-4 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
-                    required
-                    maxLength={6}
-                    minLength={6}
-                  />
-
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Crie uma nova senha"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      className="w-full p-3.5 sm:p-4 pr-12 rounded-xl bg-black/50 border border-zinc-800 text-white placeholder:text-zinc-500 focus:ring-2 focus:ring-yellow-500/50 focus:border-yellow-500/50 transition-all outline-none"
-                      required
-                      minLength={6}
-                    />
-
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors p-1"
-                    >
-                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                    </button>
-                  </div>
-                </div>
-              )}
 
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2"
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold p-3.5 sm:p-4 rounded-xl transition-all active:scale-[0.98] mt-2 disabled:opacity-50"
               >
-                {loading ? "Carregando..." : (firstAccessStep === 'email' ? "Continuar" : "Criar Senha e Acessar")}
+                {loading ? "Enviando..." : (authSuccess ? "Reenviar e-mail" : "Enviar link de acesso")}
               </button>
             </form>
           )}
@@ -303,8 +254,9 @@ export default function AuthScreen() {
                   setIsFirstAccess(false);
                   setAuthError('');
                   setAuthSuccess('');
+                  setAccountAlreadyActive(false);
                 }}
-                className="text-yellow-500 hover:text-yellow-400 transition-colors mt-2"
+                className="text-yellow-500 hover:text-yellow-400 transition-colors mt-2 text-sm font-medium"
               >
                 Já tem conta? Entrar
               </button>
@@ -326,4 +278,4 @@ export default function AuthScreen() {
       </div>
     </div>
   );
-}
+}

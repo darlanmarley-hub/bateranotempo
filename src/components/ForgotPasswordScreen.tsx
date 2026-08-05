@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { KeyRound, ArrowLeft, Activity } from 'lucide-react';
+import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
 interface ForgotPasswordScreenProps {
   onBack: () => void;
@@ -17,7 +18,7 @@ export default function ForgotPasswordScreen({ onBack }: ForgotPasswordScreenPro
     setMessage(null);
 
     try {
-      const response = await fetch('https://wviioxdatdbvbwvgibjf.supabase.co/functions/v1/recovery-password', {
+      const response = await fetch(getEdgeFunctionUrl('recovery-password'), {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
