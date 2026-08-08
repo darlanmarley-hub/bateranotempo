@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock, SlidersHorizontal } from 'lucide-react';
+import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock } from 'lucide-react';
 
 export interface Loop {
   id: string;
@@ -43,20 +43,19 @@ export default function LoopsView() {
   const [selectedTradingId, setSelectedTradingId] = useState<string>(tradingLoops[0]?.id || '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [sessionTime, setSessionTime] = useState(0);
-  const [preservePitch, setPreservePitch] = useState(true);
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioUrlRef = useRef<string | null>(null);
   const sessionTimerRef = useRef<number | null>(null);
 
-  const applyPitchPreservation = (audio: HTMLAudioElement | null, preserve: boolean) => {
+  const applyPitchPreservation = (audio: HTMLAudioElement | null) => {
     if (!audio) return;
     // @ts-ignore
-    audio.preservesPitch = preserve;
+    audio.preservesPitch = true;
     // @ts-ignore
-    if (audio.mozPreservesPitch !== undefined) audio.mozPreservesPitch = preserve;
+    if (audio.mozPreservesPitch !== undefined) audio.mozPreservesPitch = true;
     // @ts-ignore
-    if (audio.webkitPreservesPitch !== undefined) audio.webkitPreservesPitch = preserve;
+    if (audio.webkitPreservesPitch !== undefined) audio.webkitPreservesPitch = true;
   };
 
   const formatTime = (seconds: number) => {
@@ -100,7 +99,7 @@ export default function LoopsView() {
           audioRef.current.load(); // Force load on mobile
         }
         audioRef.current.playbackRate = loop.playbackRate;
-        applyPitchPreservation(audioRef.current, preservePitch);
+        applyPitchPreservation(audioRef.current);
         
         const playPromise = audioRef.current.play();
         if (playPromise !== undefined) {
@@ -122,10 +121,10 @@ export default function LoopsView() {
       const loop = loops.find(l => l.id === activeLoopId);
       if (loop) {
         audioRef.current.playbackRate = loop.playbackRate;
-        applyPitchPreservation(audioRef.current, preservePitch);
+        applyPitchPreservation(audioRef.current);
       }
     }
-  }, [loops, activeLoopId, preservePitch]);
+  }, [loops, activeLoopId]);
 
   // Cleanup audio on unmount
   const bpmIntervalRef = useRef<number | null>(null);
@@ -271,22 +270,8 @@ export default function LoopsView() {
 
                   {/* Speed Controls */}
                   <div className="bg-zinc-950 rounded-2xl p-4 sm:p-5 border border-zinc-800/50 flex flex-col space-y-5">
-                    <div className="flex items-center justify-between flex-wrap gap-2">
-                      <div className="flex items-center space-x-2">
-                        <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">Andamento</span>
-                        <button 
-                          onClick={() => setPreservePitch(!preservePitch)}
-                          className={`flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-lg border transition-colors ${
-                            preservePitch 
-                              ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-400' 
-                              : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                          }`}
-                          title={preservePitch ? "Time-Stretch Ativo: Mantém o tom original do áudio ao alterar o BPM" : "Efeito Vinil Ativo: Altera o tom junto com a velocidade"}
-                        >
-                          <SlidersHorizontal size={12} />
-                          <span>{preservePitch ? "Tom Preservado" : "Efeito Vinil"}</span>
-                        </button>
-                      </div>
+                    <div className="flex items-center justify-between">
+                      <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">Andamento</span>
                       <div className="flex items-center space-x-3">
                         <button 
                           onClick={() => setBpm(loop.id, loop.baseBpm)}
@@ -406,22 +391,8 @@ export default function LoopsView() {
 
             {/* Speed Controls */}
             <div className="bg-zinc-950 rounded-2xl p-4 sm:p-5 border border-zinc-800/50 flex flex-col space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="flex items-center space-x-2">
-                  <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">Andamento</span>
-                  <button 
-                    onClick={() => setPreservePitch(!preservePitch)}
-                    className={`flex items-center space-x-1 text-[10px] font-bold uppercase tracking-wider px-2.5 py-1.5 rounded-lg border transition-colors ${
-                      preservePitch 
-                        ? 'bg-yellow-500/20 border-yellow-500/50 text-yellow-400' 
-                        : 'bg-zinc-800 border-zinc-700 text-zinc-400 hover:text-zinc-200'
-                    }`}
-                    title={preservePitch ? "Time-Stretch Ativo: Mantém o tom original do áudio ao alterar o BPM" : "Efeito Vinil Ativo: Altera o tom junto com a velocidade"}
-                  >
-                    <SlidersHorizontal size={12} />
-                    <span>{preservePitch ? "Tom Preservado" : "Efeito Vinil"}</span>
-                  </button>
-                </div>
+              <div className="flex items-center justify-between">
+                <span className="text-zinc-400 text-sm font-bold uppercase tracking-wider">Andamento</span>
                 <div className="flex items-center space-x-3">
                   <button 
                     onClick={() => setBpm(loop.id, loop.baseBpm)}
