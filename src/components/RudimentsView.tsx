@@ -963,11 +963,11 @@ export default function RudimentsView({
             videoEl.currentTime = 0;
             videoEl.playbackRate = playbackRates[rudiment.id] || 1;
             // @ts-ignore
-            videoEl.preservesPitch = false;
+            videoEl.preservesPitch = true;
             // @ts-ignore
-            if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = false;
+            if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = true;
             // @ts-ignore
-            if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = false;
+            if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = true;
             const playPromise = videoEl.play();
             if (playPromise !== undefined) {
               playPromise.catch(e => {
@@ -985,11 +985,11 @@ export default function RudimentsView({
           audioRef.current.src = rudiment.audioUrl;
           audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
           // @ts-ignore
-          audioRef.current.preservesPitch = false;
+          audioRef.current.preservesPitch = true;
           // @ts-ignore
-          if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
+          if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = true;
           // @ts-ignore
-          if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
+          if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = true;
           audioRef.current.load();
           
           const playPromise = audioRef.current.play();
