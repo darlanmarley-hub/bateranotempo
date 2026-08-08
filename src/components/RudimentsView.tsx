@@ -810,6 +810,16 @@ export default function RudimentsView({
     localStorage.setItem('customSchedules', JSON.stringify(customSchedules));
   }, [customSchedules]);
 
+  const applyMediaPitchPreservation = (el: HTMLMediaElement | null) => {
+    if (!el) return;
+    // @ts-ignore
+    el.preservesPitch = true;
+    // @ts-ignore
+    if (el.mozPreservesPitch !== undefined) el.mozPreservesPitch = true;
+    // @ts-ignore
+    if (el.webkitPreservesPitch !== undefined) el.webkitPreservesPitch = true;
+  };
+
   // Update playback rate when it changes
   useEffect(() => {
     if (activeId) {
@@ -819,21 +829,11 @@ export default function RudimentsView({
         const videoEl = document.getElementById(`video-${activeId}`) as HTMLVideoElement;
         if (videoEl) {
           videoEl.playbackRate = rate;
-          // @ts-ignore
-          videoEl.preservesPitch = false;
-          // @ts-ignore
-          if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = false;
-          // @ts-ignore
-          if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = false;
+          applyMediaPitchPreservation(videoEl);
         }
       } else if (audioRef.current) {
         audioRef.current.playbackRate = rate;
-        // @ts-ignore
-        audioRef.current.preservesPitch = false;
-        // @ts-ignore
-        if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = false;
-        // @ts-ignore
-        if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = false;
+        applyMediaPitchPreservation(audioRef.current);
       }
     }
   }, [playbackRates, activeId]);
@@ -1233,11 +1233,14 @@ export default function RudimentsView({
                                 setCurrentTime(e.currentTarget.currentTime);
                               }
                             }}
-                            onPlay={() => {
+                            onPlay={(e) => {
                               setActiveId(rudiment.id);
                               setIsPlaying(true);
                               setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
                               audioRef.current?.pause();
+                              const rate = playbackRates[rudiment.id] || 1;
+                              e.currentTarget.playbackRate = rate;
+                              applyMediaPitchPreservation(e.currentTarget);
                             }}
                             onPause={() => {
                               if (activeId === rudiment.id) setIsPlaying(false);
