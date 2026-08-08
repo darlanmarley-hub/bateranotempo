@@ -1080,7 +1080,7 @@ export default function RudimentsView({
               <option value="rudiments">40 Rudimentos</option>
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
-              <option value="paradiddles">Paradiddle Single</option>
+              <option value="paradiddles">Paradiddles Singles</option>
               <option value="schedules">Cronogramas</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
             </select>
