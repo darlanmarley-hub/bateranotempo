@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
-import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw, Download, Camera, Trash2, CheckCircle2, Loader2 } from 'lucide-react';
+import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw, Download, Camera, Trash2, CheckCircle2, Loader2, Smartphone } from 'lucide-react';
 
 export default function ProfileView() {
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -288,6 +288,56 @@ export default function ProfileView() {
           <p className="text-zinc-400 text-sm">
             Sua conta está pronta para salvar seus cronogramas, recordes e setlists na nuvem.
           </p>
+        </div>
+
+        {/* INSTALLATION GUIDE CARD */}
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg">
+          <h3 className="text-lg font-bold text-white mb-4 flex items-center gap-2">
+            <Smartphone size={20} className="text-yellow-500" />
+            Como Adicionar à Tela Inicial
+          </h3>
+
+          <div className="space-y-4">
+            {/* Android Instructions */}
+            <div className="bg-zinc-800/50 rounded-2xl p-4 border border-zinc-700/50">
+              <h4 className="text-yellow-400 font-bold text-sm mb-2 flex items-center gap-2">
+                <Smartphone size={16} className="text-yellow-400" />
+                Como fazer no Android (Google Chrome)
+              </h4>
+              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium">
+                <li>Abra o Google Chrome e entre no site.</li>
+                <li>Toque nos três pontos no canto superior direito.</li>
+                <li>Procure por <strong className="text-white font-semibold">Adicionar à tela inicial</strong> ou <strong className="text-white font-semibold">Instalar aplicativo</strong>.</li>
+                <li>Confirme o nome do atalho e toque em <strong className="text-white font-semibold">Adicionar</strong>.</li>
+              </ol>
+            </div>
+
+            {/* iPhone Instructions */}
+            <div className="bg-zinc-800/50 rounded-2xl p-4 border border-zinc-700/50">
+              <h4 className="text-yellow-400 font-bold text-sm mb-2 flex items-center gap-2">
+                <Smartphone size={16} className="text-yellow-400" />
+                Como fazer no iPhone (Safari)
+              </h4>
+              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium mb-4">
+                <li>Abra o Safari e acesse o site desejado.</li>
+                <li>Toque no botão de compartilhamento (o ícone de quadrado com uma seta para cima na barra inferior).</li>
+                <li>Role a lista para baixo e toque em <strong className="text-white font-semibold">Adicionar à Tela de Início</strong>.</li>
+                <li>Confirme o nome e toque em <strong className="text-white font-semibold">Adicionar</strong> no canto superior direito.</li>
+              </ol>
+
+              {/* Video demonstration behaving like a GIF */}
+              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-lg bg-black">
+                <video
+                  src="/Iphone-Safari.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-auto object-cover rounded-2xl"
+                />
+              </div>
+            </div>
+          </div>
         </div>
 
         {/* TROUBLESHOOTING CARD */}
