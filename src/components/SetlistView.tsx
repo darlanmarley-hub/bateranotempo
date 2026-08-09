@@ -618,9 +618,14 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   return (
     <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-24 sm:pb-28">
-      <div className="flex items-center space-x-3 mb-2">
-        <FolderOpen size={28} className="text-yellow-500" />
-        <h2 className="text-2xl font-black text-white tracking-tight">Setlist</h2>
+      <div>
+        <div className="flex items-center space-x-3">
+          <FolderOpen size={28} className="text-yellow-500" />
+          <h2 className="text-2xl font-black text-white tracking-tight">Setlist</h2>
+        </div>
+        <p className="text-zinc-400 text-xs sm:text-sm mt-1">
+          Salve aqui andamentos de músicas e estudos
+        </p>
       </div>
 
       <div className="flex bg-zinc-900 rounded-xl p-1">
