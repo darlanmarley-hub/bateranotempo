@@ -33,27 +33,36 @@ export default function App() {
   const [currentBeat, setCurrentBeat] = useState(0);
   const [showUpdateNotice, setShowUpdateNotice] = useState(false);
 
-  // Check 30 days inactivity / last action for update notice
+  // Check 30 days inactivity since last Recarregar App
   useEffect(() => {
     const lastVisitStr = localStorage.getItem('batera_last_visit');
     const now = Date.now();
     const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
     if (!lastVisitStr) {
-      // Exibe a partir de agora se ainda não foi fechado/recarregado
+      // O aviso aparece ate que a pessoa clique em perfil/recarregar app
       setShowUpdateNotice(true);
     } else {
       const lastVisit = parseInt(lastVisitStr, 10);
-      if (!isNaN(lastVisit) && (now - lastVisit >= THIRTY_DAYS_MS)) {
+      if (isNaN(lastVisit) || (now - lastVisit >= THIRTY_DAYS_MS)) {
         setShowUpdateNotice(true);
       }
     }
   }, []);
 
   const handleCloseNotice = () => {
+    // Fecha apenas no momento atual, mas continua aparecendo até recarregar o app
     setShowUpdateNotice(false);
-    // Salva o momento do fechamento para reaparecer apenas após 30 dias
+  };
+
+  const handleGoToProfileReload = () => {
+    setShowUpdateNotice(false);
+    setActiveTab('profile');
+  };
+
+  const handleReloadNow = () => {
     localStorage.setItem('batera_last_visit', Date.now().toString());
+    window.location.reload();
   };
   
   // Authentication check
@@ -766,12 +775,22 @@ export default function App() {
               Atualize sempre seu app, no menu <strong className="text-yellow-400">Perfil/Recarregar App</strong>
             </p>
 
-            <button
-              onClick={handleCloseNotice}
-              className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg active:scale-95 text-sm"
-            >
-              Entendi, usar app
-            </button>
+            <div className="w-full space-y-2.5">
+              <button
+                onClick={handleReloadNow}
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg active:scale-95 text-sm flex items-center justify-center space-x-2"
+              >
+                <RefreshCw size={18} />
+                <span>Recarregar App Agora</span>
+              </button>
+
+              <button
+                onClick={handleGoToProfileReload}
+                className="w-full bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-6 rounded-xl transition-all text-xs"
+              >
+                Ir para Perfil
+              </button>
+            </div>
           </div>
         </div>
       )}
