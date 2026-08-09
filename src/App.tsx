@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
@@ -31,6 +31,27 @@ export default function App() {
   const [isEngineReady, setIsEngineReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
+  const [showUpdateNotice, setShowUpdateNotice] = useState(false);
+
+  // Check 1 week inactivity for update notice
+  useEffect(() => {
+    const lastVisitStr = localStorage.getItem('batera_last_visit');
+    const now = Date.now();
+    const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+
+    if (lastVisitStr) {
+      const lastVisit = parseInt(lastVisitStr, 10);
+      if (!isNaN(lastVisit) && (now - lastVisit >= ONE_WEEK_MS)) {
+        setShowUpdateNotice(true);
+      }
+    }
+    localStorage.setItem('batera_last_visit', now.toString());
+  }, []);
+
+  const handleCloseNotice = () => {
+    setShowUpdateNotice(false);
+    localStorage.setItem('batera_last_visit', Date.now().toString());
+  };
   
   // Authentication check
   useEffect(() => {
@@ -716,6 +737,38 @@ export default function App() {
                 Salvar Música
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* UPDATE REMINDER MODAL OVER METRONOME */}
+      {showUpdateNotice && activeTab === 'metronome' && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl shadow-yellow-500/10 relative overflow-hidden flex flex-col items-center">
+            <button
+              onClick={handleCloseNotice}
+              className="absolute top-4 right-4 text-zinc-500 hover:text-white p-2 rounded-full hover:bg-zinc-800 transition-colors"
+              title="Fechar"
+            >
+              <X size={20} />
+            </button>
+
+            <div className="w-16 h-16 rounded-full bg-yellow-500/10 border border-yellow-500/20 flex items-center justify-center text-yellow-500 mb-4 shadow-lg">
+              <RefreshCw size={28} />
+            </div>
+
+            <h3 className="text-xl font-bold text-white mb-2">Aviso de Atualização</h3>
+
+            <p className="text-zinc-300 text-sm leading-relaxed mb-6 font-medium">
+              Atualize sempre seu app, no menu <strong className="text-yellow-400">Perfil/Recarregar App</strong>
+            </p>
+
+            <button
+              onClick={handleCloseNotice}
+              className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-bold py-3.5 px-6 rounded-xl transition-all shadow-lg active:scale-95 text-sm"
+            >
+              Entendi, usar app
+            </button>
           </div>
         </div>
       )}
