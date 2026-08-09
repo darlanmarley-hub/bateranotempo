@@ -33,23 +33,26 @@ export default function App() {
   const [currentBeat, setCurrentBeat] = useState(0);
   const [showUpdateNotice, setShowUpdateNotice] = useState(false);
 
-  // Check 1 week inactivity for update notice
+  // Check 30 days inactivity / last action for update notice
   useEffect(() => {
     const lastVisitStr = localStorage.getItem('batera_last_visit');
     const now = Date.now();
-    const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
 
-    if (lastVisitStr) {
+    if (!lastVisitStr) {
+      // Exibe a partir de agora se ainda não foi fechado/recarregado
+      setShowUpdateNotice(true);
+    } else {
       const lastVisit = parseInt(lastVisitStr, 10);
-      if (!isNaN(lastVisit) && (now - lastVisit >= ONE_WEEK_MS)) {
+      if (!isNaN(lastVisit) && (now - lastVisit >= THIRTY_DAYS_MS)) {
         setShowUpdateNotice(true);
       }
     }
-    localStorage.setItem('batera_last_visit', now.toString());
   }, []);
 
   const handleCloseNotice = () => {
     setShowUpdateNotice(false);
+    // Salva o momento do fechamento para reaparecer apenas após 30 dias
     localStorage.setItem('batera_last_visit', Date.now().toString());
   };
   

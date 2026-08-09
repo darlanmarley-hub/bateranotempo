@@ -13,6 +13,7 @@ export default function ProfileView() {
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
 
   const handleRefresh = () => {
+    localStorage.setItem('batera_last_visit', Date.now().toString());
     window.location.reload();
   };
 
@@ -161,6 +162,7 @@ export default function ProfileView() {
   };
 
   const handleLogout = async () => {
+    localStorage.setItem('batera_last_visit', Date.now().toString());
     await supabase.auth.signOut({ scope: 'local' });
   };
 
