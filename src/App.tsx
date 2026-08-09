@@ -427,7 +427,7 @@ export default function App() {
 
   const tabs = [
     { id: 'metronome', icon: <Activity size={24} />, label: 'Metrônomo' },
-    { id: 'setlists', icon: <ListMusic size={24} />, label: 'Shows' },
+    { id: 'setlists', icon: <ListMusic size={24} />, label: 'Setlist' },
     { id: 'loops', icon: <Repeat size={24} />, label: 'Áudios' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
@@ -624,13 +624,13 @@ export default function App() {
                   onClick={() => setSaveType('show')}
                   className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${saveType === 'show' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
                 >
-                  Show
+                  Shows
                 </button>
                 <button
                   onClick={() => setSaveType('study')}
                   className={`flex-1 py-2 text-sm font-bold rounded-lg transition-colors ${saveType === 'study' ? 'bg-yellow-500 text-black' : 'text-zinc-400 hover:text-white'}`}
                 >
-                  Estudo
+                  Estudos
                 </button>
               </div>
 
@@ -641,13 +641,13 @@ export default function App() {
                   type="text"
                   value={saveSongName}
                   onChange={e => setSaveSongName(e.target.value)}
-                  placeholder={saveType === 'show' ? "Ex: Abertura do Show" : "Ex: Aquecimento 1"}
+                  placeholder={saveType === 'show' ? "Ex: Música 1" : "Ex: Aquecimento 1"}
                   className="w-full bg-zinc-950 text-white rounded-xl px-4 py-3 border border-zinc-800 focus:border-yellow-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Salvar em qual {saveType === 'show' ? 'Show' : 'Estudo'} (Pasta)?</label>
+                <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Salvar em qual {saveType === 'show' ? 'Setlist' : 'Estudo'} (Pasta)?</label>
                 <select
                   value={saveSetlistId}
                   onChange={e => setSaveSetlistId(e.target.value)}
@@ -656,13 +656,13 @@ export default function App() {
                   {setlists.filter(s => (s.type || 'show') === saveType).map(s => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
-                  <option value="new">+ Criar Novo {saveType === 'show' ? 'Show' : 'Estudo'}</option>
+                  <option value="new">+ Criar Novo {saveType === 'show' ? 'Setlist' : 'Estudo'}</option>
                 </select>
               </div>
 
               {saveSetlistId === 'new' && (
                 <div>
-                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Novo {saveType === 'show' ? 'Show' : 'Estudo'}</label>
+                  <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do Novo {saveType === 'show' ? 'Setlist' : 'Estudo'}</label>
                   <input
                     type="text"
                     value={newSetlistName}

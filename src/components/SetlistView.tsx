@@ -620,7 +620,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-24 sm:pb-28">
       <div className="flex items-center space-x-3 mb-2">
         <FolderOpen size={28} className="text-yellow-500" />
-        <h2 className="text-2xl font-black text-white tracking-tight">Repertório</h2>
+        <h2 className="text-2xl font-black text-white tracking-tight">Setlist</h2>
       </div>
 
       <div className="flex bg-zinc-900 rounded-xl p-1">
@@ -657,7 +657,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         ))}
         {setlists.filter(s => (s.type || 'show') === viewType).length === 0 && !isAddingSetlist && (
           <div className="text-center py-8 text-zinc-500">
-            Nenhum {viewType === 'show' ? 'show' : 'estudo'} criado.
+            Nenhum {viewType === 'show' ? 'setlist' : 'estudo'} criado.
           </div>
         )}
       </div>
@@ -665,12 +665,12 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       {!isAddingSetlist ? (
         <button onClick={() => setIsAddingSetlist(true)} className="w-full py-4 border-2 border-dashed border-zinc-800 rounded-2xl text-zinc-500 font-bold hover:border-zinc-600 hover:text-zinc-300 transition-colors flex items-center justify-center space-x-2">
           <Plus size={20} />
-          <span>Novo {viewType === 'show' ? 'Show' : 'Estudo'} (Pasta)</span>
+          <span>Novo {viewType === 'show' ? 'Setlist' : 'Estudo'} (Pasta)</span>
         </button>
       ) : (
         <div className="bg-zinc-900 p-4 rounded-2xl border border-zinc-800 space-y-4">
           <div>
-            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do {viewType === 'show' ? 'Show' : 'Estudo'}</label>
+            <label className="text-zinc-500 text-xs uppercase font-bold tracking-wider mb-2 block">Nome do {viewType === 'show' ? 'Setlist' : 'Estudo'}</label>
             <input
               autoFocus
               type="text"

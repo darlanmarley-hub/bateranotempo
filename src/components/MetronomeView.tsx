@@ -310,7 +310,7 @@ export default function MetronomeView({
             className="px-6 py-3 rounded-full border border-yellow-500 text-yellow-500 hover:bg-yellow-500 hover:text-black transition-all font-medium tracking-wide uppercase text-sm flex items-center justify-center space-x-2 w-full"
           >
             <Save size={16} />
-            <span>Salvar no Show</span>
+            <span>Salvar em Setlist</span>
           </button>
         </div>
       </div>
