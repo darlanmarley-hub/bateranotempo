@@ -743,7 +743,10 @@ export default function RudimentsView({
         engine.stop();
         if (setIsMetronomePlaying) setIsMetronomePlaying(false);
       } else {
-        document.querySelectorAll('video').forEach(v => v.pause());
+        document.querySelectorAll('video').forEach(v => {
+          v.pause();
+          v.currentTime = 0;
+        });
         if (audioRef.current) audioRef.current.pause();
         setIsPlaying(false);
 
@@ -925,9 +928,13 @@ export default function RudimentsView({
       setCountdown(null);
       if (rudiment.videoUrl) {
         const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-        videoEl?.pause();
+        if (videoEl) {
+          videoEl.pause();
+          videoEl.currentTime = 0;
+        }
       } else if (audioRef.current) {
         audioRef.current.pause();
+        audioRef.current.currentTime = 0;
       }
     } else {
       setActiveId(rudiment.id);
@@ -1245,9 +1252,10 @@ export default function RudimentsView({
                             onPause={() => {
                               if (activeId === rudiment.id) setIsPlaying(false);
                             }}
-                            onEnded={() => {
+                            onEnded={(e) => {
                               if (activeId === rudiment.id) setIsPlaying(false);
                               setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: true }));
+                              e.currentTarget.currentTime = 0;
                             }}
                           />
                       {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
