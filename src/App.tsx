@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw, WifiOff } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
@@ -27,6 +27,18 @@ export default function App() {
   const [isApproved, setIsApproved] = useState<boolean | null>(null);
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
+  const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
+
+  useEffect(() => {
+    const handleOnline = () => setIsOnline(true);
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, []);
   const engineRef = useRef<MetronomeEngine | null>(null);
   const [isEngineReady, setIsEngineReady] = useState(false);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -87,12 +99,31 @@ export default function App() {
           supabase.auth.signOut({ scope: 'local' });
         }
       }
-      setUser(session?.user ?? null);
+      if (session?.user) {
+        setUser(session.user);
+        localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+      } else if (!navigator.onLine) {
+        const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+        if (cachedAuthStr) {
+          try {
+            const cached = JSON.parse(cachedAuthStr);
+            if (cached.user) {
+              setUser(cached.user);
+              setIsApproved(cached.isApproved ?? true);
+            }
+          } catch (e) {}
+        }
+      } else {
+        setUser(null);
+      }
       setAuthLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setUser(session?.user ?? null);
+      if (session?.user) {
+        localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+      }
       if (event === 'PASSWORD_RECOVERY') {
         setRequirePasswordSetup(true);
       }
@@ -104,6 +135,12 @@ export default function App() {
   // Reusable callback to check user and device status
   const checkAccess = useCallback(async () => {
     if (!user || !user.email) return;
+
+    if (!navigator.onLine) {
+      setIsApproved(true);
+      setDeviceBlocked(false);
+      return;
+    }
 
     try {
       const { data } = await supabase
@@ -137,6 +174,7 @@ export default function App() {
         }, { onConflict: 'user_id' });
         setIsApproved(true);
         setDeviceBlocked(false);
+        localStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
       } else {
         if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
           setDeviceBlocked(true);
@@ -144,11 +182,13 @@ export default function App() {
         } else {
           setDeviceBlocked(false);
           setIsApproved(true);
+          localStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
         }
       }
     } catch (e) {
       console.error('Error verifying user_session:', e);
       setIsApproved(true); // default to allowed under safety fallback
+      setDeviceBlocked(false);
     }
   }, [user]);
 
@@ -563,6 +603,12 @@ export default function App() {
 
   return (
     <div className="flex flex-col h-[100dvh] bg-black text-white font-sans overflow-hidden">
+      {!isOnline && (
+        <div className="bg-amber-500 text-black text-xs font-black px-4 py-2 text-center flex items-center justify-center space-x-2 shrink-0 z-50 shadow-lg border-b border-amber-600">
+          <WifiOff size={16} />
+          <span>Modo Offline — Reproduzindo dados e áudios salvos localmente</span>
+        </div>
+      )}
       {/* Main Content Area */}
       <div className="flex-1 overflow-hidden relative">
         {activeTab === 'metronome' && engineRef.current && (

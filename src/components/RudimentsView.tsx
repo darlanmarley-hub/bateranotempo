@@ -1,8 +1,9 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity, Check, Loader2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
+import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds } from '../utils/offlineCache';
 
 export interface Rudiment {
   id: string;
@@ -953,7 +954,7 @@ export default function RudimentsView({
         }
       }
       
-      const startMedia = () => {
+      const startMedia = async () => {
         setIsPlaying(true);
         setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
         if (rudiment.videoUrl) {
@@ -969,12 +970,7 @@ export default function RudimentsView({
           if (videoEl) {
             videoEl.currentTime = 0;
             videoEl.playbackRate = playbackRates[rudiment.id] || 1;
-            // @ts-ignore
-            videoEl.preservesPitch = true;
-            // @ts-ignore
-            if (videoEl.mozPreservesPitch !== undefined) videoEl.mozPreservesPitch = true;
-            // @ts-ignore
-            if (videoEl.webkitPreservesPitch !== undefined) videoEl.webkitPreservesPitch = true;
+            applyMediaPitchPreservation(videoEl);
             const playPromise = videoEl.play();
             if (playPromise !== undefined) {
               playPromise.catch(e => {
@@ -989,14 +985,10 @@ export default function RudimentsView({
           // Pause any playing videos
           document.querySelectorAll('video').forEach(v => v.pause());
           
-          audioRef.current.src = rudiment.audioUrl;
+          const playableUrl = await getPlayableAudioUrl(`rudiment_${rudiment.id}`, rudiment.audioUrl);
+          audioRef.current.src = playableUrl;
           audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
-          // @ts-ignore
-          audioRef.current.preservesPitch = true;
-          // @ts-ignore
-          if (audioRef.current.mozPreservesPitch !== undefined) audioRef.current.mozPreservesPitch = true;
-          // @ts-ignore
-          if (audioRef.current.webkitPreservesPitch !== undefined) audioRef.current.webkitPreservesPitch = true;
+          applyMediaPitchPreservation(audioRef.current);
           audioRef.current.load();
           
           const playPromise = audioRef.current.play();

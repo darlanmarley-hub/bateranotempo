@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock } from 'lucide-react';
+import { Play, Square, Plus, Minus, Music, Repeat, RotateCcw, Clock, Download, Check, Trash2, Loader2 } from 'lucide-react';
+import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds } from '../utils/offlineCache';
 
 export interface Loop {
   id: string;
@@ -43,10 +44,50 @@ export default function LoopsView() {
   const [selectedTradingId, setSelectedTradingId] = useState<string>(tradingLoops[0]?.id || '');
   const [isPlaying, setIsPlaying] = useState(false);
   const [sessionTime, setSessionTime] = useState(0);
+
+  // Offline audio states
+  const [downloadedIds, setDownloadedIds] = useState<Set<string>>(new Set());
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
   
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const currentAudioUrlRef = useRef<string | null>(null);
   const sessionTimerRef = useRef<number | null>(null);
+
+  // Load list of downloaded loops from IndexedDB on mount
+  useEffect(() => {
+    getAllDownloadedAudioIds().then(ids => {
+      setDownloadedIds(new Set(ids));
+    });
+  }, []);
+
+  const handleToggleDownload = async (loop: Loop) => {
+    const isDownloaded = downloadedIds.has(loop.id);
+    if (isDownloaded) {
+      const ok = await removeOfflineAudio(loop.id);
+      if (ok) {
+        setDownloadedIds(prev => {
+          const next = new Set(prev);
+          next.delete(loop.id);
+          return next;
+        });
+      }
+    } else {
+      setDownloadProgress(prev => ({ ...prev, [loop.id]: 1 }));
+      const success = await saveAudioOffline(loop.id, loop.filename, loop.name, (prog) => {
+        setDownloadProgress(prev => ({ ...prev, [loop.id]: prog }));
+      });
+      setDownloadProgress(prev => {
+        const next = { ...prev };
+        delete next[loop.id];
+        return next;
+      });
+      if (success) {
+        setDownloadedIds(prev => new Set(prev).add(loop.id));
+      } else {
+        alert('Não foi possível baixar o áudio para uso offline. Verifique a conexão.');
+      }
+    }
+  };
 
   const applyPitchPreservation = (audio: HTMLAudioElement | null) => {
     if (!audio) return;
@@ -67,7 +108,7 @@ export default function LoopsView() {
   // Group loops by style
   const styles = Array.from(new Set(loops.map(l => l.style)));
 
-  const togglePlay = (loop: Loop) => {
+  const togglePlay = async (loop: Loop) => {
     if (activeLoopId === loop.id && isPlaying) {
       setIsPlaying(false);
       if (audioRef.current) {
@@ -92,7 +133,7 @@ export default function LoopsView() {
       }, 1000);
       
       if (audioRef.current) {
-        const audioUrl = loop.filename;
+        const audioUrl = await getPlayableAudioUrl(loop.id, loop.filename);
         if (currentAudioUrlRef.current !== audioUrl) {
           audioRef.current.src = audioUrl;
           currentAudioUrlRef.current = audioUrl;
@@ -107,7 +148,7 @@ export default function LoopsView() {
             console.error("Audio play error:", e);
             setIsPlaying(false);
             if (e.name === 'NotSupportedError' || e.message.includes('src')) {
-              alert(`Arquivo de áudio não encontrado ou formato não suportado: ${loop.filename}`);
+              alert(`Arquivo de áudio não encontrado ou formato não suportado.`);
             }
           });
         }
@@ -252,20 +293,50 @@ export default function LoopsView() {
                       </div>
                     </div>
                     
-                    <button 
-                      onClick={() => togglePlay(loop)}
-                      className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shrink-0 shadow-lg ${
-                        activeLoopId === loop.id && isPlaying 
-                          ? 'bg-red-500 text-white shadow-red-500/20' 
-                          : 'bg-yellow-500 text-black shadow-yellow-500/20'
-                      }`}
-                    >
-                      {activeLoopId === loop.id && isPlaying ? (
-                        <Square size={24} fill="currentColor" />
-                      ) : (
-                        <Play size={28} fill="currentColor" className="ml-1" />
-                      )}
-                    </button>
+                    <div className="flex items-center space-x-2 shrink-0">
+                      <button
+                        onClick={() => handleToggleDownload(loop)}
+                        disabled={downloadProgress[loop.id] !== undefined}
+                        className={`p-3.5 rounded-2xl flex items-center justify-center transition-all ${
+                          downloadedIds.has(loop.id)
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30'
+                            : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-yellow-400 border border-zinc-700/60'
+                        }`}
+                        title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Salvar para usar offline"}
+                      >
+                        {downloadProgress[loop.id] !== undefined ? (
+                          <div className="flex items-center space-x-1.5 px-1">
+                            <Loader2 size={18} className="animate-spin text-yellow-500" />
+                            <span className="text-[11px] font-mono font-bold text-yellow-400">{downloadProgress[loop.id]}%</span>
+                          </div>
+                        ) : downloadedIds.has(loop.id) ? (
+                          <div className="flex items-center space-x-1">
+                            <Check size={18} className="text-emerald-400" />
+                            <span className="text-xs font-bold text-emerald-400 hidden sm:inline">Offline</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center space-x-1">
+                            <Download size={18} />
+                            <span className="text-xs font-bold hidden sm:inline">Salvar</span>
+                          </div>
+                        )}
+                      </button>
+
+                      <button 
+                        onClick={() => togglePlay(loop)}
+                        className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shrink-0 shadow-lg ${
+                          activeLoopId === loop.id && isPlaying 
+                            ? 'bg-red-500 text-white shadow-red-500/20' 
+                            : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                        }`}
+                      >
+                        {activeLoopId === loop.id && isPlaying ? (
+                          <Square size={24} fill="currentColor" />
+                        ) : (
+                          <Play size={28} fill="currentColor" className="ml-1" />
+                        )}
+                      </button>
+                    </div>
                   </div>
 
                   {/* Speed Controls */}
@@ -373,20 +444,50 @@ export default function LoopsView() {
                 <span className="text-white font-black text-lg sm:text-xl truncate">{loop.name}</span>
               </div>
               
-              <button 
-                onClick={() => togglePlay(loop)}
-                className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shrink-0 shadow-lg ${
-                  activeLoopId === loop.id && isPlaying 
-                    ? 'bg-red-500 text-white shadow-red-500/20' 
-                    : 'bg-yellow-500 text-black shadow-yellow-500/20'
-                }`}
-              >
-                {activeLoopId === loop.id && isPlaying ? (
-                  <Square size={24} fill="currentColor" />
-                ) : (
-                  <Play size={28} fill="currentColor" className="ml-1" />
-                )}
-              </button>
+              <div className="flex items-center space-x-2 shrink-0">
+                <button
+                  onClick={() => handleToggleDownload(loop)}
+                  disabled={downloadProgress[loop.id] !== undefined}
+                  className={`p-3.5 rounded-2xl flex items-center justify-center transition-all ${
+                    downloadedIds.has(loop.id)
+                      ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30'
+                      : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-yellow-400 border border-zinc-700/60'
+                  }`}
+                  title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Salvar para usar offline"}
+                >
+                  {downloadProgress[loop.id] !== undefined ? (
+                    <div className="flex items-center space-x-1.5 px-1">
+                      <Loader2 size={18} className="animate-spin text-yellow-500" />
+                      <span className="text-[11px] font-mono font-bold text-yellow-400">{downloadProgress[loop.id]}%</span>
+                    </div>
+                  ) : downloadedIds.has(loop.id) ? (
+                    <div className="flex items-center space-x-1">
+                      <Check size={18} className="text-emerald-400" />
+                      <span className="text-xs font-bold text-emerald-400 hidden sm:inline">Offline</span>
+                    </div>
+                  ) : (
+                    <div className="flex items-center space-x-1">
+                      <Download size={18} />
+                      <span className="text-xs font-bold hidden sm:inline">Salvar</span>
+                    </div>
+                  )}
+                </button>
+
+                <button 
+                  onClick={() => togglePlay(loop)}
+                  className={`w-14 h-14 sm:w-16 sm:h-16 rounded-full flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shrink-0 shadow-lg ${
+                    activeLoopId === loop.id && isPlaying 
+                      ? 'bg-red-500 text-white shadow-red-500/20' 
+                      : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                  }`}
+                >
+                  {activeLoopId === loop.id && isPlaying ? (
+                    <Square size={24} fill="currentColor" />
+                  ) : (
+                    <Play size={28} fill="currentColor" className="ml-1" />
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* Speed Controls */}
