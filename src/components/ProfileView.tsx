@@ -337,19 +337,9 @@ export default function ProfileView() {
           {/* TAB CONTENT */}
           {installTab === 'android' ? (
             <div className="bg-zinc-800/50 rounded-2xl p-4 sm:p-5 border border-zinc-700/50 space-y-4 animate-in fade-in duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="bg-amber-500/20 text-amber-400 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border border-amber-500/30 uppercase tracking-wider">
-                    Android
-                  </span>
-                  <h4 className="text-white font-bold text-xs sm:text-sm">
-                    Como fazer no Android (Google Chrome)
-                  </h4>
-                </div>
-                <span className="text-[10px] font-bold text-zinc-400 bg-zinc-700/50 px-2 py-0.5 rounded border border-zinc-600/40 uppercase">
-                  • GIF
-                </span>
-              </div>
+              <h4 className="text-white font-bold text-sm sm:text-base">
+                Como fazer no Android (Google Chrome)
+              </h4>
 
               <ol className="text-zinc-300 text-xs sm:text-sm space-y-2 list-decimal list-inside marker:text-yellow-500 font-medium">
                 <li>Abra o Google Chrome e entre no site.</li>
@@ -372,19 +362,9 @@ export default function ProfileView() {
             </div>
           ) : (
             <div className="bg-zinc-800/50 rounded-2xl p-4 sm:p-5 border border-zinc-700/50 space-y-4 animate-in fade-in duration-200">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="bg-amber-500/20 text-amber-400 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border border-amber-500/30 uppercase tracking-wider">
-                    iPhone
-                  </span>
-                  <h4 className="text-white font-bold text-xs sm:text-sm">
-                    Como fazer no iPhone (Safari)
-                  </h4>
-                </div>
-                <span className="text-[10px] font-bold text-zinc-400 bg-zinc-700/50 px-2 py-0.5 rounded border border-zinc-600/40 uppercase">
-                  • GIF
-                </span>
-              </div>
+              <h4 className="text-white font-bold text-sm sm:text-base">
+                Como fazer no iPhone (Safari)
+              </h4>
 
               <ol className="text-zinc-300 text-xs sm:text-sm space-y-2 list-decimal list-inside marker:text-yellow-500 font-medium">
                 <li>Abra o Safari e acesse o site desejado.</li>
