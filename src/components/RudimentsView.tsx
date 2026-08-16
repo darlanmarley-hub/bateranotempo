@@ -1232,7 +1232,7 @@ export default function RudimentsView({
                                 ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50'
                                 : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-yellow-400'
                             }`}
-                            title={downloadedIds.has(rudiment.id) ? "Salvo offline (Clique para remover)" : "Salvar vídeo/áudio offline"}
+                            title={downloadedIds.has(rudiment.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
                           >
                             {downloadProgress[rudiment.id] !== undefined ? (
                               <>
@@ -1247,7 +1247,7 @@ export default function RudimentsView({
                             ) : (
                               <>
                                 <Download size={16} />
-                                <span>Salvar</span>
+                                <span>Baixar para offline</span>
                               </>
                             )}
                           </button>

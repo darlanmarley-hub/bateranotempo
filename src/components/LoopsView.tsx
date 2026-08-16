@@ -302,7 +302,7 @@ export default function LoopsView() {
                             ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30'
                             : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-yellow-400 border border-zinc-700/60'
                         }`}
-                        title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Salvar para usar offline"}
+                        title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
                       >
                         {downloadProgress[loop.id] !== undefined ? (
                           <div className="flex items-center space-x-1.5 px-1">
@@ -317,7 +317,7 @@ export default function LoopsView() {
                         ) : (
                           <div className="flex items-center space-x-1">
                             <Download size={18} />
-                            <span className="text-xs font-bold hidden sm:inline">Salvar</span>
+                            <span className="text-xs font-bold hidden sm:inline">Baixar para offline</span>
                           </div>
                         )}
                       </button>
@@ -453,7 +453,7 @@ export default function LoopsView() {
                       ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30'
                       : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-yellow-400 border border-zinc-700/60'
                   }`}
-                  title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Salvar para usar offline"}
+                  title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
                 >
                   {downloadProgress[loop.id] !== undefined ? (
                     <div className="flex items-center space-x-1.5 px-1">
@@ -468,7 +468,7 @@ export default function LoopsView() {
                   ) : (
                     <div className="flex items-center space-x-1">
                       <Download size={18} />
-                      <span className="text-xs font-bold hidden sm:inline">Salvar</span>
+                      <span className="text-xs font-bold hidden sm:inline">Baixar para offline</span>
                     </div>
                   )}
                 </button>
