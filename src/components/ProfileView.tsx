@@ -306,12 +306,24 @@ export default function ProfileView() {
                 <Smartphone size={16} className="text-yellow-400" />
                 Como fazer no Android (Google Chrome)
               </h4>
-              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium">
+              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium mb-4">
                 <li>Abra o Google Chrome e entre no site.</li>
                 <li>Toque nos três pontos no canto superior direito.</li>
                 <li>Procure por <strong className="text-white font-semibold">Adicionar à tela inicial</strong> ou <strong className="text-white font-semibold">Instalar aplicativo</strong>.</li>
                 <li>Confirme o nome do atalho e toque em <strong className="text-white font-semibold">Adicionar</strong>.</li>
               </ol>
+
+              {/* Video demonstration behaving like a GIF */}
+              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-lg bg-black">
+                <video
+                  src="/android-google.mp4"
+                  autoPlay
+                  loop
+                  muted
+                  playsInline
+                  className="w-full h-auto object-cover rounded-2xl"
+                />
+              </div>
             </div>
 
             {/* iPhone Instructions */}
