@@ -11,6 +11,12 @@ export default function ProfileView() {
   const [photoSuccess, setPhotoSuccess] = useState('');
   const [photoError, setPhotoError] = useState('');
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
+  const [installTab, setInstallTab] = useState<'android' | 'ios'>(() => {
+    if (typeof window !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      return 'ios';
+    }
+    return 'android';
+  });
 
   const handleRefresh = () => {
     localStorage.setItem('batera_last_visit', Date.now().toString());
@@ -299,14 +305,53 @@ export default function ProfileView() {
             Como Adicionar à Tela Inicial
           </h3>
 
-          <div className="space-y-4">
-            {/* Android Instructions */}
-            <div className="bg-zinc-800/50 rounded-2xl p-4 border border-zinc-700/50">
-              <h4 className="text-yellow-400 font-bold text-sm mb-2 flex items-center gap-2">
-                <Smartphone size={16} className="text-yellow-400" />
-                Como fazer no Android (Google Chrome)
-              </h4>
-              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium mb-4">
+          {/* TAB BUTTONS SWITCHER */}
+          <div className="bg-zinc-950 p-1.5 rounded-2xl border border-zinc-800/80 flex gap-2 mb-5">
+            <button
+              type="button"
+              onClick={() => setInstallTab('android')}
+              className={`flex-1 py-2.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 ${
+                installTab === 'android'
+                  ? 'bg-gradient-to-r from-yellow-500 to-amber-500 text-black shadow-lg shadow-yellow-500/20 scale-[1.02]'
+                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+              }`}
+            >
+              <Smartphone size={16} />
+              <span>Android (Chrome)</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setInstallTab('ios')}
+              className={`flex-1 py-2.5 px-4 rounded-xl font-extrabold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all duration-200 ${
+                installTab === 'ios'
+                  ? 'bg-gradient-to-r from-yellow-500 to-amber-500 text-black shadow-lg shadow-yellow-500/20 scale-[1.02]'
+                  : 'text-zinc-400 hover:text-white hover:bg-zinc-800/50'
+              }`}
+            >
+              <Smartphone size={16} />
+              <span>iPhone (Safari)</span>
+            </button>
+          </div>
+
+          {/* TAB CONTENT */}
+          {installTab === 'android' ? (
+            <div className="bg-zinc-800/50 rounded-2xl p-4 sm:p-5 border border-zinc-700/50 space-y-4 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="bg-amber-500/20 text-amber-400 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border border-amber-500/30 uppercase tracking-wider">
+                    Android
+                  </span>
+                  <h4 className="text-white font-bold text-xs sm:text-sm">
+                    Como fazer no Android (Google Chrome)
+                  </h4>
+                </div>
+                <span className="text-[10px] font-bold text-zinc-400 bg-zinc-700/50 px-2 py-0.5 rounded border border-zinc-600/40 uppercase">
+                  • GIF
+                </span>
+              </div>
+
+              <ol className="text-zinc-300 text-xs sm:text-sm space-y-2 list-decimal list-inside marker:text-yellow-500 font-medium">
                 <li>Abra o Google Chrome e entre no site.</li>
                 <li>Toque nos três pontos no canto superior direito.</li>
                 <li>Procure por <strong className="text-white font-semibold">Adicionar à tela inicial</strong> ou <strong className="text-white font-semibold">Instalar aplicativo</strong>.</li>
@@ -314,7 +359,7 @@ export default function ProfileView() {
               </ol>
 
               {/* Video demonstration behaving like a GIF */}
-              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-lg bg-black">
+              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-xl bg-black">
                 <video
                   src="/android-google.mp4"
                   autoPlay
@@ -325,14 +370,23 @@ export default function ProfileView() {
                 />
               </div>
             </div>
+          ) : (
+            <div className="bg-zinc-800/50 rounded-2xl p-4 sm:p-5 border border-zinc-700/50 space-y-4 animate-in fade-in duration-200">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-2">
+                  <span className="bg-amber-500/20 text-amber-400 text-[10px] sm:text-xs font-bold px-2 py-0.5 rounded border border-amber-500/30 uppercase tracking-wider">
+                    iPhone
+                  </span>
+                  <h4 className="text-white font-bold text-xs sm:text-sm">
+                    Como fazer no iPhone (Safari)
+                  </h4>
+                </div>
+                <span className="text-[10px] font-bold text-zinc-400 bg-zinc-700/50 px-2 py-0.5 rounded border border-zinc-600/40 uppercase">
+                  • GIF
+                </span>
+              </div>
 
-            {/* iPhone Instructions */}
-            <div className="bg-zinc-800/50 rounded-2xl p-4 border border-zinc-700/50">
-              <h4 className="text-yellow-400 font-bold text-sm mb-2 flex items-center gap-2">
-                <Smartphone size={16} className="text-yellow-400" />
-                Como fazer no iPhone (Safari)
-              </h4>
-              <ol className="text-zinc-300 text-xs sm:text-sm space-y-1.5 list-decimal list-inside marker:text-yellow-500 font-medium mb-4">
+              <ol className="text-zinc-300 text-xs sm:text-sm space-y-2 list-decimal list-inside marker:text-yellow-500 font-medium">
                 <li>Abra o Safari e acesse o site desejado.</li>
                 <li>Toque no botão de compartilhamento (o ícone de quadrado com uma seta para cima na barra inferior).</li>
                 <li>Role a lista para baixo e toque em <strong className="text-white font-semibold">Adicionar à Tela de Início</strong>.</li>
@@ -340,7 +394,7 @@ export default function ProfileView() {
               </ol>
 
               {/* Video demonstration behaving like a GIF */}
-              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-lg bg-black">
+              <div className="mt-3 rounded-2xl overflow-hidden border border-zinc-700/60 max-w-xs mx-auto shadow-xl bg-black">
                 <video
                   src="/Iphone-Safari.mp4"
                   autoPlay
@@ -351,7 +405,7 @@ export default function ProfileView() {
                 />
               </div>
             </div>
-          </div>
+          )}
         </div>
 
         {/* TROUBLESHOOTING CARD */}
