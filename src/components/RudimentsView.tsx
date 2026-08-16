@@ -3,7 +3,7 @@ import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Tra
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
-import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds } from '../utils/offlineCache';
+import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
 
 export interface Rudiment {
   id: string;
@@ -794,6 +794,70 @@ export default function RudimentsView({
     });
   };
 
+  // Offline download states for all study categories
+  const [downloadedIds, setDownloadedIds] = useState<Set<string>>(new Set());
+  const [downloadProgress, setDownloadProgress] = useState<Record<string, number>>({});
+  const [playableUrls, setPlayableUrls] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    getAllDownloadedAudioIds().then(ids => {
+      setDownloadedIds(new Set(ids));
+    });
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+    async function updatePlayableMap() {
+      const map: Record<string, string> = {};
+      for (const rudiment of ALL_STUDIES) {
+        const mediaUrl = rudiment.videoUrl || rudiment.audioUrl;
+        if (mediaUrl) {
+          if (downloadedIds.has(rudiment.id)) {
+            const blobUrl = await getPlayableAudioUrl(rudiment.id, mediaUrl);
+            map[rudiment.id] = blobUrl;
+          } else {
+            map[rudiment.id] = normalizeAudioUrl(mediaUrl);
+          }
+        }
+      }
+      if (isMounted) setPlayableUrls(map);
+    }
+    updatePlayableMap();
+    return () => { isMounted = false; };
+  }, [downloadedIds]);
+
+  const handleToggleMediaDownload = async (rudiment: Rudiment) => {
+    const mediaUrl = rudiment.videoUrl || rudiment.audioUrl;
+    if (!mediaUrl) return;
+
+    const isDownloaded = downloadedIds.has(rudiment.id);
+    if (isDownloaded) {
+      const ok = await removeOfflineAudio(rudiment.id);
+      if (ok) {
+        setDownloadedIds(prev => {
+          const next = new Set(prev);
+          next.delete(rudiment.id);
+          return next;
+        });
+      }
+    } else {
+      setDownloadProgress(prev => ({ ...prev, [rudiment.id]: 1 }));
+      const success = await saveAudioOffline(rudiment.id, mediaUrl, rudiment.name, (prog) => {
+        setDownloadProgress(prev => ({ ...prev, [rudiment.id]: prog }));
+      });
+      setDownloadProgress(prev => {
+        const next = { ...prev };
+        delete next[rudiment.id];
+        return next;
+      });
+      if (success) {
+        setDownloadedIds(prev => new Set(prev).add(rudiment.id));
+      } else {
+        alert('Não foi possível baixar o arquivo para uso offline. Verifique a conexão.');
+      }
+    }
+  };
+
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -1159,6 +1223,35 @@ export default function RudimentsView({
                         <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-end">
+                        {(rudiment.videoUrl || rudiment.audioUrl) && (
+                          <button
+                            onClick={() => handleToggleMediaDownload(rudiment)}
+                            disabled={downloadProgress[rudiment.id] !== undefined}
+                            className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center space-x-1.5 ${
+                              downloadedIds.has(rudiment.id)
+                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50'
+                                : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-yellow-400'
+                            }`}
+                            title={downloadedIds.has(rudiment.id) ? "Salvo offline (Clique para remover)" : "Salvar vídeo/áudio offline"}
+                          >
+                            {downloadProgress[rudiment.id] !== undefined ? (
+                              <>
+                                <Loader2 size={16} className="animate-spin text-yellow-500" />
+                                <span className="text-xs font-mono text-yellow-400">{downloadProgress[rudiment.id]}%</span>
+                              </>
+                            ) : downloadedIds.has(rudiment.id) ? (
+                              <>
+                                <Check size={16} className="text-emerald-400" />
+                                <span>Offline</span>
+                              </>
+                            ) : (
+                              <>
+                                <Download size={16} />
+                                <span>Salvar</span>
+                              </>
+                            )}
+                          </button>
+                        )}
                         <button
                           onClick={() => toggleStudied(rudiment.id)}
                           className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
@@ -1223,7 +1316,7 @@ export default function RudimentsView({
                           )}
                           <video
                             id={`video-${rudiment.id}`}
-                            src={rudiment.videoUrl}
+                            src={playableUrls[rudiment.id] || normalizeAudioUrl(rudiment.videoUrl)}
                             className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                             playsInline
                             loop={false}
