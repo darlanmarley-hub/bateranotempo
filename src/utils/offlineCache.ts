@@ -36,6 +36,17 @@ function getDB(): Promise<IDBPDatabase<BateraOfflineDB>> {
 const objectUrlCache = new Map<string, string>();
 
 /**
+ * Normalizes Dropbox URLs to direct download links on dl.dropboxusercontent.com
+ * to bypass 302 redirect CORS issues in browser fetch().
+ */
+export function normalizeAudioUrl(url: string): string {
+  if (url.includes('www.dropbox.com')) {
+    return url.replace('www.dropbox.com', 'dl.dropboxusercontent.com');
+  }
+  return url;
+}
+
+/**
  * Downloads audio file via fetch and stores the Blob in IndexedDB.
  */
 export async function saveAudioOffline(
@@ -45,7 +56,16 @@ export async function saveAudioOffline(
   onProgress?: (progress: number) => void
 ): Promise<boolean> {
   try {
-    const response = await fetch(url);
+    const targetUrl = normalizeAudioUrl(url);
+    let response: Response;
+
+    try {
+      response = await fetch(targetUrl);
+    } catch (fetchErr) {
+      console.warn('Direct fetch failed, retrying original URL:', fetchErr);
+      response = await fetch(url);
+    }
+
     if (!response.ok) {
       throw new Error(`HTTP error! status: ${response.status}`);
     }
@@ -55,7 +75,7 @@ export async function saveAudioOffline(
 
     let blob: Blob;
 
-    if (response.body && totalBytes > 0 && onProgress) {
+    if (response.body && onProgress) {
       const reader = response.body.getReader();
       let receivedBytes = 0;
       const chunks: Uint8Array[] = [];
@@ -66,12 +86,20 @@ export async function saveAudioOffline(
         if (value) {
           chunks.push(value);
           receivedBytes += value.length;
-          onProgress(Math.round((receivedBytes / totalBytes) * 100));
+          if (totalBytes > 0) {
+            onProgress(Math.round((receivedBytes / totalBytes) * 100));
+          } else {
+            // Estimated progress for unknown total size
+            const est = Math.min(95, Math.round(receivedBytes / 50000));
+            onProgress(est);
+          }
         }
       }
       blob = new Blob(chunks, { type: response.headers.get('content-type') || 'audio/mpeg' });
+      onProgress(100);
     } else {
       blob = await response.blob();
+      if (onProgress) onProgress(100);
     }
 
     const db = await getDB();
