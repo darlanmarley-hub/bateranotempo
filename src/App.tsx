@@ -46,18 +46,18 @@ export default function App() {
   const [currentBeat, setCurrentBeat] = useState(0);
   const [showUpdateNotice, setShowUpdateNotice] = useState(false);
 
-  // Check 30 days inactivity since last Recarregar App
+  // Check 7 days since last Recarregar App / visit
   useEffect(() => {
     const lastVisitStr = localStorage.getItem('batera_last_visit');
     const now = Date.now();
-    const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
+    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
     if (!lastVisitStr) {
       // O aviso aparece ate que a pessoa clique em perfil/recarregar app
       setShowUpdateNotice(true);
     } else {
       const lastVisit = parseInt(lastVisitStr, 10);
-      if (isNaN(lastVisit) || (now - lastVisit >= THIRTY_DAYS_MS)) {
+      if (isNaN(lastVisit) || (now - lastVisit >= SEVEN_DAYS_MS)) {
         setShowUpdateNotice(true);
       }
     }
