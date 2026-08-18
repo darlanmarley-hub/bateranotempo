@@ -7,7 +7,6 @@ import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
 import ProfileView from './components/ProfileView';
-import BonusView from './components/BonusView';
 import AuthScreen from './components/AuthScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import ChangePasswordScreen from './components/ChangePasswordScreen';
@@ -541,7 +540,6 @@ export default function App() {
     { id: 'setlists', icon: <ListMusic size={24} />, label: 'Setlist' },
     { id: 'loops', icon: <Repeat size={24} />, label: 'Áudios' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
-    { id: 'bonus', icon: <Target size={24} />, label: 'Metas' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
     { id: 'profile', icon: <UserIcon size={24} />, label: 'Perfil' },
   ];
@@ -700,9 +698,7 @@ export default function App() {
             setIsMetronomePlaying={setIsPlaying}
           />
         )}
-        {activeTab === 'bonus' && (
-          <BonusView onNavigateToStudies={() => setActiveTab('rudiments')} />
-        )}
+
         {activeTab === 'profile' && (
           <ProfileView />
         )}

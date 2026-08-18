@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
+import BonusView from './BonusView';
 
 export interface Rudiment {
   id: string;
@@ -618,7 +619,7 @@ export default function RudimentsView({
   setIsMetronomePlaying,
   onNavigateToMetronome
 }: RudimentsViewProps = {}) {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals'>('rudiments');
   
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -1232,7 +1233,8 @@ export default function RudimentsView({
                   { id: 'reading', data: READING },
                   { id: 'paradiddles', data: PARADIDDLES },
                   { id: 'favorites', data: currentFavs },
-                  { id: 'schedules', data: [] }
+                  { id: 'schedules', data: [] },
+                  { id: 'goals', data: [] }
                 ].find(c => c.id === newCategory)?.data;
                 
                 if (categoryData && categoryData.length > 0) {
@@ -1249,6 +1251,7 @@ export default function RudimentsView({
               <option value="reading">Leitura</option>
               <option value="paradiddles">Paradiddles Singles</option>
               <option value="schedules">Cronogramas</option>
+              <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -1258,7 +1261,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o {activeCategory === 'rudiments' ? 'Rudimento' : 'Estudo'}
@@ -1287,7 +1290,9 @@ export default function RudimentsView({
         )}
       </div>
 
-      {activeCategory !== 'schedules' ? (
+      {activeCategory === 'goals' ? (
+        <BonusView onNavigateToStudies={() => setActiveCategory('rudiments')} />
+      ) : activeCategory !== 'schedules' ? (
         <>
           <div className="space-y-6">
             {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
