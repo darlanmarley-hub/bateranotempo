@@ -1,16 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { Target, CheckCircle2, Lock, Sparkles, Plus, Trash2, BookOpen, Flame, Trophy, Award } from 'lucide-react';
+import { Target, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 
 interface BonusViewProps {
   onNavigateToStudies?: () => void;
-}
-
-interface Achievement {
-  id: string;
-  title: string;
-  description: string;
-  requiredCount: number;
-  icon: string;
 }
 
 interface CustomGoal {
@@ -19,44 +11,6 @@ interface CustomGoal {
   targetDate: string;
   completed: boolean;
 }
-
-const ACHIEVEMENTS: Achievement[] = [
-  {
-    id: 'first_step',
-    title: 'Primeira Baquetada',
-    description: 'Concluiu o 1º estudo na plataforma',
-    requiredCount: 1,
-    icon: '🎯'
-  },
-  {
-    id: 'steady_rhythm',
-    title: 'Ritmo Firme',
-    description: 'Concluiu 5 estudos com sucesso',
-    requiredCount: 5,
-    icon: '🔥'
-  },
-  {
-    id: 'groove_master',
-    title: 'Mestre do Groove',
-    description: 'Concluiu 15 estudos práticos',
-    requiredCount: 15,
-    icon: '⚡'
-  },
-  {
-    id: 'speed_demon',
-    title: 'Lenda do Tempo',
-    description: 'Concluiu 30 estudos avançados',
-    requiredCount: 30,
-    icon: '🏆'
-  },
-  {
-    id: 'rudiment_king',
-    title: 'Mestre dos 40 Rudimentos',
-    description: 'Concluiu todos os 40 rudimentos!',
-    requiredCount: 40,
-    icon: '👑'
-  }
-];
 
 export default function BonusView({ onNavigateToStudies }: BonusViewProps) {
   const [studiedExercises, setStudiedExercises] = useState<string[]>([]);
@@ -288,51 +242,7 @@ export default function BonusView({ onNavigateToStudies }: BonusViewProps) {
         </form>
       </div>
 
-      {/* Badges & Achievements Grid */}
-      <div className="mb-10">
-        <div className="flex items-center justify-between mb-4">
-          <h3 className="text-lg font-black text-white flex items-center space-x-2">
-            <Sparkles className="text-yellow-500" size={20} />
-            <span>Metas Alcançadas nos Estudos</span>
-          </h3>
-          {onNavigateToStudies && (
-            <button
-              onClick={onNavigateToStudies}
-              className="text-xs text-yellow-400 hover:text-yellow-300 font-bold flex items-center space-x-1"
-            >
-              <BookOpen size={14} />
-              <span>Ir para os Estudos</span>
-            </button>
-          )}
-        </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3">
-          {ACHIEVEMENTS.map(ach => {
-            const isUnlocked = totalStudied >= ach.requiredCount;
-            return (
-              <div 
-                key={ach.id}
-                className={`rounded-2xl p-4 border flex flex-col items-center text-center transition-all ${
-                  isUnlocked 
-                    ? 'bg-zinc-900/90 border-yellow-500/50 shadow-lg shadow-yellow-500/10' 
-                    : 'bg-zinc-950/60 border-zinc-800/80 opacity-60'
-                }`}
-              >
-                <div className="text-3xl mb-2 relative">
-                  {ach.icon}
-                  {isUnlocked ? (
-                    <CheckCircle2 size={16} className="text-emerald-400 absolute -top-1 -right-2 bg-black rounded-full" />
-                  ) : (
-                    <Lock size={14} className="text-zinc-500 absolute -top-1 -right-2 bg-black rounded-full" />
-                  )}
-                </div>
-                <h4 className="text-xs font-black text-white leading-tight mb-1">{ach.title}</h4>
-                <p className="text-[10px] text-zinc-400 leading-tight">{ach.description}</p>
-              </div>
-            );
-          })}
-        </div>
-      </div>
     </div>
   </div>
 );
