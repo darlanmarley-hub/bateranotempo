@@ -3,6 +3,7 @@ import { Target, CheckCircle2, Plus, Trash2 } from 'lucide-react';
 
 interface BonusViewProps {
   onNavigateToStudies?: () => void;
+  embedded?: boolean;
 }
 
 interface CustomGoal {
@@ -12,7 +13,7 @@ interface CustomGoal {
   completed: boolean;
 }
 
-export default function BonusView({ onNavigateToStudies }: BonusViewProps) {
+export default function BonusView({ onNavigateToStudies, embedded = true }: BonusViewProps) {
   const [studiedExercises, setStudiedExercises] = useState<string[]>([]);
   const [customGoals, setCustomGoals] = useState<CustomGoal[]>(() => {
     try {
@@ -89,18 +90,19 @@ export default function BonusView({ onNavigateToStudies }: BonusViewProps) {
   };
 
   return (
-    <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 md:p-8 pt-8 sm:pt-10 md:pt-12 overflow-y-auto pb-36 sm:pb-44">
+    <div className={embedded ? "w-full space-y-6 pt-2" : "absolute inset-0 flex flex-col bg-black p-4 sm:p-6 md:p-8 pt-8 sm:pt-10 md:pt-12 overflow-y-auto pb-36 sm:pb-44"}>
       <div className="max-w-6xl mx-auto w-full space-y-6">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="flex items-center space-x-3">
-            <Target className="text-yellow-500" size={32} />
-            <div>
-              <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Metas Alcançadas</h2>
-              <p className="text-xs sm:text-sm text-zinc-400">Defina suas metas e acompanhe suas conquistas nos estudos de bateria!</p>
+        {!embedded && (
+          <div className="flex items-center justify-between mb-6">
+            <div className="flex items-center space-x-3">
+              <Target className="text-yellow-500" size={32} />
+              <div>
+                <h2 className="text-2xl sm:text-3xl font-black text-white tracking-tight">Metas Alcançadas</h2>
+                <p className="text-xs sm:text-sm text-zinc-400">Defina suas metas e acompanhe suas conquistas nos estudos de bateria!</p>
+              </div>
             </div>
           </div>
-        </div>
+        )}
 
       {/* Progress & Level Banner */}
       <div className="bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-yellow-950/30 border-2 border-yellow-500/40 rounded-3xl p-6 mb-8 relative overflow-hidden shadow-2xl">
