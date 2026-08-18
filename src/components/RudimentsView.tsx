@@ -16,6 +16,10 @@ export interface Rudiment {
   videoClassName?: string;
   containerClassName?: string;
   loop?: boolean;
+  loopVideoUrl?: string; // Specific video URL to use when LOOP is ON
+  countInDuration?: number; // Duration of count-in in seconds
+  loopStart?: number; // Time in seconds after initial count-in for loop repeating
+  loopEnd?: number; // Time in seconds where loop ends and repeats back to loopStart
   overlays?: { 
     text: string; 
     positionClassName: string;
@@ -61,7 +65,9 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '1',
     name: 'Single Stroke Roll',
-    videoUrl: 'https://www.dropbox.com/scl/fi/03kowohby8nm8qjm3r1v3/single-stroke.mp4?rlkey=9jmbipfe0i9whdnrt0bp8ozqs&st=nduaz7aw&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/03kowohby8nm8qjm3r1v3/single-stroke.mp4?rlkey=9jmbipfe0i9whdnrt0bp8ozqs&st=gqjprx4k&raw=1',
+    loopVideoUrl: 'https://www.dropbox.com/scl/fi/pyebn5ckq74icfmm2buc3/single-stroke-roll-loop.mp4?rlkey=1tj1c9ow7ce6s6kmwlihfkf10&st=abpppdvy&raw=1',
+    loopStart: 0,
   },
   {
     id: '2',
@@ -621,7 +627,94 @@ export default function RudimentsView({
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRates, setPlaybackRates] = useState<Record<string, number>>({});
+  const [videoLoadingStates, setVideoLoadingStates] = useState<Record<string, boolean>>({});
+
   const [endedVideoIds, setEndedVideoIds] = useState<Record<string, boolean>>({});
+  const [loopStates, setLoopStates] = useState<Record<string, boolean>>({});
+  const [loopStartTimes, setLoopStartTimes] = useState<Record<string, number>>({});
+  const [hasPassedCountIn, setHasPassedCountIn] = useState<Record<string, boolean>>({});
+
+  const getActiveVideoSrc = (rudiment: Rudiment): string => {
+    const isLoopEnabled = loopStates[rudiment.id] ?? false;
+    if (isLoopEnabled && rudiment.loopVideoUrl) {
+      return playableUrls[`${rudiment.id}_loop`] || normalizeAudioUrl(rudiment.loopVideoUrl);
+    }
+    return playableUrls[rudiment.id] || normalizeAudioUrl(rudiment.videoUrl || '');
+  };
+
+  const toggleLoopState = (id: string) => {
+    setLoopStates(prev => {
+      const isCurrentlyActive = prev[id] ?? true;
+      const nextActive = !isCurrentlyActive;
+      const rudiment = ALL_STUDIES.find(r => r.id === id);
+      if (rudiment) {
+        const videoEl = document.getElementById(`video-${id}`) as HTMLVideoElement;
+        if (videoEl) {
+          const targetUrl = nextActive && rudiment.loopVideoUrl
+            ? (playableUrls[`${id}_loop`] || normalizeAudioUrl(rudiment.loopVideoUrl))
+            : (playableUrls[id] || normalizeAudioUrl(rudiment.videoUrl || ''));
+
+          if (videoEl.src !== targetUrl) {
+            const wasPlaying = !videoEl.paused;
+            videoEl.src = targetUrl;
+            videoEl.load();
+            videoEl.currentTime = 0;
+            if (wasPlaying) {
+              videoEl.play().catch(console.error);
+            }
+          }
+        }
+      }
+      return { ...prev, [id]: nextActive };
+    });
+  };
+
+  const getExerciseLoopStartTime = (rudiment: Rudiment): number => {
+    if (loopStartTimes[rudiment.id] !== undefined) {
+      return loopStartTimes[rudiment.id];
+    }
+    return rudiment.loopStart ?? rudiment.countInDuration ?? 0;
+  };
+
+  const getExerciseLoopEndTime = (rudiment: Rudiment, duration: number): number => {
+    if (rudiment.loopEnd !== undefined && rudiment.loopEnd > 0) {
+      return rudiment.loopEnd;
+    }
+    return duration > 0 ? duration - 0.2 : Infinity;
+  };
+
+  const handleVideoEnded = async (video: HTMLVideoElement, rudiment: Rudiment) => {
+    const isLoopEnabled = loopStates[rudiment.id] ?? false;
+    const loopStartTime = getExerciseLoopStartTime(rudiment);
+    const loopEndTime = getExerciseLoopEndTime(rudiment, video.duration);
+
+    console.log(`[LOOP] handleVideoEnded triggered for ${rudiment.name}`);
+    console.log(`[LOOP] enabled:`, isLoopEnabled);
+    console.log(`[LOOP] currentTime:`, video.currentTime);
+    console.log(`[LOOP] duration:`, video.duration);
+    console.log(`[LOOP] loopStartTime:`, loopStartTime);
+    console.log(`[LOOP] loopEndTime:`, loopEndTime);
+    console.log(`[LOOP] video readyState:`, video.readyState);
+    console.log(`[LOOP] seeking:`, video.seeking);
+    console.log(`[LOOP] ended:`, video.ended);
+
+    if (!isLoopEnabled || loopStartTime === null) {
+      if (activeId === rudiment.id) setIsPlaying(false);
+      setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: true }));
+      video.currentTime = 0;
+      return;
+    }
+
+    const requestedSeek = loopStartTime;
+    video.currentTime = requestedSeek;
+    console.log(`[LOOP] SEEK TEST requested: ${requestedSeek} actual: ${video.currentTime}`);
+
+    try {
+      await video.play();
+    } catch (error) {
+      console.error("[LOOP] Erro ao reiniciar:", error);
+    }
+  };
 
   const [favoriteStudies, setFavoriteStudies] = useState<string[]>(() => {
     try {
@@ -818,6 +911,9 @@ export default function RudimentsView({
           } else {
             map[rudiment.id] = normalizeAudioUrl(mediaUrl);
           }
+        }
+        if (rudiment.loopVideoUrl) {
+          map[`${rudiment.id}_loop`] = normalizeAudioUrl(rudiment.loopVideoUrl);
         }
       }
       if (isMounted) setPlayableUrls(map);
@@ -1032,7 +1128,15 @@ export default function RudimentsView({
 
           const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
           if (videoEl) {
+            const targetUrl = getActiveVideoSrc(rudiment);
+            
+            if (!videoEl.src || videoEl.src !== targetUrl) {
+              videoEl.src = targetUrl;
+              videoEl.load();
+            }
+
             videoEl.currentTime = 0;
+
             videoEl.playbackRate = playbackRates[rudiment.id] || 1;
             applyMediaPitchPreservation(videoEl);
             const playPromise = videoEl.play();
@@ -1265,42 +1369,41 @@ export default function RudimentsView({
                       </div>
                     </div>
                   
-                                {/* Notice when video finishes */}
+                  {/* Notice when video finishes */}
                   {endedVideoIds[rudiment.id] && (
-                    <div className="w-full space-y-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                      {/* Red Text Card */}
-                      <div className="bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-5 sm:p-6 shadow-[0_0_25px_rgba(239,68,68,0.35)] text-center sm:text-left">
-                        <p className="text-white font-medium text-base sm:text-lg md:text-xl tracking-normal leading-snug drop-shadow-md">
-                          Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
-                        </p>
+                    <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_25px_rgba(239,68,68,0.4)] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                      <div className="flex items-center space-x-3 text-center sm:text-left">
+                        <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
+                          <Activity className="text-red-400 animate-pulse" size={22} />
+                        </div>
+                        <div>
+                          <p className="text-white font-extrabold text-sm sm:text-base tracking-tight leading-snug drop-shadow-md">
+                            Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
+                          </p>
+                        </div>
                       </div>
 
-                      {/* Standalone Green Button */}
-                      <div className="flex justify-center sm:justify-start">
-                        <button
-                          onClick={() => {
-                            const currentRate = playbackRates[rudiment.id] || 1;
-                            const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
-                            const time = videoEl ? videoEl.currentTime : (activeId === rudiment.id ? currentTime : (endedVideoIds[rudiment.id] ? Infinity : 0));
-                            const baseBpm = getCurrentBaseBpm(rudiment, time);
-                            const targetBpm = Math.round(baseBpm * currentRate);
-                            handleToggleMetronome(targetBpm);
-                          }}
-                          className="w-full sm:w-auto bg-green-500 hover:bg-green-400 text-black font-black px-6 py-3.5 rounded-xl flex items-center justify-center space-x-3 text-base sm:text-lg transition-all transform hover:scale-[1.02] active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
-                        >
-                          {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
-                            <>
-                              <Square size={22} fill="currentColor" />
-                              <span>Parar Metrônomo</span>
-                            </>
-                          ) : (
-                            <>
-                              <Activity size={22} />
-                              <span>Tocar Metrônomo</span>
-                            </>
-                          )}
-                        </button>
-                      </div>
+                      <button
+                        onClick={() => {
+                          const currentRate = playbackRates[rudiment.id] || 1;
+                          const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
+                          const targetBpm = Math.round(baseBpm * currentRate);
+                          handleToggleMetronome(targetBpm);
+                        }}
+                        className="shrink-0 bg-green-500 hover:bg-green-400 text-black font-black px-5 py-3 rounded-xl flex items-center space-x-2 text-sm sm:text-base transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
+                      >
+                        {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
+                          <>
+                            <Square size={20} fill="currentColor" />
+                            <span>Parar Metrônomo</span>
+                          </>
+                        ) : (
+                          <>
+                            <Activity size={20} />
+                            <span>Tocar Metrônomo</span>
+                          </>
+                        )}
+                      </button>
                     </div>
                   )}
 
@@ -1309,25 +1412,51 @@ export default function RudimentsView({
                     <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
                       {rudiment.videoUrl ? (
                         <>
-                          {isLoadingVideo && (
-                            <div className="absolute inset-0 z-20 flex items-center justify-center bg-black/80 backdrop-blur-md">
-                              <div className="w-12 h-12 border-4 border-yellow-500 border-t-transparent rounded-full animate-spin"></div>
-                            </div>
-                          )}
                           <video
                             id={`video-${rudiment.id}`}
-                            src={playableUrls[rudiment.id] || normalizeAudioUrl(rudiment.videoUrl)}
+                            src={getActiveVideoSrc(rudiment)}
                             className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
                             playsInline
+                            preload="auto"
                             loop={false}
+                            onLoadStart={(e) => {
+                              if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
+                                setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
+                              }
+                            }}
+                            onWaiting={(e) => {
+                              if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
+                                setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
+                              }
+                            }}
+                            onCanPlay={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
+                            onPlaying={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
+                            onSeeked={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
                             onTimeUpdate={(e) => {
+                              const video = e.currentTarget;
                               if (activeId === rudiment.id) {
-                                setCurrentTime(e.currentTarget.currentTime);
+                                setCurrentTime(video.currentTime);
+                              }
+                              const isLoopEnabled = loopStates[rudiment.id] ?? false;
+                              const startPoint = getExerciseLoopStartTime(rudiment);
+
+                              if (video.currentTime >= startPoint && !hasPassedCountIn[rudiment.id]) {
+                                setHasPassedCountIn(prev => ({ ...prev, [rudiment.id]: true }));
+                              }
+
+                              if (isLoopEnabled && video.duration > 0 && activeId === rudiment.id && !video.paused) {
+                                const endPoint = getExerciseLoopEndTime(rudiment, video.duration);
+                                if (video.currentTime >= endPoint) {
+                                  console.log(`[LOOP] timeupdate seek trigger at ${video.currentTime}s -> jumping to ${startPoint}s`);
+                                  video.currentTime = startPoint;
+                                  console.log(`[LOOP] SEEK TEST requested: ${startPoint} actual: ${video.currentTime}`);
+                                }
                               }
                             }}
                             onPlay={(e) => {
                               setActiveId(rudiment.id);
                               setIsPlaying(true);
+                              setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }));
                               setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
                               audioRef.current?.pause();
                               const rate = playbackRates[rudiment.id] || 1;
@@ -1338,11 +1467,20 @@ export default function RudimentsView({
                               if (activeId === rudiment.id) setIsPlaying(false);
                             }}
                             onEnded={(e) => {
-                              if (activeId === rudiment.id) setIsPlaying(false);
-                              setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: true }));
-                              e.currentTarget.currentTime = 0;
+                              handleVideoEnded(e.currentTarget, rudiment);
                             }}
                           />
+                      {/* Loading Indicator Overlay */}
+                      {videoLoadingStates[rudiment.id] && (
+                        <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-3 animate-in fade-in duration-200">
+                          <div className="p-3 bg-yellow-500/10 rounded-full border border-yellow-500/30">
+                            <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
+                          </div>
+                          <span className="text-xs sm:text-sm font-black text-yellow-300 tracking-widest uppercase">
+                            Carregando...
+                          </span>
+                        </div>
+                      )}
                       {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
                         const effectiveTime = activeId === rudiment.id ? currentTime : 0;
                         const shouldShow = 
@@ -1399,6 +1537,8 @@ export default function RudimentsView({
                 )}
               </div>
 
+
+
               {/* Controls */}
                 <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
                   {/* BPM Control */}
@@ -1437,8 +1577,10 @@ export default function RudimentsView({
                   </div>
                 </div>
 
-                {/* Play Button */}
-                <div className="flex items-center gap-3 w-full sm:w-auto">
+                {/* Play Button & Loop Control */}
+                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
+
+
                   <button 
                     onClick={() => togglePlay(rudiment)}
                     className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${

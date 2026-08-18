@@ -34,33 +34,51 @@ async function startServer() {
       const payload = req.body;
       console.log("Received Kiwify Webhook:", payload.order_status);
       
-      // Kiwify sends 'order_status'. We only care about 'approved'
-      if (payload.order_status === "approved" || payload.order_status === "paid") {
-        const email = payload.Customer?.email || payload.email;
-        const name = payload.Customer?.first_name || payload.first_name;
+      const orderStatus = (payload.order_status || "").toLowerCase();
+      const email = (payload.Customer?.email || payload.email || "").trim().toLowerCase();
+      const name = payload.Customer?.first_name || payload.first_name || "";
 
-        if (email) {
-          const supabaseUrl = process.env.VITE_SUPABASE_URL;
-          const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+      if (email) {
+        const supabaseUrl = process.env.VITE_SUPABASE_URL;
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-          if (supabaseUrl && supabaseServiceKey) {
-            // Use the Service Role Key to bypass RLS and invite users
-            const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
-            
-            // Invite user via email
-            const { data, error } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+        if (supabaseUrl && supabaseServiceKey) {
+          const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+          if (orderStatus === "approved" || orderStatus === "paid") {
+            // Invite user via email in Auth
+            const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
               data: { name: name }
             });
-
-            if (error) {
-              console.error("Error inviting user:", error);
-              return res.status(500).json({ error: error.message });
+            if (inviteErr) {
+              console.log("Notice on inviteUserByEmail:", inviteErr.message);
             }
-            console.log(`User invited successfully: ${email}`);
-          } else {
-            console.error("Supabase Admin credentials not configured");
-            return res.status(500).json({ error: "Server configuration error" });
+
+            // Record customer as approved in database
+            const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+              email: email,
+              name: name,
+              status: 'approved',
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'email' });
+
+            if (dbErr) {
+              console.error("Error upserting customer:", dbErr.message);
+            } else {
+              console.log(`Customer approved & upserted: ${email}`);
+            }
+          } else if (orderStatus === "refunded" || orderStatus === "charged_back" || orderStatus === "canceled") {
+            // Mark customer status as canceled/refunded
+            await supabaseAdmin.from('customers').upsert({
+              email: email,
+              status: orderStatus,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'email' });
+            console.log(`Customer status updated to ${orderStatus} for ${email}`);
           }
+        } else {
+          console.error("Supabase Admin credentials not configured");
+          return res.status(500).json({ error: "Server configuration error" });
         }
       }
 

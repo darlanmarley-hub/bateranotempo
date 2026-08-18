@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw, WifiOff } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw, WifiOff, Trophy, Target } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
@@ -7,6 +7,7 @@ import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
 import ProfileView from './components/ProfileView';
+import BonusView from './components/BonusView';
 import AuthScreen from './components/AuthScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
 import ChangePasswordScreen from './components/ChangePasswordScreen';
@@ -84,6 +85,11 @@ export default function App() {
       return;
     }
 
+    // Safety timeout: Never let auth loading stay true for more than 2.5 seconds
+    const authTimeout = setTimeout(() => {
+      setAuthLoading(false);
+    }, 2500);
+
     // Check URL hash for invite/recovery flow
     const hash = window.location.hash;
     if (hash.includes('type=invite') || hash.includes('type=recovery')) {
@@ -93,6 +99,7 @@ export default function App() {
     }
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
+      clearTimeout(authTimeout);
       if (error) {
         console.error('Session error:', error.message);
         if (error.message.includes('Refresh Token Not Found')) {
@@ -117,6 +124,9 @@ export default function App() {
         setUser(null);
       }
       setAuthLoading(false);
+    }).catch(() => {
+      clearTimeout(authTimeout);
+      setAuthLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
@@ -129,7 +139,10 @@ export default function App() {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      clearTimeout(authTimeout);
+      subscription.unsubscribe();
+    };
   }, []);
 
   // Reusable callback to check user and device status
@@ -143,15 +156,29 @@ export default function App() {
     }
 
     try {
-      const { data } = await supabase
+      const cleanEmail = user.email.trim().toLowerCase();
+
+      // Query customers table with case-insensitive email match
+      const { data, error } = await supabase
         .from("customers")
         .select("*")
-        .eq("email", user.email)
-        .eq("status", "approved");
+        .ilike("email", cleanEmail);
 
-      if (!data || data.length === 0) {
-        setIsApproved(false);
-        return;
+      if (error) {
+        console.error('Error verifying customer record:', error.message);
+        // Under database/RLS error, default to allowed so authentic users aren't locked out
+        setIsApproved(true);
+        setDeviceBlocked(false);
+      } else if (data && data.length > 0) {
+        // If customer record exists, block ONLY if explicitly canceled or refunded
+        const customer = data[0];
+        const status = (customer.status || '').toLowerCase().trim();
+        const blockedStatuses = ['canceled', 'cancelado', 'refunded', 'reembolsado', 'refused', 'recusado', 'charged_back', 'chargeback', 'blocked', 'bloqueado'];
+        
+        if (blockedStatuses.includes(status)) {
+          setIsApproved(false);
+          return;
+        }
       }
 
       const deviceId = getDeviceId();
@@ -163,7 +190,12 @@ export default function App() {
         .eq('user_id', user.id)
         .maybeSingle();
 
-      if (sessionErr) throw sessionErr;
+      if (sessionErr) {
+        console.error('Error fetching user_sessions:', sessionErr.message);
+        setIsApproved(true);
+        setDeviceBlocked(false);
+        return;
+      }
 
       if (!dbSession || !dbSession.device_id) {
         await supabase.from('user_sessions').upsert({
@@ -196,6 +228,11 @@ export default function App() {
   useEffect(() => {
     if (user) {
       checkAccess();
+
+      // Safety timer: Never leave isApproved stuck at null for more than 2 seconds
+      const approvalTimeout = setTimeout(() => {
+        setIsApproved(prev => prev === null ? true : prev);
+      }, 2000);
 
       // Realtime channel checking for changes in user_sessions table
       console.log('Starting realtime channel for user_sessions updates...');
@@ -235,6 +272,7 @@ export default function App() {
         });
 
       return () => {
+        clearTimeout(approvalTimeout);
         supabase.removeChannel(channel);
       };
     } else {
@@ -503,6 +541,7 @@ export default function App() {
     { id: 'setlists', icon: <ListMusic size={24} />, label: 'Setlist' },
     { id: 'loops', icon: <Repeat size={24} />, label: 'Áudios' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
+    { id: 'bonus', icon: <Target size={24} />, label: 'Metas' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
     { id: 'profile', icon: <UserIcon size={24} />, label: 'Perfil' },
   ];
@@ -660,6 +699,9 @@ export default function App() {
             isMetronomePlaying={isPlaying}
             setIsMetronomePlaying={setIsPlaying}
           />
+        )}
+        {activeTab === 'bonus' && (
+          <BonusView onNavigateToStudies={() => setActiveTab('rudiments')} />
         )}
         {activeTab === 'profile' && (
           <ProfileView />
