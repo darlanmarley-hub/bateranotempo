@@ -3,7 +3,11 @@ import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw, Download, Camera, Trash2, CheckCircle2, Loader2, Smartphone } from 'lucide-react';
 
-export default function ProfileView() {
+interface ProfileViewProps {
+  onLogout?: () => void;
+}
+
+export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -50,7 +54,9 @@ export default function ProfileView() {
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      subscription.unsubscribe();
+    };
   }, []);
 
   useEffect(() => {
@@ -62,12 +68,17 @@ export default function ProfileView() {
     return () => window.removeEventListener('beforeinstallprompt', handler);
   }, []);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
     if (!file.type.startsWith('image/')) {
-      setPhotoError('Por favor, selecione um arquivo de imagem válido.');
+      setPhotoError('Por favor selecione um arquivo de imagem.');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      setPhotoError('A imagem deve ter no máximo 5MB.');
       return;
     }
 
@@ -103,7 +114,6 @@ export default function ProfileView() {
           ctx?.drawImage(img, 0, 0, width, height);
 
           const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
-
           setAvatarUrl(compressedBase64);
 
           if (hasSupabaseConfig && user) {
@@ -169,7 +179,42 @@ export default function ProfileView() {
 
   const handleLogout = async () => {
     localStorage.setItem('batera_last_visit', Date.now().toString());
-    await supabase.auth.signOut({ scope: 'local' });
+
+    // 1. Immediately remove offline auth & session storage items
+    try {
+      localStorage.removeItem('batera_offline_auth');
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('sb-') || key.includes('auth') || key.includes('token'))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+    } catch (e) {
+      console.error('Error clearing storage on logout:', e);
+    }
+
+    setUser(null);
+
+    // 2. Call Supabase signOut with timeout so network hangs never break logout on iOS
+    try {
+      if (hasSupabaseConfig) {
+        await Promise.race([
+          supabase.auth.signOut({ scope: 'local' }),
+          new Promise(resolve => setTimeout(resolve, 1000))
+        ]);
+      }
+    } catch (e) {
+      console.warn('SignOut error ignored:', e);
+    }
+
+    if (onLogout) {
+      onLogout();
+    } else {
+      window.location.reload();
+    }
   };
 
   return (

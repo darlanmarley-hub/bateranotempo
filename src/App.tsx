@@ -76,6 +76,40 @@ export default function App() {
     localStorage.setItem('batera_last_visit', Date.now().toString());
     window.location.reload();
   };
+
+  const handleLogout = useCallback(async () => {
+    try {
+      localStorage.removeItem('batera_offline_auth');
+      localStorage.removeItem('batera_last_visit');
+
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && (key.startsWith('sb-') || key.includes('auth') || key.includes('token'))) {
+          keysToRemove.push(key);
+        }
+      }
+      keysToRemove.forEach(k => localStorage.removeItem(k));
+      sessionStorage.clear();
+    } catch (e) {
+      console.error('Error clearing storage on logout:', e);
+    }
+
+    setUser(null);
+    setIsApproved(null);
+    setDeviceBlocked(false);
+
+    try {
+      if (hasSupabaseConfig) {
+        await Promise.race([
+          supabase.auth.signOut({ scope: 'local' }),
+          new Promise(resolve => setTimeout(resolve, 1000))
+        ]);
+      }
+    } catch (e) {
+      console.warn('SignOut error ignored:', e);
+    }
+  }, []);
   
   // Authentication check
   useEffect(() => {
@@ -102,7 +136,7 @@ export default function App() {
       if (error) {
         console.error('Session error:', error.message);
         if (error.message.includes('Refresh Token Not Found')) {
-          supabase.auth.signOut({ scope: 'local' });
+          handleLogout();
         }
       }
       if (session?.user) {
@@ -132,6 +166,8 @@ export default function App() {
       setUser(session?.user ?? null);
       if (session?.user) {
         localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+      } else {
+        localStorage.removeItem('batera_offline_auth');
       }
       if (event === 'PASSWORD_RECOVERY') {
         setRequirePasswordSetup(true);
@@ -599,7 +635,7 @@ export default function App() {
             Deslogar de outros dispositivos
           </button>
           <button
-            onClick={() => supabase.auth.signOut({ scope: 'local' })}
+            onClick={handleLogout}
             className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-8 rounded-xl transition-colors"
           >
             Sair da Conta
@@ -621,7 +657,7 @@ export default function App() {
           Sua conta não possui uma assinatura ativa ou o pagamento ainda não foi aprovado.
         </p>
         <button
-          onClick={() => supabase.auth.signOut({ scope: 'local' })}
+          onClick={handleLogout}
           className="bg-zinc-800 hover:bg-zinc-700 text-white font-bold py-3 px-8 rounded-xl transition-colors z-10"
         >
           Sair da Conta
@@ -700,7 +736,7 @@ export default function App() {
         )}
 
         {activeTab === 'profile' && (
-          <ProfileView />
+          <ProfileView onLogout={handleLogout} />
         )}
       </div>
 
