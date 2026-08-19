@@ -116,19 +116,116 @@ export class MetronomeEngine {
   public onMicVolume?: (volume: number) => void;
   public onDrumHit?: (time: number) => void;
 
-  constructor() {}
+  // iOS Silent Audio Element to bypass iPhone Silent/Mute switch
+  private silentAudioEl: HTMLAudioElement | null = null;
+  private isUnlocked = false;
 
-  private initAudioContext() {
-    if (!this.audioContext) {
-      this.audioContext = new (window.AudioContext || (window as any).webkitAudioContext)();
+  constructor() {
+    this.setupGlobalUnlock();
+  }
+
+  private initSilentAudio() {
+    if (this.silentAudioEl) return;
+    try {
+      // 0.1s silent WAV file base64 data URI
+      const silentWav = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQQAAAAAAA==';
+      const audio = new Audio(silentWav);
+      audio.loop = true;
+      audio.volume = 0.01;
+      audio.setAttribute('playsinline', 'true');
+      audio.setAttribute('webkit-playsinline', 'true');
+      this.silentAudioEl = audio;
+    } catch (e) {
+      console.warn('Could not initialize silent audio element for iOS:', e);
     }
   }
 
-  public start() {
-    if (this.isPlaying) return;
+  private enableIosPlaybackCategory() {
+    this.initSilentAudio();
+    if (this.silentAudioEl) {
+      this.silentAudioEl.play().catch(() => {
+        // May be blocked until user gesture, will retry on next touch
+      });
+    }
+  }
+
+  private setupGlobalUnlock() {
+    if (typeof window === 'undefined') return;
+
+    const unlock = () => {
+      this.unlockAudioContext();
+      if (this.isUnlocked) {
+        window.removeEventListener('touchstart', unlock, true);
+        window.removeEventListener('touchend', unlock, true);
+        window.removeEventListener('click', unlock, true);
+        window.removeEventListener('pointerdown', unlock, true);
+      }
+    };
+
+    window.addEventListener('touchstart', unlock, { capture: true });
+    window.addEventListener('touchend', unlock, { capture: true });
+    window.addEventListener('click', unlock, { capture: true });
+    window.addEventListener('pointerdown', unlock, { capture: true });
+
+    // Handle iOS screen lock / tab switch resume
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && this.isPlaying && this.audioContext) {
+        if (this.audioContext.state === 'suspended') {
+          this.audioContext.resume().catch(console.error);
+        }
+        this.enableIosPlaybackCategory();
+        this.nextNoteTime = this.audioContext.currentTime + 0.05;
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('pageshow', handleVisibilityChange);
+  }
+
+  public unlockAudioContext() {
     this.initAudioContext();
+    this.enableIosPlaybackCategory();
+
+    if (!this.audioContext) return;
+
+    if (this.audioContext.state === 'suspended') {
+      this.audioContext.resume().catch(console.error);
+    }
+
+    // Play a 1-sample silent sound buffer to unlock AudioContext on iOS WebKit
+    try {
+      const buffer = this.audioContext.createBuffer(1, 1, 22050);
+      const source = this.audioContext.createBufferSource();
+      source.buffer = buffer;
+      source.connect(this.audioContext.destination);
+      source.start(0);
+      this.isUnlocked = true;
+    } catch (e) {
+      console.error('Error unlocking audio context:', e);
+    }
+  }
+
+  private initAudioContext() {
+    if (!this.audioContext) {
+      const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioCtx) {
+        this.audioContext = new AudioCtx();
+      }
+    }
+  }
+
+  public async start() {
+    if (this.isPlaying) return;
+    
+    // Always trigger iOS unlock sequence on start
+    this.unlockAudioContext();
+
     if (this.audioContext?.state === 'suspended') {
-      this.audioContext.resume();
+      try {
+        await this.audioContext.resume();
+      } catch (e) {
+        console.error('Failed to resume AudioContext:', e);
+      }
     }
     
     this.isPlaying = true;
@@ -147,8 +244,10 @@ export class MetronomeEngine {
     if (this.onAnalysisUpdate) {
       this.onAnalysisUpdate({ status: 'ouvindo', precision: 0 });
     }
-    this.lastProgressiveUpdate = this.audioContext!.currentTime;
-    this.nextNoteTime = this.audioContext!.currentTime + 0.05;
+
+    const now = this.audioContext ? this.audioContext.currentTime : 0;
+    this.lastProgressiveUpdate = now;
+    this.nextNoteTime = now + 0.05;
     this.scheduler();
   }
 
@@ -157,6 +256,11 @@ export class MetronomeEngine {
     if (this.timerID !== null) {
       window.clearTimeout(this.timerID);
       this.timerID = null;
+    }
+    if (this.silentAudioEl) {
+      try {
+        this.silentAudioEl.pause();
+      } catch (e) {}
     }
   }
 
@@ -439,17 +543,27 @@ export class MetronomeEngine {
 
     osc.frequency.value = freq;
     
-    // Envelope
-    gainNode.gain.setValueAtTime(0, time);
-    gainNode.gain.linearRampToValueAtTime(this.config.volume, time + 0.005);
-    gainNode.gain.exponentialRampToValueAtTime(0.001, time + 0.1);
+    // Envelope (iOS safe non-zero initial value)
+    const vol = Math.max(0.001, this.config.volume);
+    gainNode.gain.setValueAtTime(0.0001, time);
+    gainNode.gain.linearRampToValueAtTime(vol, time + 0.005);
+    gainNode.gain.exponentialRampToValueAtTime(0.0001, time + 0.1);
 
     osc.start(time);
     osc.stop(time + 0.1);
   }
 
   private scheduler() {
-    while (this.nextNoteTime < this.audioContext!.currentTime + this.scheduleAheadTime) {
+    if (!this.isPlaying || !this.audioContext) return;
+
+    const currentTime = this.audioContext.currentTime;
+
+    // Safety check for iOS: if nextNoteTime has fallen behind currentTime (e.g. backgrounding / suspension), reset it!
+    if (this.nextNoteTime < currentTime) {
+      this.nextNoteTime = currentTime + 0.05;
+    }
+
+    while (this.nextNoteTime < currentTime + this.scheduleAheadTime) {
       if (this.smartFeatures.readingMode.enabled && this.measureCount >= this.smartFeatures.readingMode.totalMeasures) {
         this.stop();
         if (this.onStop) {

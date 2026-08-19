@@ -131,6 +131,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
   };
 
   const togglePlay = () => {
+    engine.unlockAudioContext();
     if (isPlaying) {
       engine.stop();
       setIsPlaying(false);

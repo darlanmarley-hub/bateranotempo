@@ -80,6 +80,7 @@ export default function MetronomeView({
   const [tapTimes, setTapTimes] = useState<number[]>([]);
 
   const handlePlayPause = () => {
+    engine.unlockAudioContext();
     if (isPlaying) {
       engine.stop();
       setIsPlaying(false);
@@ -279,9 +280,9 @@ export default function MetronomeView({
 
         {/* Play Button */}
         <button
-          onPointerDown={(e) => {
-            e.preventDefault();
-            handlePlayPause();
+          onClick={handlePlayPause}
+          onPointerDown={() => {
+            engine.unlockAudioContext();
           }}
           className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full flex items-center justify-center shadow-lg transition-all transform active:scale-95 hover:scale-105 shrink-0 select-none touch-manipulation ${
             isPlaying

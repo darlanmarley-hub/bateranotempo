@@ -845,6 +845,7 @@ export default function RudimentsView({
         if (audioRef.current) audioRef.current.pause();
         setIsPlaying(false);
 
+        engine.unlockAudioContext();
         engine.setSmartFeatures({ readingMode: { ...engine.smartFeatures.readingMode, enabled: false } });
         engine.start();
         if (setIsMetronomePlaying) setIsMetronomePlaying(true);

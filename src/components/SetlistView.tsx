@@ -248,6 +248,7 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       setConfig(newConfig);
       onPlaySong(song);
       
+      engine.unlockAudioContext();
       engine.setSmartFeatures({ readingMode: { ...engine.smartFeatures.readingMode, enabled: false } });
       engine.start();
       if (setIsPlaying) setIsPlaying(true);
