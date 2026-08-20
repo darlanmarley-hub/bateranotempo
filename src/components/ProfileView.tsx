@@ -262,7 +262,7 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
           <input
             type="file"
             ref={fileInputRef}
-            onChange={handleImageUpload}
+            onChange={handleFileChange}
             accept="image/*"
             className="hidden"
           />
