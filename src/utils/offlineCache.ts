@@ -27,6 +27,9 @@ function getDB(): Promise<IDBPDatabase<BateraOfflineDB>> {
           db.createObjectStore('audios', { keyPath: 'id' });
         }
       },
+    }).catch(err => {
+      dbPromise = null;
+      throw err;
     });
   }
   return dbPromise;
@@ -40,6 +43,7 @@ const objectUrlCache = new Map<string, string>();
  * to bypass 302 redirect CORS issues in browser fetch().
  */
 export function normalizeAudioUrl(url: string): string {
+  if (!url) return url;
   if (url.includes('www.dropbox.com')) {
     return url.replace('www.dropbox.com', 'dl.dropboxusercontent.com');
   }
@@ -47,7 +51,7 @@ export function normalizeAudioUrl(url: string): string {
 }
 
 /**
- * Downloads audio file via fetch and stores the Blob in IndexedDB.
+ * Downloads audio/video file via proxy or fetch and stores the Blob in IndexedDB.
  */
 export async function saveAudioOffline(
   id: string,
@@ -57,17 +61,55 @@ export async function saveAudioOffline(
 ): Promise<boolean> {
   try {
     const targetUrl = normalizeAudioUrl(url);
-    let response: Response;
+    let response: Response | null = null;
+    let fetchError: any = null;
 
+    // Strategy 1: Call app backend proxy /api/proxy?url=...
+    const localProxyUrl = `/api/proxy?url=${encodeURIComponent(targetUrl)}`;
     try {
-      response = await fetch(targetUrl);
-    } catch (fetchErr) {
-      console.warn('Direct fetch failed, retrying original URL:', fetchErr);
-      response = await fetch(url);
+      const proxyRes = await fetch(localProxyUrl);
+      if (proxyRes.ok) {
+        response = proxyRes;
+      }
+    } catch (err) {
+      console.warn('Local proxy fetch failed, trying direct or CORS fallbacks:', err);
     }
 
-    if (!response.ok) {
-      throw new Error(`HTTP error! status: ${response.status}`);
+    // Strategy 2: Try direct fetch
+    if (!response) {
+      try {
+        const directRes = await fetch(targetUrl);
+        if (directRes.ok) {
+          response = directRes;
+        }
+      } catch (err) {
+        fetchError = err;
+        console.warn('Direct fetch failed, trying public CORS proxies:', err);
+      }
+    }
+
+    // Strategy 3: Try public CORS proxies if direct fetch failed
+    if (!response) {
+      const publicProxies = [
+        `https://corsproxy.io/?${encodeURIComponent(targetUrl)}`,
+        `https://api.allorigins.win/raw?url=${encodeURIComponent(targetUrl)}`,
+      ];
+
+      for (const fallbackUrl of publicProxies) {
+        try {
+          const fallbackRes = await fetch(fallbackUrl);
+          if (fallbackRes.ok) {
+            response = fallbackRes;
+            break;
+          }
+        } catch (e) {
+          // keep trying
+        }
+      }
+    }
+
+    if (!response || !response.ok) {
+      throw fetchError || new Error(`Failed to fetch media file from url: ${url}`);
     }
 
     const contentLength = response.headers.get('content-length');
@@ -95,7 +137,10 @@ export async function saveAudioOffline(
           }
         }
       }
-      blob = new Blob(chunks, { type: response.headers.get('content-type') || 'audio/mpeg' });
+
+      const contentTypeHeader = response.headers.get('content-type');
+      const fallbackType = url.toLowerCase().includes('.mp4') ? 'video/mp4' : 'audio/mpeg';
+      blob = new Blob(chunks, { type: contentTypeHeader || fallbackType });
       onProgress(100);
     } else {
       blob = await response.blob();

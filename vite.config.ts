@@ -4,12 +4,64 @@ import path from 'path';
 import {defineConfig, loadEnv} from 'vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
+function mediaProxyPlugin() {
+  return {
+    name: 'media-proxy-plugin',
+    configureServer(server: any) {
+      server.middlewares.use('/api/proxy', async (req: any, res: any) => {
+        try {
+          const requestUrl = new URL(req.url || '', 'http://localhost');
+          const rawUrl = requestUrl.searchParams.get('url');
+
+          if (!rawUrl) {
+            res.statusCode = 400;
+            res.end('Missing url parameter');
+            return;
+          }
+
+          const targetUrl = rawUrl.includes('www.dropbox.com')
+            ? rawUrl.replace('www.dropbox.com', 'dl.dropboxusercontent.com')
+            : rawUrl;
+
+          const response = await fetch(targetUrl);
+
+          if (!response.ok) {
+            res.statusCode = response.status;
+            res.end(`Failed to fetch media: ${response.statusText}`);
+            return;
+          }
+
+          res.setHeader('Access-Control-Allow-Origin', '*');
+          res.setHeader('Access-Control-Allow-Methods', 'GET, OPTIONS');
+          res.setHeader('Access-Control-Allow-Headers', '*');
+
+          const contentType = response.headers.get('content-type') || 'application/octet-stream';
+          const contentLength = response.headers.get('content-length');
+
+          res.setHeader('Content-Type', contentType);
+          if (contentLength) {
+            res.setHeader('Content-Length', contentLength);
+          }
+
+          const arrayBuffer = await response.arrayBuffer();
+          res.end(Buffer.from(arrayBuffer));
+        } catch (error: any) {
+          console.error('Vite dev server proxy error:', error);
+          res.statusCode = 500;
+          res.end(error.message || 'Internal server error');
+        }
+      });
+    }
+  };
+}
+
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
   return {
     plugins: [
       react(), 
       tailwindcss(),
+      mediaProxyPlugin(),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
@@ -51,7 +103,7 @@ export default defineConfig(({mode}) => {
     },
     server: {
       // HMR is disabled in AI Studio via DISABLE_HMR env var.
-      // Do not modifyâfile watching is disabled to prevent flickering during agent edits.
+      // Do not modifyâ€”file watching is disabled to prevent flickering during agent edits.
       hmr: process.env.DISABLE_HMR !== 'true',
     },
   };

@@ -1155,7 +1155,7 @@ export default function RudimentsView({
           // Pause any playing videos
           document.querySelectorAll('video').forEach(v => v.pause());
           
-          const playableUrl = await getPlayableAudioUrl(`rudiment_${rudiment.id}`, rudiment.audioUrl);
+          const playableUrl = await getPlayableAudioUrl(rudiment.id, rudiment.audioUrl);
           audioRef.current.src = playableUrl;
           audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
           applyMediaPitchPreservation(audioRef.current);

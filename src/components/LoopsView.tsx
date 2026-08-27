@@ -65,6 +65,9 @@ export default function LoopsView() {
     if (isDownloaded) {
       const ok = await removeOfflineAudio(loop.id);
       if (ok) {
+        if (activeLoopId === loop.id) {
+          currentAudioUrlRef.current = null;
+        }
         setDownloadedIds(prev => {
           const next = new Set(prev);
           next.delete(loop.id);
@@ -82,6 +85,9 @@ export default function LoopsView() {
         return next;
       });
       if (success) {
+        if (activeLoopId === loop.id) {
+          currentAudioUrlRef.current = null;
+        }
         setDownloadedIds(prev => new Set(prev).add(loop.id));
       } else {
         alert('Não foi possível baixar o áudio para uso offline. Verifique a conexão.');

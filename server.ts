@@ -19,6 +19,42 @@ async function startServer() {
     res.json({ status: "ok" });
   });
 
+  // Media Proxy for CORS-free offline downloading
+  app.get("/api/proxy", async (req, res) => {
+    try {
+      const rawUrl = req.query.url as string;
+      if (!rawUrl) {
+        return res.status(400).send("Missing url parameter");
+      }
+      const targetUrl = rawUrl.includes("www.dropbox.com")
+        ? rawUrl.replace("www.dropbox.com", "dl.dropboxusercontent.com")
+        : rawUrl;
+
+      const targetRes = await fetch(targetUrl);
+      if (!targetRes.ok) {
+        return res.status(targetRes.status).send(`Upstream error: ${targetRes.statusText}`);
+      }
+
+      res.setHeader("Access-Control-Allow-Origin", "*");
+      res.setHeader("Access-Control-Allow-Methods", "GET, OPTIONS");
+      res.setHeader("Access-Control-Allow-Headers", "*");
+
+      const contentType = targetRes.headers.get("content-type") || "application/octet-stream";
+      const contentLength = targetRes.headers.get("content-length");
+
+      res.setHeader("Content-Type", contentType);
+      if (contentLength) {
+        res.setHeader("Content-Length", contentLength);
+      }
+
+      const arrayBuffer = await targetRes.arrayBuffer();
+      res.send(Buffer.from(arrayBuffer));
+    } catch (error: any) {
+      console.error("Proxy error:", error);
+      res.status(500).send(error.message || "Internal proxy error");
+    }
+  });
+
   // Kiwify Webhook Endpoint
   app.post("/api/webhooks/kiwify", async (req, res) => {
     try {
