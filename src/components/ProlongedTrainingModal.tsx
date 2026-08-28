@@ -1,0 +1,418 @@
+import React, { useState, useRef, useEffect } from 'react';
+import { X, Play, Pause, RotateCcw, RotateCw, CheckCircle2, Award, Clock, Sparkles, Download, Loader2, Plus, Minus } from 'lucide-react';
+import { normalizeAudioUrl, saveAudioOffline, isAudioDownloaded, removeOfflineAudio, getPlayableAudioUrl } from '../utils/offlineCache';
+
+interface ProlongedTrainingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  rudimentId: string;
+  rudimentName: string;
+  videoUrl: string;
+  baseBpm?: number;
+  videoClassName?: string;
+}
+
+export default function ProlongedTrainingModal({
+  isOpen,
+  onClose,
+  rudimentId,
+  rudimentName,
+  videoUrl,
+  baseBpm,
+  videoClassName
+}: ProlongedTrainingModalProps) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isLoading, setIsLoading] = useState(true);
+  const [isCompleted, setIsCompleted] = useState(false);
+
+  const initialBaseBpm = baseBpm || 80;
+  const [bpm, setBpm] = useState<number>(initialBaseBpm);
+
+  // Offline download states
+  const [isDownloaded, setIsDownloaded] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadProgress, setDownloadProgress] = useState(0);
+  const [effectiveSrc, setEffectiveSrc] = useState(normalizeAudioUrl(videoUrl));
+
+  const applyMediaPitchPreservation = (el: HTMLMediaElement | null) => {
+    if (!el) return;
+    // @ts-ignore
+    el.preservesPitch = true;
+    // @ts-ignore
+    if (el.mozPreservesPitch !== undefined) el.mozPreservesPitch = true;
+    // @ts-ignore
+    if (el.webkitPreservesPitch !== undefined) el.webkitPreservesPitch = true;
+  };
+
+  const applyRate = (targetBpm: number) => {
+    const rate = Math.max(0.25, Math.min(3.0, targetBpm / initialBaseBpm));
+    if (videoRef.current) {
+      videoRef.current.playbackRate = rate;
+      applyMediaPitchPreservation(videoRef.current);
+    }
+  };
+
+  // Sync BPM to Video PlaybackRate
+  useEffect(() => {
+    applyRate(bpm);
+  }, [bpm, initialBaseBpm]);
+
+  // Handle modal open/reset
+  useEffect(() => {
+    if (isOpen && rudimentId && videoUrl) {
+      setIsPlaying(false);
+      setCurrentTime(0);
+      setDuration(0);
+      setIsLoading(true);
+      setIsCompleted(false);
+
+      const targetBpm = baseBpm || 80;
+      setBpm(targetBpm);
+
+      const downloadKey = `${rudimentId}_prolonged`;
+      isAudioDownloaded(downloadKey).then(async (downloaded) => {
+        setIsDownloaded(downloaded);
+        if (downloaded) {
+          const blobUrl = await getPlayableAudioUrl(downloadKey, videoUrl);
+          setEffectiveSrc(blobUrl);
+        } else {
+          setEffectiveSrc(normalizeAudioUrl(videoUrl));
+        }
+      });
+    }
+  }, [isOpen, rudimentId, videoUrl, baseBpm]);
+
+  if (!isOpen) return null;
+
+  const handleToggleOfflineDownload = async () => {
+    if (!rudimentId || !videoUrl || isDownloading) return;
+    const downloadKey = `${rudimentId}_prolonged`;
+
+    if (isDownloaded) {
+      const removed = await removeOfflineAudio(downloadKey);
+      if (removed) {
+        setIsDownloaded(false);
+        setEffectiveSrc(normalizeAudioUrl(videoUrl));
+      }
+    } else {
+      setIsDownloading(true);
+      setDownloadProgress(0);
+      const success = await saveAudioOffline(
+        downloadKey,
+        videoUrl,
+        `${rudimentName} - Treino Guiado`,
+        (progress) => setDownloadProgress(progress)
+      );
+      setIsDownloading(false);
+      if (success) {
+        setIsDownloaded(true);
+        const blobUrl = await getPlayableAudioUrl(downloadKey, videoUrl);
+        setEffectiveSrc(blobUrl);
+      }
+    }
+  };
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        applyRate(bpm);
+        videoRef.current.play().catch(console.error);
+        setIsPlaying(true);
+      }
+    }
+  };
+
+  const adjustBpm = (delta: number) => {
+    setBpm(prev => {
+      const nextBpm = Math.max(30, Math.min(300, prev + delta));
+      applyRate(nextBpm);
+      return nextBpm;
+    });
+  };
+
+  const resetBpm = () => {
+    setBpm(initialBaseBpm);
+    applyRate(initialBaseBpm);
+  };
+
+  const handleSeek = (seconds: number) => {
+    if (videoRef.current) {
+      const newTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
+      videoRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const percentage = Math.max(0, Math.min(1, clickX / rect.width));
+    if (videoRef.current && duration > 0) {
+      const newTime = percentage * duration;
+      videoRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  const formatTime = (seconds: number): string => {
+    if (!seconds || isNaN(seconds)) return '00:00';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">
+      <div className="relative w-full max-w-4xl bg-zinc-950 border border-amber-500/30 rounded-3xl overflow-hidden shadow-2xl flex flex-col max-h-[95vh]">
+        
+        {/* Modal Header */}
+        <div className="flex items-center justify-between px-4 sm:px-6 py-3 border-b border-zinc-800/80 bg-zinc-900/60">
+          <div className="flex items-center space-x-3">
+            <div className="p-2 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-400">
+              <Clock size={20} className="animate-pulse" />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-amber-500 text-black">
+                  Treino Guiado
+                </span>
+                {isDownloaded && (
+                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                    Offline
+                  </span>
+                )}
+              </div>
+              <h2 className="text-base sm:text-lg font-black text-white leading-snug">{rudimentName}</h2>
+            </div>
+          </div>
+
+          <div className="flex items-center space-x-2">
+            {isDownloading ? (
+              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold animate-pulse">
+                <Loader2 size={15} className="animate-spin" />
+                <span>Baixando {downloadProgress}%</span>
+              </div>
+            ) : isDownloaded ? (
+              <button
+                onClick={handleToggleOfflineDownload}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/30 text-xs font-bold transition-all cursor-pointer"
+                title="Vídeo salvo para uso offline. Clique para remover."
+              >
+                <CheckCircle2 size={15} />
+                <span className="hidden sm:inline">Vídeo Offline</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleToggleOfflineDownload}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 text-xs font-bold transition-all cursor-pointer shadow-sm"
+                title="Baixar este treino para praticar sem internet"
+              >
+                <Download size={15} />
+                <span>Baixar Offline</span>
+              </button>
+            )}
+
+            <button
+              onClick={onClose}
+              className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
+              title="Fechar treino"
+            >
+              <X size={22} />
+            </button>
+          </div>
+        </div>
+
+        {/* Video Player Area */}
+        <div className="relative w-full aspect-video bg-black flex items-center justify-center overflow-hidden">
+          {isLoading && (
+            <div className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-zinc-950/90 backdrop-blur-md space-y-4 p-4 text-center">
+              <div className="w-12 h-12 border-4 border-amber-500/20 border-t-amber-500 rounded-full animate-spin shadow-[0_0_20px_rgba(245,158,11,0.5)]" />
+              <div className="flex flex-col items-center space-y-1">
+                <span className="text-sm sm:text-base font-black text-amber-400 tracking-widest uppercase animate-pulse">
+                  ESPERE UM POUCO, CARREGANDO...
+                </span>
+                <span className="text-xs text-zinc-400 font-medium">
+                  {isDownloaded ? 'Carregando vídeo salvo offline' : 'Preparando o vídeo do treino guiado'}
+                </span>
+              </div>
+            </div>
+          )}
+
+          {isCompleted && (
+            <div className="absolute inset-0 z-20 flex flex-col items-center justify-center bg-zinc-950/90 backdrop-blur-md p-6 text-center animate-in zoom-in-95 duration-300">
+              <div className="w-20 h-20 rounded-full bg-amber-500/20 border-2 border-amber-400 flex items-center justify-center mb-4 text-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.4)]">
+                <Award size={40} />
+              </div>
+              <h3 className="text-2xl sm:text-3xl font-black text-white mb-2">Treino Concluído!</h3>
+              <p className="text-zinc-300 text-sm max-w-md mb-6">
+                Parabéns! Você completou a prática guiada de <strong className="text-amber-400">{rudimentName}</strong>.
+              </p>
+              <div className="flex items-center space-x-3">
+                <button
+                  onClick={() => {
+                    setIsCompleted(false);
+                    if (videoRef.current) {
+                      videoRef.current.currentTime = 0;
+                      applyRate(bpm);
+                      videoRef.current.play().catch(console.error);
+                      setIsPlaying(true);
+                    }
+                  }}
+                  className="px-6 py-3 rounded-full bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold flex items-center space-x-2 text-sm transition-all cursor-pointer"
+                >
+                  <RotateCcw size={18} />
+                  <span>Repetir Treino</span>
+                </button>
+                <button
+                  onClick={onClose}
+                  className="px-6 py-3 rounded-full bg-amber-500 hover:bg-amber-400 text-black font-black flex items-center space-x-2 text-sm transition-all shadow-lg cursor-pointer uppercase tracking-wider"
+                >
+                  <CheckCircle2 size={18} />
+                  <span>Concluir</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          <video
+            ref={videoRef}
+            src={effectiveSrc}
+            className={videoClassName || "w-full h-full block object-cover scale-[1.38] sm:scale-[1.48] [clip-path:inset(10%_0_10%_0)]"}
+            playsInline
+            onCanPlay={() => {
+              setIsLoading(false);
+              applyRate(bpm);
+            }}
+            onPlaying={() => {
+              setIsLoading(false);
+              setIsPlaying(true);
+              applyRate(bpm);
+            }}
+            onPause={() => {
+              setIsPlaying(false);
+            }}
+            onTimeUpdate={() => {
+              if (videoRef.current) {
+                setCurrentTime(videoRef.current.currentTime);
+              }
+            }}
+            onLoadedMetadata={() => {
+              if (videoRef.current) {
+                setDuration(videoRef.current.duration);
+                applyRate(bpm);
+              }
+            }}
+            onEnded={() => {
+              setIsPlaying(false);
+              setIsCompleted(true);
+            }}
+          />
+        </div>
+
+        {/* Training Progress Bar */}
+        <div className="px-4 sm:px-6 pt-3 pb-2 bg-zinc-900/80 border-t border-zinc-800/60">
+          <div className="flex items-center justify-between text-xs font-bold text-amber-400 mb-1">
+            <span className="flex items-center space-x-1.5">
+              <Sparkles size={14} className="animate-pulse" />
+              <span>Progresso do Treino</span>
+            </span>
+          </div>
+
+          <div
+            className="relative w-full h-3 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700/60 cursor-pointer group"
+            onClick={handleProgressBarClick}
+          >
+            <div
+              className="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-300 transition-all duration-150 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.6)]"
+              style={{ width: `${progressPercent}%` }}
+            />
+          </div>
+        </div>
+
+        {/* Controle de Andamento do Vídeo (Sem Metrônomo Externo) */}
+        <div className="px-4 sm:px-6 py-3 bg-zinc-900/90 border-t border-zinc-800/80 flex items-center justify-center">
+          <div className="flex items-center space-x-3 bg-zinc-950 px-4 py-2 rounded-2xl border border-zinc-800 shadow-inner">
+            <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider mr-1">Andamento</span>
+            
+            <button
+              onClick={() => adjustBpm(-1)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                adjustBpm(-1);
+              }}
+              className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none"
+              title="Diminuir andamento (-1 BPM)"
+            >
+              <Minus size={18} />
+            </button>
+
+            <div className="px-3 text-center min-w-[100px]">
+              <span className="text-base sm:text-lg font-black text-amber-400 font-mono tracking-tight">{bpm} BPM</span>
+              <span className="text-[10px] text-zinc-500 font-bold block uppercase -mt-0.5">
+                {(bpm / initialBaseBpm).toFixed(2)}x velocidade
+              </span>
+            </div>
+
+            <button
+              onClick={() => adjustBpm(1)}
+              onPointerDown={(e) => {
+                e.preventDefault();
+                adjustBpm(1);
+              }}
+              className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none"
+              title="Aumentar andamento (+1 BPM)"
+            >
+              <Plus size={18} />
+            </button>
+
+            {bpm !== initialBaseBpm && (
+              <button
+                onClick={resetBpm}
+                className="ml-2 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-[11px] font-bold transition-all cursor-pointer"
+                title="Resetar para andamento original (1.00x)"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Player Controls Bar */}
+        <div className="flex items-center justify-center space-x-6 px-6 py-3 bg-zinc-950 border-t border-zinc-900">
+          <button
+            onClick={() => handleSeek(-10)}
+            className="p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95"
+            title="Voltar 10s"
+          >
+            <RotateCcw size={20} />
+          </button>
+
+          <button
+            onClick={togglePlay}
+            className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(245,158,11,0.4)] cursor-pointer"
+          >
+            {isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" className="ml-1" />}
+          </button>
+
+          <button
+            onClick={() => handleSeek(10)}
+            className="p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95"
+            title="Avançar 10s"
+          >
+            <RotateCw size={20} />
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+}

@@ -84,7 +84,7 @@ export default function DrumTuner() {
   const audioContextRef = useRef<AudioContext | null>(null);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const micStreamRef = useRef<MediaStream | null>(null);
-  const requestRef = useRef<number>();
+  const requestRef = useRef<number | null>(null);
 
   const selectedPreset = allPresets.find(p => p.id === selectedPresetId) || allPresets[0];
   const targetFreq = selectedPreset[targetHead].freq;

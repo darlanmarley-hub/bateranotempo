@@ -6,6 +6,7 @@ import SmartFeaturesView from './components/SmartFeaturesView';
 import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
+import ErrorBoundary from './components/ErrorBoundary';
 import ProfileView from './components/ProfileView';
 import AuthScreen from './components/AuthScreen';
 import ResetPasswordScreen from './components/ResetPasswordScreen';
@@ -133,41 +134,71 @@ export default function App() {
 
     supabase.auth.getSession().then(({ data: { session }, error }) => {
       clearTimeout(authTimeout);
-      if (error) {
-        console.error('Session error:', error.message);
-        if (error.message.includes('Refresh Token Not Found')) {
-          handleLogout();
-        }
-      }
       if (session?.user) {
         setUser(session.user);
+        setIsApproved(true);
+        setDeviceBlocked(false);
         localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
-      } else if (!navigator.onLine) {
+      } else {
+        // Always check cached offline session before logging user out
         const cachedAuthStr = localStorage.getItem('batera_offline_auth');
         if (cachedAuthStr) {
           try {
             const cached = JSON.parse(cachedAuthStr);
-            if (cached.user) {
+            if (cached?.user) {
+              console.log('Restored offline authenticated session for:', cached.user.email);
               setUser(cached.user);
               setIsApproved(cached.isApproved ?? true);
+              setDeviceBlocked(cached.deviceBlocked ?? false);
+            } else {
+              setUser(null);
             }
-          } catch (e) {}
+          } catch (e) {
+            setUser(null);
+          }
+        } else {
+          setUser(null);
         }
-      } else {
-        setUser(null);
       }
       setAuthLoading(false);
     }).catch(() => {
       clearTimeout(authTimeout);
+      const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+      if (cachedAuthStr) {
+        try {
+          const cached = JSON.parse(cachedAuthStr);
+          if (cached?.user) {
+            setUser(cached.user);
+            setIsApproved(true);
+            setDeviceBlocked(false);
+          }
+        } catch (e) {}
+      }
       setAuthLoading(false);
     });
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
-      setUser(session?.user ?? null);
       if (session?.user) {
+        setUser(session.user);
+        setIsApproved(true);
+        setDeviceBlocked(false);
         localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
-      } else {
+      } else if (event === 'SIGNED_OUT') {
         localStorage.removeItem('batera_offline_auth');
+        setUser(null);
+      } else {
+        // Network or token refresh drop while offline: preserve cached user
+        const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+        if (cachedAuthStr) {
+          try {
+            const cached = JSON.parse(cachedAuthStr);
+            if (cached?.user) {
+              setUser(cached.user);
+              setIsApproved(true);
+              setDeviceBlocked(false);
+            }
+          } catch (e) {}
+        }
       }
       if (event === 'PASSWORD_RECOVERY') {
         setRequirePasswordSetup(true);
@@ -331,6 +362,7 @@ export default function App() {
     subdivision: 1,
     accents: [0],
     volume: 0.8,
+    sound: 'default',
   });
 
   const [smartFeatures, setSmartFeatures] = useState<SmartFeatures>({
@@ -340,6 +372,7 @@ export default function App() {
     ghostMode: { enabled: false, activeBeats: [2, 4] },
     readingMode: { enabled: false, totalMeasures: 16 },
     aiAnalysis: { enabled: false },
+    speedChallenge: { enabled: false },
     programmedSequence: {
       enabled: false,
       step1: { measures: 4, beatsPerMeasure: 4, sound: 'default' },
@@ -726,13 +759,15 @@ export default function App() {
           <LoopsView />
         )}
         {activeTab === 'rudiments' && (
-          <RudimentsView
-            engine={engineRef.current}
-            config={config}
-            setConfig={setConfig}
-            isMetronomePlaying={isPlaying}
-            setIsMetronomePlaying={setIsPlaying}
-          />
+          <ErrorBoundary fallbackTitle="Erro ao carregar a sessão de Estudos">
+            <RudimentsView
+              engine={engineRef.current}
+              config={config}
+              setConfig={setConfig}
+              isMetronomePlaying={isPlaying}
+              setIsMetronomePlaying={setIsPlaying}
+            />
+          </ErrorBoundary>
         )}
 
         {activeTab === 'profile' && (

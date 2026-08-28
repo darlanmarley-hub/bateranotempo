@@ -5,6 +5,7 @@ import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
 import BonusView from './BonusView';
+import ProlongedTrainingModal from './ProlongedTrainingModal';
 
 export interface Rudiment {
   id: string;
@@ -18,6 +19,8 @@ export interface Rudiment {
   containerClassName?: string;
   loop?: boolean;
   loopVideoUrl?: string; // Specific video URL to use when LOOP is ON
+  prolongedVideoUrl?: string; // Specific 5-min video URL for full-screen prolonged training modal
+  prolongedBaseBpm?: number; // Specific base BPM for 5-min prolonged training modal
   countInDuration?: number; // Duration of count-in in seconds
   loopStart?: number; // Time in seconds after initial count-in for loop repeating
   loopEnd?: number; // Time in seconds where loop ends and repeats back to loopStart
@@ -68,82 +71,129 @@ const RUDIMENTS: Rudiment[] = [
     name: 'Single Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/03kowohby8nm8qjm3r1v3/single-stroke.mp4?rlkey=9jmbipfe0i9whdnrt0bp8ozqs&st=gqjprx4k&raw=1',
     loopVideoUrl: 'https://www.dropbox.com/scl/fi/pyebn5ckq74icfmm2buc3/single-stroke-roll-loop.mp4?rlkey=1tj1c9ow7ce6s6kmwlihfkf10&st=abpppdvy&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/dry0ushhnnyon368of9t6/Single-Stroke-roll-5Min.mp4?rlkey=2imjhtmkx3p65v1pt3voast2m&st=43a4k4fe&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
     loopStart: 0,
   },
   {
     id: '2',
     name: 'Single Stroke Four',
     videoUrl: 'https://www.dropbox.com/scl/fi/m991y7fiwrrvjcdej7jeg/single-stroke-four.mp4?rlkey=us0u6ecattko2vdxqzpdzdhzl&st=v6uhle3c&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/cpijhd6ubmwu5y6shzblz/Single-Stroke-Four-5Min.mp4?rlkey=yz4zv4uojvdkktx52ec2jll2n&st=yqvotad8&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '3',
     name: 'Single Stroke Seven',
     videoUrl: 'https://www.dropbox.com/scl/fi/axg7l1d0d6f62wifv6trx/single-stroke-seven.mp4?rlkey=ycelohhr5s7nspykz8zdt1ngy&st=ht6389zc&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/59yx8v1cervbfrx103wvo/Single-Stroke-Seven-5Min.mp4?rlkey=xus0tixn228yo02c5dxf8ks1c&st=j19vwmno&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '4',
     name: 'Double Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/u9kuw0osbhthzl8o4wcap/double-stroke-roll.mp4?rlkey=n6j0eelmnfzihr31s79wfbe04&st=wrkzjfs0&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/yuwxd37iqvigvevf6qq0m/Double-Stroke-Roll-5Min.mp4?rlkey=rg2sjzu2kl86qvdyehyi9a90s&st=o4o8vl77&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '5',
     name: 'Triple Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/rtorjkd3o87x873azn84t/triple-stroke-roll.mp4?rlkey=jgvf1klch6przitzhj9v70ldb&st=28px6sft&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/xepiydf535bx1aaftvoke/Triple-Stroke-Roll-5Min.mp4?rlkey=2h6nv0sss2faq9u0r6v2ko547&st=ox8xzskr&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '6',
     name: 'Five Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/zytjk463jrpb59l2ajzgz/five-stroke-roll.mp4?rlkey=kbprs7pvxrjcae69h7ba8pksm&st=etv8araj&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/1kn7vrz6gv2jyiqf8bwoc/Five-Stroke-Roll-5Min.mp4?rlkey=soespt0gq3podyhilx6b4md3w&st=6m167a0z&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '7',
     name: 'Five Stroke Roll (Triplet)',
     videoUrl: 'https://www.dropbox.com/scl/fi/mscld0g6dr01yc0ez3ddm/five-stroke-roll-Triplet.mp4?rlkey=2udg5bknyysdpuagkvtoa15wr&st=kk3v38o6&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/504d8j9ky7uy0dfhcft7h/Five-Stroke-Roll-Triplet-5Min.mp4?rlkey=hzszq0p9xzmtvx2a9pmvrzr5g&st=vaixrdf2&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '8',
     name: 'Six Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/s1darf3t7qrdulclsmhf5/six-stroke-roll.mp4?rlkey=8zq1ebh8er11ez0rutiy7glk8&st=d1c3s5b9&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/g6vcp6uu7h3j422nk3no4/Six-Stroke-Roll-5Min.mp4?rlkey=l391lnryk9wfqmm1ppbufhi37&st=9zrxs3zt&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '9',
     name: 'Seven Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/3mjjdsfvf9tcs9k4o3v1a/seven-stroke-roll.mp4?rlkey=qp35f7drp14lfx91e572baw4g&st=76aysotv&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/8hth85cy7z7e1m2cy2yp7/Seven-Stroke-Roll-5Min.mp4?rlkey=r9rptttxc7k12udco7k6yn6gf&st=s9jt49zy&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '10',
     name: 'Seven Stroke Roll (Triplet)',
     videoUrl: 'https://www.dropbox.com/scl/fi/akit76uwxstzsttp7nixh/seven-stroke-roll-triplet.mp4?rlkey=i63cwqktbte35i7zoe7htdro3&st=7k5hfaej&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/s2j1y0us8ccteil0j9os6/Seven-Stroke-Roll-Triplet-5Min.mp4?rlkey=rxe4rl838d4oeqqfc6gp0xrx4&st=xekcgclh&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '11',
     name: 'Nine Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/ftdeodvz6j9z39oo93mxl/nine-stroke-roll.mp4?rlkey=w56a45omqlmp95vkqv11q5qp3&st=wy6o9p0f&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/cgbpm4e5c6xihtinht3sm/Nine-Stroke-Roll-5Min.mp4?rlkey=a688vyhesc012rnorhkaasxqf&st=t5xo8b0a&raw=1',
+    baseBpm: 80,
+    prolongedBaseBpm: 80,
   },
   {
     id: '12',
     name: 'Ten Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/iq1d2iqg0dzsxukksps06/ten-stroke-roll.mp4?rlkey=wzirysfkzs1bvp2z57lxo632k&st=zxvfdx6h&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/v7zy79v1tg0p490sgd6am/Ten-Stroke-Roll-5Min.mp4?rlkey=5ruejku11zupgequk4lsxudcy&st=xd41nuid&raw=1',
+    baseBpm: 60,
+    prolongedBaseBpm: 70,
   },
   {
     id: '13',
     name: 'Eleven Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/of6wga6gp0ng2cx23wyx0/eleven-stroke-roll.mp4?rlkey=boewj34ijcprrrl1c8an6v1ei&st=k4buz7uf&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/0rjpyjsf6y8qu8v6vc6wn/Eleven-Stroke-Roll-5Min.mp4?rlkey=cbtqloit9t2f8c3m684bpdz8i&st=26jzueos&raw=1',
+    baseBpm: 60,
+    prolongedBaseBpm: 70,
   },
   {
     id: '14',
     name: 'Thirteen Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/m9vlqvwl3fro1pgrujfh3/thirteen-stroke-roll.mp4?rlkey=3rl1cacvjv67xvma76fv3qv9m&st=0yc4qzbt&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/jm23cfckkpr76c06qkyiz/Thirteen-Stroke-Roll-5Min.mp4?rlkey=9yh53u5zg6hbs8tpwhtqc5dxw&st=1wfwzzp1&raw=1',
+    baseBpm: 120,
+    prolongedBaseBpm: 140,
   },
   {
     id: '15',
     name: 'Fifteen Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/vs16etvpwd3b172m6mdsu/Fifteen-Stroke-Roll.mp4?rlkey=zyrsjp3p3w2os3x67i37nxjyz&st=sdcemm1h&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/60mqz59j7qc6dalu9mchm/Fifteen-Stroke-Roll-5Min.mp4?rlkey=19plhhwslwv1jar9gr1swmboo&st=11r1ivef&raw=1',
+    baseBpm: 120,
+    prolongedBaseBpm: 130,
   },
   {
     id: '16',
     name: 'Seventeen Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/90y8r4rm2kzwbypyfh4ej/seventeen-stroke-roll.mp4?rlkey=bauctqgg5t228onlwu6zzu5kg&st=fims0kch&raw=1',
+    baseBpm: 120,
+    prolongedBaseBpm: 120,
   },
   {
     id: '17',
@@ -624,6 +674,7 @@ export default function RudimentsView({
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
+  const [selectedProlongedRudiment, setSelectedProlongedRudiment] = useState<Rudiment | null>(null);
   const [expandedScheduleId, setExpandedScheduleId] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -1585,8 +1636,6 @@ export default function RudimentsView({
 
                 {/* Play Button & Loop Control */}
                 <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
-
-
                   <button 
                     onClick={() => togglePlay(rudiment)}
                     className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
@@ -1607,6 +1656,16 @@ export default function RudimentsView({
                       </>
                     )}
                   </button>
+
+                  {rudiment.prolongedVideoUrl && (
+                    <button
+                      onClick={() => setSelectedProlongedRudiment(rudiment)}
+                      className="px-5 py-3 rounded-full flex items-center space-x-2 font-bold bg-zinc-800 text-amber-400 border border-amber-500/50 hover:bg-amber-500/10 transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center cursor-pointer"
+                    >
+                      <Clock size={20} className="text-amber-400" />
+                      <span>Treino Guiado</span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -1959,6 +2018,16 @@ export default function RudimentsView({
       )}
       
       {/* End of content */}
+      {/* Modal Imersivo de Treino Prolongado 5 Min */}
+      <ProlongedTrainingModal
+        isOpen={!!selectedProlongedRudiment}
+        onClose={() => setSelectedProlongedRudiment(null)}
+        rudimentId={selectedProlongedRudiment?.id || ''}
+        rudimentName={selectedProlongedRudiment?.name || ''}
+        videoUrl={selectedProlongedRudiment?.prolongedVideoUrl || ''}
+        baseBpm={selectedProlongedRudiment?.prolongedBaseBpm ?? selectedProlongedRudiment?.baseBpm}
+        videoClassName={selectedProlongedRudiment?.videoClassName}
+      />
     </div>
   );
 }
