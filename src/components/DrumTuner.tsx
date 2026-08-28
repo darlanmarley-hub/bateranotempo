@@ -1,7 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Settings, Info, Filter, Target, Plus } from 'lucide-react';
+import { safeStorage } from '../utils/safeStorage';
 
-const PRESETS = [
+interface DrumPreset {
+  id: string;
+  name: string;
+  batter: { note: string; freq: number };
+  reso: { note: string; freq: number };
+}
+
+const PRESETS: DrumPreset[] = [
   { id: 'snare-standard', name: 'Caixa padrão', batter: { note: 'E4', freq: 329.63 }, reso: { note: 'A4', freq: 440.00 } },
   { id: 'snare-fat', name: 'Caixa grave', batter: { note: 'C4', freq: 261.63 }, reso: { note: 'F4', freq: 349.23 } },
   { id: 'snare-tight', name: 'Caixa aguda', batter: { note: 'G4', freq: 392.00 }, reso: { note: 'C5', freq: 523.25 } },
@@ -11,35 +19,40 @@ const PRESETS = [
   { id: 'tom-floor', name: 'Surdo padrão', batter: { note: 'E3', freq: 164.81 }, reso: { note: 'A3', freq: 220.00 } },
 ];
 
-const NOTE_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
-function freqToNoteName(freq: number) {
+function freqToNoteName(freq: number): string {
   if (!freq || freq <= 0) return '--';
-  const midi = Math.round(12 * Math.log2(freq / 440) + 69);
-  const noteName = NOTE_NAMES[midi % 12];
-  const octave = Math.floor(midi / 12) - 1;
-  return `${noteName}${octave}`;
+  const A4 = 440;
+  const notes = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+  const semitonesFromA4 = Math.round(12 * Math.log2(freq / A4));
+  const noteIndex = (semitonesFromA4 + 57) % 12;
+  const octave = Math.floor((semitonesFromA4 + 57) / 12);
+  return `${octave}${notes[(noteIndex + 12) % 12]}`;
 }
 
-function autoCorrelate(buf: Float32Array, sampleRate: number) {
+function autoCorrelate(buf: Float32Array, sampleRate: number): number {
   let SIZE = buf.length;
   let rms = 0;
+
   for (let i = 0; i < SIZE; i++) {
-    const val = buf[i];
+    let val = buf[i];
     rms += val * val;
   }
   rms = Math.sqrt(rms / SIZE);
-  if (rms < 0.01) return -1; // Not enough signal
+
+  if (rms < 0.01) return -1; // Sinal muito fraco
 
   let r1 = 0, r2 = SIZE - 1, thres = 0.2;
-  for (let i = 0; i < SIZE / 2; i++)
+  for (let i = 0; i < SIZE / 2; i++) {
     if (Math.abs(buf[i]) < thres) { r1 = i; break; }
-  for (let i = 1; i < SIZE / 2; i++)
+  }
+  for (let i = 1; i < SIZE / 2; i++) {
     if (Math.abs(buf[SIZE - i]) < thres) { r2 = SIZE - i; break; }
+  }
 
   buf = buf.slice(r1, r2);
   SIZE = buf.length;
 
-  const c = new Array(SIZE).fill(0);
+  let c = new Float32Array(SIZE);
   for (let i = 0; i < SIZE; i++) {
     for (let j = 0; j < SIZE - i; j++) {
       c[i] = c[i] + buf[j] * buf[j + i];
@@ -67,7 +80,7 @@ function autoCorrelate(buf: Float32Array, sampleRate: number) {
 export default function DrumTuner() {
   const [savedTunings, setSavedTunings] = useState<any[]>(() => {
     try {
-      const saved = localStorage.getItem('drum_tunings');
+      const saved = safeStorage.getItem('drum_tunings');
       return saved ? JSON.parse(saved) : [];
     } catch (e) { return []; }
   });
@@ -166,7 +179,7 @@ export default function DrumTuner() {
       };
       const updated = [...savedTunings, newTuning];
       setSavedTunings(updated);
-      localStorage.setItem('drum_tunings', JSON.stringify(updated));
+      safeStorage.setItem('drum_tunings', JSON.stringify(updated));
       setSelectedPresetId(newTuning.id);
     } else {
       alert("Frequências inválidas.");

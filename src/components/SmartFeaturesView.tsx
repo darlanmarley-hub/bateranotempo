@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Settings, TrendingUp, Shuffle, VolumeX, Ghost, Activity, Play, Square, Layers, Minus, Plus, Timer, Trophy } from 'lucide-react';
 import { MetronomeEngine, SmartFeatures } from '../lib/MetronomeEngine';
 import DrumTuner from './DrumTuner';
+import { safeStorage } from '../utils/safeStorage';
 
 const QuarterNoteIcon = ({ size = 24, className = "" }: { size?: number, className?: string }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
@@ -47,7 +48,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
   const [timeLeft, setTimeLeft] = useState(60);
   const [hitCount, setHitCount] = useState(0);
   const [bestScore, setBestScore] = useState(() => {
-    const saved = localStorage.getItem('batera_best_score');
+    const saved = safeStorage.getItem('batera_best_score');
     return saved ? parseInt(saved, 10) : 0;
   });
 
@@ -96,7 +97,7 @@ export default function SmartFeaturesView({ engine, smartFeatures, setSmartFeatu
     } else if (challengeState === 'finished') {
       if (hitCount > bestScore) {
         setBestScore(hitCount);
-        localStorage.setItem('batera_best_score', hitCount.toString());
+        safeStorage.setItem('batera_best_score', hitCount.toString());
       }
     }
     return () => clearInterval(interval);

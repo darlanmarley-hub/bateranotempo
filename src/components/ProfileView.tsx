@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { LogOut, User as UserIcon, AlertCircle, Save, RefreshCw, Download, Camera, Trash2, CheckCircle2, Loader2, Smartphone } from 'lucide-react';
+import { safeStorage } from '../utils/safeStorage';
 
 interface ProfileViewProps {
   onLogout?: () => void;
@@ -23,13 +24,13 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
   });
 
   const handleRefresh = () => {
-    localStorage.setItem('batera_last_visit', Date.now().toString());
+    safeStorage.setItem('batera_last_visit', Date.now().toString());
     window.location.reload();
   };
 
   useEffect(() => {
     if (!hasSupabaseConfig) {
-      const savedGuest = localStorage.getItem('batera_avatar_guest');
+      const savedGuest = safeStorage.getItem('batera_avatar_guest');
       if (savedGuest) setAvatarUrl(savedGuest);
       return;
     }
@@ -38,7 +39,7 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
       const u = session?.user ?? null;
       setUser(u);
       if (u) {
-        const savedLocal = localStorage.getItem(`batera_avatar_${u.id}`);
+        const savedLocal = safeStorage.getItem(`batera_avatar_${u.id}`);
         const savedMeta = u.user_metadata?.avatar_url;
         setAvatarUrl(savedLocal || savedMeta || null);
       }
@@ -48,7 +49,7 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
       const u = session?.user ?? null;
       setUser(u);
       if (u) {
-        const savedLocal = localStorage.getItem(`batera_avatar_${u.id}`);
+        const savedLocal = safeStorage.getItem(`batera_avatar_${u.id}`);
         const savedMeta = u.user_metadata?.avatar_url;
         setAvatarUrl(savedLocal || savedMeta || null);
       }
@@ -120,9 +121,9 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
             await supabase.auth.updateUser({
               data: { avatar_url: compressedBase64 }
             });
-            localStorage.setItem(`batera_avatar_${user.id}`, compressedBase64);
+            safeStorage.setItem(`batera_avatar_${user.id}`, compressedBase64);
           } else {
-            localStorage.setItem('batera_avatar_guest', compressedBase64);
+            safeStorage.setItem('batera_avatar_guest', compressedBase64);
           }
 
           setPhotoSuccess('Foto de perfil atualizada com sucesso!');
@@ -155,9 +156,9 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
         await supabase.auth.updateUser({
           data: { avatar_url: null }
         });
-        localStorage.removeItem(`batera_avatar_${user.id}`);
+        safeStorage.removeItem(`batera_avatar_${user.id}`);
       } else {
-        localStorage.removeItem('batera_avatar_guest');
+        safeStorage.removeItem('batera_avatar_guest');
       }
       setPhotoSuccess('Foto de perfil removida.');
     } catch (err: any) {
@@ -178,11 +179,11 @@ export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
   };
 
   const handleLogout = async () => {
-    localStorage.setItem('batera_last_visit', Date.now().toString());
+    safeStorage.setItem('batera_last_visit', Date.now().toString());
 
     // 1. Immediately remove offline auth & session storage items
     try {
-      localStorage.removeItem('batera_offline_auth');
+      safeStorage.removeItem('batera_offline_auth');
       const keysToRemove: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);

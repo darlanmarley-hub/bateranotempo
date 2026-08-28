@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { Target, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { safeStorage } from '../utils/safeStorage';
 
 interface BonusViewProps {
   onNavigateToStudies?: () => void;
@@ -17,7 +18,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
   const [studiedExercises, setStudiedExercises] = useState<string[]>([]);
   const [customGoals, setCustomGoals] = useState<CustomGoal[]>(() => {
     try {
-      const saved = localStorage.getItem('batera_custom_goals');
+      const saved = safeStorage.getItem('batera_custom_goals');
       return saved ? JSON.parse(saved) : [
         { id: '1', title: 'Estudar 15 minutos hoje', targetDate: 'Hoje', completed: false },
         { id: '2', title: 'Dominar Single Stroke Roll a 120 BPM', targetDate: 'Esta Semana', completed: false },
@@ -33,7 +34,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
 
   useEffect(() => {
     try {
-      const savedStudied = localStorage.getItem('studiedExercises');
+      const savedStudied = safeStorage.getItem('studiedExercises');
       if (savedStudied) {
         setStudiedExercises(JSON.parse(savedStudied));
       }
@@ -43,7 +44,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('batera_custom_goals', JSON.stringify(customGoals));
+    safeStorage.setItem('batera_custom_goals', JSON.stringify(customGoals));
   }, [customGoals]);
 
   const totalStudied = studiedExercises.length;

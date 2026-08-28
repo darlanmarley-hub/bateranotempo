@@ -14,6 +14,7 @@ import ChangePasswordScreen from './components/ChangePasswordScreen';
 import { supabase, hasSupabaseConfig } from './lib/supabase';
 import type { User } from '@supabase/supabase-js';
 import { getDeviceId } from './utils/deviceId';
+import { safeStorage } from './utils/safeStorage';
 
 export default function App() {
   const isChangePasswordRoute = window.location.pathname === '/change-password';
@@ -48,23 +49,25 @@ export default function App() {
 
   // Check 7 days since last Recarregar App / visit
   useEffect(() => {
-    const lastVisitStr = localStorage.getItem('batera_last_visit');
-    const now = Date.now();
-    const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
+    try {
+      const lastVisitStr = safeStorage.getItem('batera_last_visit');
+      const now = Date.now();
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
-    if (!lastVisitStr) {
-      // O aviso aparece ate que a pessoa clique em perfil/recarregar app
-      setShowUpdateNotice(true);
-    } else {
-      const lastVisit = parseInt(lastVisitStr, 10);
-      if (isNaN(lastVisit) || (now - lastVisit >= SEVEN_DAYS_MS)) {
+      if (!lastVisitStr) {
         setShowUpdateNotice(true);
+      } else {
+        const lastVisit = parseInt(lastVisitStr, 10);
+        if (isNaN(lastVisit) || (now - lastVisit >= SEVEN_DAYS_MS)) {
+          setShowUpdateNotice(true);
+        }
       }
+    } catch (e) {
+      console.warn('Error reading last visit:', e);
     }
   }, []);
 
   const handleCloseNotice = () => {
-    // Fecha apenas no momento atual, mas continua aparecendo até recarregar o app
     setShowUpdateNotice(false);
   };
 
@@ -74,24 +77,32 @@ export default function App() {
   };
 
   const handleReloadNow = () => {
-    localStorage.setItem('batera_last_visit', Date.now().toString());
+    try {
+      safeStorage.setItem('batera_last_visit', Date.now().toString());
+    } catch (e) {}
     window.location.reload();
   };
 
   const handleLogout = useCallback(async () => {
     try {
-      localStorage.removeItem('batera_offline_auth');
-      localStorage.removeItem('batera_last_visit');
+      safeStorage.removeItem('batera_offline_auth');
+      safeStorage.removeItem('batera_last_visit');
 
-      const keysToRemove: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && (key.startsWith('sb-') || key.includes('auth') || key.includes('token'))) {
-          keysToRemove.push(key);
+      try {
+        if (typeof window !== 'undefined' && window.localStorage) {
+          const keysToRemove: string[] = [];
+          for (let i = 0; i < localStorage.length; i++) {
+            const key = localStorage.key(i);
+            if (key && (key.startsWith('sb-') || key.includes('auth') || key.includes('token'))) {
+              keysToRemove.push(key);
+            }
+          }
+          keysToRemove.forEach(k => localStorage.removeItem(k));
         }
-      }
-      keysToRemove.forEach(k => localStorage.removeItem(k));
-      sessionStorage.clear();
+        if (typeof window !== 'undefined' && window.sessionStorage) {
+          sessionStorage.clear();
+        }
+      } catch (e) {}
     } catch (e) {
       console.error('Error clearing storage on logout:', e);
     }
@@ -138,10 +149,10 @@ export default function App() {
         setUser(session.user);
         setIsApproved(true);
         setDeviceBlocked(false);
-        localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
       } else {
         // Always check cached offline session before logging user out
-        const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+        const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
         if (cachedAuthStr) {
           try {
             const cached = JSON.parse(cachedAuthStr);
@@ -163,7 +174,7 @@ export default function App() {
       setAuthLoading(false);
     }).catch(() => {
       clearTimeout(authTimeout);
-      const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+      const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
       if (cachedAuthStr) {
         try {
           const cached = JSON.parse(cachedAuthStr);
@@ -182,13 +193,13 @@ export default function App() {
         setUser(session.user);
         setIsApproved(true);
         setDeviceBlocked(false);
-        localStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
       } else if (event === 'SIGNED_OUT') {
-        localStorage.removeItem('batera_offline_auth');
+        safeStorage.removeItem('batera_offline_auth');
         setUser(null);
       } else {
         // Network or token refresh drop while offline: preserve cached user
-        const cachedAuthStr = localStorage.getItem('batera_offline_auth');
+        const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
         if (cachedAuthStr) {
           try {
             const cached = JSON.parse(cachedAuthStr);
@@ -272,7 +283,7 @@ export default function App() {
         }, { onConflict: 'user_id' });
         setIsApproved(true);
         setDeviceBlocked(false);
-        localStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
       } else {
         if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
           setDeviceBlocked(true);
@@ -280,7 +291,7 @@ export default function App() {
         } else {
           setDeviceBlocked(false);
           setIsApproved(true);
-          localStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
+          safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
         }
       }
     } catch (e) {
@@ -433,7 +444,7 @@ export default function App() {
   };
 
   const getLocalSetlists = (): Setlist[] => {
-    const saved = localStorage.getItem('metronome_setlists');
+    const saved = safeStorage.getItem('metronome_setlists');
     if (saved) {
       try {
         const parsed = JSON.parse(saved);
@@ -449,7 +460,7 @@ export default function App() {
   useEffect(() => {
     if (isInitialLoad) return;
     
-    localStorage.setItem('metronome_setlists', JSON.stringify(setlists));
+    safeStorage.setItem('metronome_setlists', JSON.stringify(setlists));
     
     // Sync to Supabase
     if (user && hasSupabaseConfig && syncEnabled) {

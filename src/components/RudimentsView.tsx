@@ -4,6 +4,7 @@ import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
+import { safeStorage } from '../utils/safeStorage';
 import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 
@@ -770,7 +771,7 @@ export default function RudimentsView({
 
   const [favoriteStudies, setFavoriteStudies] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('favoriteStudies');
+      const saved = safeStorage.getItem('favoriteStudies');
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -780,7 +781,7 @@ export default function RudimentsView({
   const toggleFavorite = (id: string) => {
     setFavoriteStudies(prev => {
       const newFavs = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
-      localStorage.setItem('favoriteStudies', JSON.stringify(newFavs));
+      safeStorage.setItem('favoriteStudies', JSON.stringify(newFavs));
       return newFavs;
     });
   };
@@ -797,7 +798,7 @@ export default function RudimentsView({
 
   const [customSchedules, setCustomSchedules] = useState<Schedule[]>(() => {
     try {
-      const saved = localStorage.getItem('customSchedules');
+      const saved = safeStorage.getItem('customSchedules');
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -809,7 +810,7 @@ export default function RudimentsView({
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [completedScheduleItems, setCompletedScheduleItems] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('completedScheduleItems');
+      const saved = safeStorage.getItem('completedScheduleItems');
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -817,7 +818,7 @@ export default function RudimentsView({
   });
 
   useEffect(() => {
-    localStorage.setItem('completedScheduleItems', JSON.stringify(completedScheduleItems));
+    safeStorage.setItem('completedScheduleItems', JSON.stringify(completedScheduleItems));
   }, [completedScheduleItems]);
 
   const toggleScheduleItemCompletion = (scheduleId: string, itemIndex: number) => {
@@ -831,7 +832,7 @@ export default function RudimentsView({
 
   const [studiedExercises, setStudiedExercises] = useState<string[]>(() => {
     try {
-      const saved = localStorage.getItem('studiedExercises');
+      const saved = safeStorage.getItem('studiedExercises');
       return saved ? JSON.parse(saved) : [];
     } catch (e) {
       return [];
@@ -935,7 +936,7 @@ export default function RudimentsView({
   const toggleStudied = (id: string) => {
     setStudiedExercises(prev => {
       const newStudied = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
-      localStorage.setItem('studiedExercises', JSON.stringify(newStudied));
+      safeStorage.setItem('studiedExercises', JSON.stringify(newStudied));
       return newStudied;
     });
   };
@@ -1024,7 +1025,7 @@ export default function RudimentsView({
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('customSchedules', JSON.stringify(customSchedules));
+    safeStorage.setItem('customSchedules', JSON.stringify(customSchedules));
   }, [customSchedules]);
 
   const applyMediaPitchPreservation = (el: HTMLMediaElement | null) => {
