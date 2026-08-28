@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { X, Play, Pause, RotateCcw, RotateCw, CheckCircle2, Award, Clock, Sparkles, Download, Loader2, Plus, Minus } from 'lucide-react';
+import { X, Play, Pause, RotateCcw, CheckCircle2, Award, Clock, Sparkles, Download, Loader2, Plus, Minus } from 'lucide-react';
 import { normalizeAudioUrl, saveAudioOffline, isAudioDownloaded, removeOfflineAudio, getPlayableAudioUrl } from '../utils/offlineCache';
 
 interface ProlongedTrainingModalProps {
@@ -387,28 +387,12 @@ export default function ProlongedTrainingModal({
         </div>
 
         {/* Player Controls Bar */}
-        <div className="flex items-center justify-center space-x-6 px-6 py-3 bg-zinc-950 border-t border-zinc-900">
-          <button
-            onClick={() => handleSeek(-10)}
-            className="p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95"
-            title="Voltar 10s"
-          >
-            <RotateCcw size={20} />
-          </button>
-
+        <div className="flex items-center justify-center px-6 py-3 bg-zinc-950 border-t border-zinc-900">
           <button
             onClick={togglePlay}
             className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(245,158,11,0.4)] cursor-pointer"
           >
             {isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" className="ml-1" />}
-          </button>
-
-          <button
-            onClick={() => handleSeek(10)}
-            className="p-3 rounded-full bg-zinc-800/80 hover:bg-zinc-700 text-zinc-300 hover:text-white transition-all cursor-pointer active:scale-95"
-            title="Avançar 10s"
-          >
-            <RotateCw size={20} />
           </button>
         </div>
 
