@@ -205,10 +205,10 @@ export default function ProlongedTrainingModal({
               <button
                 onClick={handleToggleOfflineDownload}
                 className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/30 text-xs font-bold transition-all cursor-pointer"
-                title="Vídeo salvo para uso offline. Clique para remover."
+                title="Exercício salvo para uso offline. Clique para remover."
               >
                 <CheckCircle2 size={15} />
-                <span className="hidden sm:inline">Vídeo Offline</span>
+                <span className="hidden sm:inline">Exercício Offline</span>
               </button>
             ) : (
               <button
@@ -238,10 +238,10 @@ export default function ProlongedTrainingModal({
               <div className="w-12 h-12 border-4 border-amber-500/20 border-t-amber-500 rounded-full animate-spin shadow-[0_0_20px_rgba(245,158,11,0.5)]" />
               <div className="flex flex-col items-center space-y-1">
                 <span className="text-sm sm:text-base font-black text-amber-400 tracking-widest uppercase animate-pulse">
-                  ESPERE UM POUCO, CARREGANDO...
+                  CARREGANDO EXERCÍCIO...
                 </span>
                 <span className="text-xs text-zinc-400 font-medium">
-                  {isDownloaded ? 'Carregando vídeo salvo offline' : 'Preparando o vídeo do treino guiado'}
+                  {isDownloaded ? 'Carregando exercício salvo offline' : 'Preparando o exercício do treino guiado'}
                 </span>
               </div>
             </div>
