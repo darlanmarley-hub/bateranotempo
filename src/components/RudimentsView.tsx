@@ -201,6 +201,7 @@ const RUDIMENTS: Rudiment[] = [
     id: '17',
     name: 'Single Paradiddle',
     videoUrl: 'https://www.dropbox.com/scl/fi/p8y5xd2iezh50qa3qpvu8/single-paradiddle.mp4?rlkey=lil2pxq587i9xu9y3zfs547k9&st=couqnwsp&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/bmz5ui6u6klkmv9vz1z2i/Single-Paradiddle-5Min.mp4?rlkey=0cznje58p80l3fh56at006xr1&st=acki9j7s&raw=1',
   },
   {
     id: '18',
