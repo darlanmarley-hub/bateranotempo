@@ -193,6 +193,7 @@ const RUDIMENTS: Rudiment[] = [
     id: '16',
     name: 'Seventeen Stroke Roll',
     videoUrl: 'https://www.dropbox.com/scl/fi/90y8r4rm2kzwbypyfh4ej/seventeen-stroke-roll.mp4?rlkey=bauctqgg5t228onlwu6zzu5kg&st=fims0kch&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/yd5tjifgob4wad0ivcwr7/Seventeen-Stroke-Roll-5Min.mp4?rlkey=t1ng0dk9vulzr1vebigutxmyx&st=w3n5z1kp&raw=1',
     baseBpm: 120,
     prolongedBaseBpm: 120,
   },
