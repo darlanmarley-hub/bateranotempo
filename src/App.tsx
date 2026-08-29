@@ -122,6 +122,22 @@ export default function App() {
       console.warn('SignOut error ignored:', e);
     }
   }, []);
+
+  const handleEnterOfflineMode = useCallback(() => {
+    const offlineUser = {
+      id: 'offline-user',
+      email: 'estudos.offline@bateranotempo.app',
+      app_metadata: {},
+      user_metadata: { name: 'Baterista Offline' },
+      aud: 'authenticated',
+      created_at: new Date().toISOString()
+    } as User;
+
+    setUser(offlineUser);
+    setIsApproved(true);
+    setDeviceBlocked(false);
+    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false }));
+  }, []);
   
   // Authentication check
   useEffect(() => {
@@ -728,22 +744,6 @@ export default function App() {
   if (requirePasswordSetup) {
     return <ResetPasswordScreen onComplete={() => setRequirePasswordSetup(false)} />;
   }
-
-  const handleEnterOfflineMode = useCallback(() => {
-    const offlineUser = {
-      id: 'offline-user',
-      email: 'estudos.offline@bateranotempo.app',
-      app_metadata: {},
-      user_metadata: { name: 'Baterista Offline' },
-      aud: 'authenticated',
-      created_at: new Date().toISOString()
-    } as User;
-
-    setUser(offlineUser);
-    setIsApproved(true);
-    setDeviceBlocked(false);
-    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false }));
-  }, []);
 
   if (!user) {
     return <AuthScreen onEnterOfflineMode={handleEnterOfflineMode} />;
