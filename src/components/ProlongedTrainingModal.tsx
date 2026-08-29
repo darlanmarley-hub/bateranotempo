@@ -133,15 +133,47 @@ export default function ProlongedTrainingModal({
     }
   };
 
-  const adjustBpm = (delta: number) => {
+  const bpmTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const bpmIntervalRef = useRef<NodeJS.Timeout | null>(null);
+
+  const stopBpmChange = useCallback(() => {
+    if (bpmTimeoutRef.current !== null) {
+      clearTimeout(bpmTimeoutRef.current);
+      bpmTimeoutRef.current = null;
+    }
+    if (bpmIntervalRef.current !== null) {
+      clearInterval(bpmIntervalRef.current);
+      bpmIntervalRef.current = null;
+    }
+  }, []);
+
+  const adjustBpm = useCallback((delta: number) => {
     setBpm(prev => {
       const nextBpm = Math.max(30, Math.min(300, prev + delta));
       applyRate(nextBpm);
       return nextBpm;
     });
-  };
+  }, [initialBaseBpm]);
+
+  const startBpmChange = useCallback((delta: number) => {
+    stopBpmChange();
+    adjustBpm(delta);
+
+    bpmTimeoutRef.current = setTimeout(() => {
+      bpmIntervalRef.current = setInterval(() => {
+        adjustBpm(delta);
+      }, 50);
+    }, 350);
+  }, [adjustBpm, stopBpmChange]);
+
+  useEffect(() => {
+    return () => {
+      stopBpmChange();
+    };
+  }, [stopBpmChange]);
 
   const resetBpm = () => {
+    stopBpmChange();
     setBpm(initialBaseBpm);
     applyRate(initialBaseBpm);
   };
@@ -376,18 +408,25 @@ export default function ProlongedTrainingModal({
             <span className="text-xs font-bold text-zinc-400 uppercase tracking-wider mr-1">Andamento</span>
             
             <button
-              onClick={() => adjustBpm(-1)}
               onPointerDown={(e) => {
                 e.preventDefault();
-                adjustBpm(-1);
+                e.stopPropagation();
+                try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
+                startBpmChange(-1);
               }}
-              className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none"
+              onPointerUp={(e) => {
+                try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
+                stopBpmChange();
+              }}
+              onPointerLeave={stopBpmChange}
+              onPointerCancel={stopBpmChange}
+              className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none touch-none touch-manipulation shadow-md"
               title="Diminuir andamento (-1 BPM)"
             >
-              <Minus size={18} />
+              <Minus size={20} />
             </button>
 
-            <div className="px-3 text-center min-w-[100px]">
+            <div className="px-3 text-center min-w-[100px] select-none">
               <span className="text-base sm:text-lg font-black text-amber-400 font-mono tracking-tight">{bpm} BPM</span>
               <span className="text-[10px] text-zinc-500 font-bold block uppercase -mt-0.5">
                 {(bpm / initialBaseBpm).toFixed(2)}x velocidade
@@ -395,21 +434,32 @@ export default function ProlongedTrainingModal({
             </div>
 
             <button
-              onClick={() => adjustBpm(1)}
               onPointerDown={(e) => {
                 e.preventDefault();
-                adjustBpm(1);
+                e.stopPropagation();
+                try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
+                startBpmChange(1);
               }}
-              className="w-9 h-9 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none"
+              onPointerUp={(e) => {
+                try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
+                stopBpmChange();
+              }}
+              onPointerLeave={stopBpmChange}
+              onPointerCancel={stopBpmChange}
+              className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none touch-none touch-manipulation shadow-md"
               title="Aumentar andamento (+1 BPM)"
             >
-              <Plus size={18} />
+              <Plus size={20} />
             </button>
 
             {bpm !== initialBaseBpm && (
               <button
                 onClick={resetBpm}
-                className="ml-2 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-[11px] font-bold transition-all cursor-pointer"
+                onPointerDown={(e) => {
+                  e.preventDefault();
+                  resetBpm();
+                }}
+                className="ml-2 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-[11px] font-bold transition-all cursor-pointer select-none touch-manipulation"
                 title="Resetar para andamento original (1.00x)"
               >
                 Reset

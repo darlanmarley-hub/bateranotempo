@@ -1608,31 +1608,41 @@ export default function RudimentsView({
                     <button 
                       onPointerDown={(e) => {
                         e.preventDefault();
+                        try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
                         handleAdjustBpm(rudiment, 'decrease', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
                       }}
-                      onPointerUp={stopAdjusting}
+                      onPointerUp={(e) => {
+                        try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
+                        stopAdjusting();
+                      }}
                       onPointerLeave={stopAdjusting}
                       onPointerCancel={stopAdjusting}
                       onContextMenu={(e) => e.preventDefault()}
-                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors select-none touch-none" 
+                      className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90" 
                       disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
+                      title="Diminuir BPM"
                     >
-                      <Minus size={18} />
+                      <Minus size={20} />
                     </button>
-                    <span className="text-sm font-bold text-yellow-400 w-16 text-center">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
+                    <span className="text-sm font-bold text-yellow-400 w-16 text-center select-none font-mono">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
                     <button 
                       onPointerDown={(e) => {
                         e.preventDefault();
+                        try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
                         handleAdjustBpm(rudiment, 'increase', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
                       }}
-                      onPointerUp={stopAdjusting}
+                      onPointerUp={(e) => {
+                        try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
+                        stopAdjusting();
+                      }}
                       onPointerLeave={stopAdjusting}
                       onPointerCancel={stopAdjusting}
                       onContextMenu={(e) => e.preventDefault()}
-                      className="text-zinc-400 hover:text-white disabled:opacity-30 transition-colors select-none touch-none" 
+                      className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90" 
                       disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
+                      title="Aumentar BPM"
                     >
-                      <Plus size={18} />
+                      <Plus size={20} />
                     </button>
                   </div>
                 </div>
