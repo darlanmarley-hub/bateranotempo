@@ -195,8 +195,23 @@ export default function App() {
         setDeviceBlocked(false);
         safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
       } else if (event === 'SIGNED_OUT') {
-        safeStorage.removeItem('batera_offline_auth');
-        setUser(null);
+        if (!navigator.onLine) {
+          // Device is offline - do NOT disconnect user or remove cached offline auth
+          const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
+          if (cachedAuthStr) {
+            try {
+              const cached = JSON.parse(cachedAuthStr);
+              if (cached?.user) {
+                setUser(cached.user);
+                setIsApproved(true);
+                setDeviceBlocked(false);
+              }
+            } catch (e) {}
+          }
+        } else {
+          safeStorage.removeItem('batera_offline_auth');
+          setUser(null);
+        }
       } else {
         // Network or token refresh drop while offline: preserve cached user
         const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
@@ -714,8 +729,24 @@ export default function App() {
     return <ResetPasswordScreen onComplete={() => setRequirePasswordSetup(false)} />;
   }
 
+  const handleEnterOfflineMode = useCallback(() => {
+    const offlineUser = {
+      id: 'offline-user',
+      email: 'estudos.offline@bateranotempo.app',
+      app_metadata: {},
+      user_metadata: { name: 'Baterista Offline' },
+      aud: 'authenticated',
+      created_at: new Date().toISOString()
+    } as User;
+
+    setUser(offlineUser);
+    setIsApproved(true);
+    setDeviceBlocked(false);
+    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false }));
+  }, []);
+
   if (!user) {
-    return <AuthScreen />;
+    return <AuthScreen onEnterOfflineMode={handleEnterOfflineMode} />;
   }
 
   return (

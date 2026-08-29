@@ -2029,6 +2029,8 @@ export default function RudimentsView({
         videoUrl={selectedProlongedRudiment?.prolongedVideoUrl || ''}
         baseBpm={selectedProlongedRudiment?.prolongedBaseBpm ?? selectedProlongedRudiment?.baseBpm}
         videoClassName={selectedProlongedRudiment?.videoClassName}
+        isStudied={selectedProlongedRudiment ? studiedExercises.includes(selectedProlongedRudiment.id) : false}
+        onToggleStudied={() => selectedProlongedRudiment && toggleStudied(selectedProlongedRudiment.id)}
       />
     </div>
   );

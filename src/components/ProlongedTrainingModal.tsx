@@ -10,6 +10,8 @@ interface ProlongedTrainingModalProps {
   videoUrl: string;
   baseBpm?: number;
   videoClassName?: string;
+  isStudied?: boolean;
+  onToggleStudied?: () => void;
 }
 
 export default function ProlongedTrainingModal({
@@ -19,7 +21,9 @@ export default function ProlongedTrainingModal({
   rudimentName,
   videoUrl,
   baseBpm,
-  videoClassName
+  videoClassName,
+  isStudied,
+  onToggleStudied
 }: ProlongedTrainingModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
 
@@ -196,6 +200,21 @@ export default function ProlongedTrainingModal({
           </div>
 
           <div className="flex items-center space-x-2">
+            {onToggleStudied && (
+              <button
+                onClick={onToggleStudied}
+                className={`flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer border ${
+                  isStudied
+                    ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/40 hover:bg-emerald-500/30'
+                    : 'bg-zinc-800 text-amber-400 border-amber-500/40 hover:bg-amber-500/10'
+                }`}
+                title={isStudied ? "Estudo concluído! Clique para desmarcar." : "Marcar como estudo concluído"}
+              >
+                <CheckCircle2 size={15} className={isStudied ? 'text-emerald-400' : 'text-amber-400'} />
+                <span>{isStudied ? 'Estudado ✓' : 'Marcar Estudo'}</span>
+              </button>
+            )}
+
             {isDownloading ? (
               <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold animate-pulse">
                 <Loader2 size={15} className="animate-spin" />
@@ -256,7 +275,20 @@ export default function ProlongedTrainingModal({
               <p className="text-zinc-300 text-sm max-w-md mb-6">
                 Parabéns! Você completou a prática guiada de <strong className="text-amber-400">{rudimentName}</strong>.
               </p>
-              <div className="flex items-center space-x-3">
+              <div className="flex flex-wrap items-center justify-center gap-3">
+                {onToggleStudied && (
+                  <button
+                    onClick={onToggleStudied}
+                    className={`px-5 py-3 rounded-full font-bold flex items-center space-x-2 text-sm transition-all cursor-pointer border ${
+                      isStudied
+                        ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-emerald-500/30'
+                        : 'bg-amber-500/20 text-amber-400 border-amber-500/50 hover:bg-amber-500/30'
+                    }`}
+                  >
+                    <CheckCircle2 size={18} />
+                    <span>{isStudied ? 'Estudo Marcado ✓' : 'Marcar como Estudado'}</span>
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setIsCompleted(false);
@@ -267,7 +299,7 @@ export default function ProlongedTrainingModal({
                       setIsPlaying(true);
                     }
                   }}
-                  className="px-6 py-3 rounded-full bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold flex items-center space-x-2 text-sm transition-all cursor-pointer"
+                  className="px-5 py-3 rounded-full bg-zinc-800 hover:bg-zinc-700 text-amber-400 font-bold flex items-center space-x-2 text-sm transition-all cursor-pointer"
                 >
                   <RotateCcw size={18} />
                   <span>Repetir Treino</span>

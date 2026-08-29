@@ -1,10 +1,14 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, AlertCircle, Activity, Eye, EyeOff } from 'lucide-react';
+import { LogIn, AlertCircle, Activity, Eye, EyeOff, WifiOff } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
-export default function AuthScreen() {
+interface AuthScreenProps {
+  onEnterOfflineMode?: () => void;
+}
+
+export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -278,6 +282,19 @@ export default function AuthScreen() {
                 className="text-sm text-zinc-400 hover:text-white transition-colors"
               >
                 Esqueceu a senha?
+              </button>
+            </div>
+          )}
+
+          {onEnterOfflineMode && (
+            <div className="mt-6 pt-4 border-t border-zinc-800/80 text-center">
+              <button
+                type="button"
+                onClick={onEnterOfflineMode}
+                className="w-full py-3 px-4 rounded-xl bg-zinc-800/90 hover:bg-zinc-700 text-amber-400 font-bold border border-amber-500/30 flex items-center justify-center space-x-2 text-sm transition-all shadow-md active:scale-95 cursor-pointer"
+              >
+                <WifiOff size={16} />
+                <span>Usar App Offline (Estudos Baixados)</span>
               </button>
             </div>
           )}
