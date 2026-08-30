@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback } from 'react';
 import { X, Play, Pause, RotateCcw, CheckCircle2, Award, Clock, Sparkles, Download, Loader2, Plus, Minus } from 'lucide-react';
 import { normalizeAudioUrl, saveAudioOffline, isAudioDownloaded, removeOfflineAudio, getPlayableAudioUrl } from '../utils/offlineCache';
 
@@ -90,49 +90,6 @@ export default function ProlongedTrainingModal({
     }
   }, [isOpen, rudimentId, videoUrl, baseBpm]);
 
-  if (!isOpen) return null;
-
-  const handleToggleOfflineDownload = async () => {
-    if (!rudimentId || !videoUrl || isDownloading) return;
-    const downloadKey = `${rudimentId}_prolonged`;
-
-    if (isDownloaded) {
-      const removed = await removeOfflineAudio(downloadKey);
-      if (removed) {
-        setIsDownloaded(false);
-        setEffectiveSrc(normalizeAudioUrl(videoUrl));
-      }
-    } else {
-      setIsDownloading(true);
-      setDownloadProgress(0);
-      const success = await saveAudioOffline(
-        downloadKey,
-        videoUrl,
-        `${rudimentName} - Treino Guiado`,
-        (progress) => setDownloadProgress(progress)
-      );
-      setIsDownloading(false);
-      if (success) {
-        setIsDownloaded(true);
-        const blobUrl = await getPlayableAudioUrl(downloadKey, videoUrl);
-        setEffectiveSrc(blobUrl);
-      }
-    }
-  };
-
-  const togglePlay = () => {
-    if (videoRef.current) {
-      if (isPlaying) {
-        videoRef.current.pause();
-        setIsPlaying(false);
-      } else {
-        applyRate(bpm);
-        videoRef.current.play().catch(console.error);
-        setIsPlaying(true);
-      }
-    }
-  };
-
   const bpmTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const bpmIntervalRef = useRef<NodeJS.Timeout | null>(null);
 
@@ -178,6 +135,47 @@ export default function ProlongedTrainingModal({
     applyRate(initialBaseBpm);
   };
 
+  const handleToggleOfflineDownload = async () => {
+    if (!rudimentId || !videoUrl || isDownloading) return;
+    const downloadKey = `${rudimentId}_prolonged`;
+
+    if (isDownloaded) {
+      const removed = await removeOfflineAudio(downloadKey);
+      if (removed) {
+        setIsDownloaded(false);
+        setEffectiveSrc(normalizeAudioUrl(videoUrl));
+      }
+    } else {
+      setIsDownloading(true);
+      setDownloadProgress(0);
+      const success = await saveAudioOffline(
+        downloadKey,
+        videoUrl,
+        `${rudimentName} - Treino Guiado`,
+        (progress) => setDownloadProgress(progress)
+      );
+      setIsDownloading(false);
+      if (success) {
+        setIsDownloaded(true);
+        const blobUrl = await getPlayableAudioUrl(downloadKey, videoUrl);
+        setEffectiveSrc(blobUrl);
+      }
+    }
+  };
+
+  const togglePlay = () => {
+    if (videoRef.current) {
+      if (isPlaying) {
+        videoRef.current.pause();
+        setIsPlaying(false);
+      } else {
+        applyRate(bpm);
+        videoRef.current.play().catch(console.error);
+        setIsPlaying(true);
+      }
+    }
+  };
+
   const handleSeek = (seconds: number) => {
     if (videoRef.current) {
       const newTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
@@ -205,6 +203,8 @@ export default function ProlongedTrainingModal({
   };
 
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+
+  if (!isOpen) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-2 sm:p-4 animate-in fade-in duration-200">

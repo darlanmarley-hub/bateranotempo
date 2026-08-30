@@ -53,6 +53,19 @@ export interface Schedule {
   items: ScheduleItem[];
 }
 
+const getCurrentBaseBpm = (rudiment: Rudiment, time: number) => {
+  if (!rudiment.bpmTimeline) return rudiment.baseBpm || 80;
+  let currentBpm = rudiment.bpmTimeline[0].bpm;
+  for (const point of rudiment.bpmTimeline) {
+    if (time >= point.time) {
+      currentBpm = point.bpm;
+    } else {
+      break;
+    }
+  }
+  return currentBpm;
+};
+
 // Mapeamento aproximado das 16 notas na imagem do Single Stroke Roll
 const singleStrokeNotes = Array.from({ length: 16 }).map((_, i) => {
   const startX = 10.5;
@@ -207,7 +220,7 @@ const RUDIMENTS: Rudiment[] = [
     id: '18',
     name: 'Double Paradiddle',
     videoUrl: 'https://www.dropbox.com/scl/fi/r4h9flr91mx7bvsu6zrd9/double-paradiddle.mp4?rlkey=951c9augm3ltagfm0ef7rok51&st=fqosjezz&raw=1',
-    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/zcx145k6qvp0rz89f5sm9/Double-Paradiddle-5min.mp4?rlkey=k6jfn2z0b95cnkimdq3xfekug&st=gbunexeh&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/zcx145k6qvp0rz89f5sm9/Double-Paradiddle-5min.mp4?rlkey=k6jfn2z0b95cnkimdq3xfekug&st=totig5y2&raw=1',
   },
   {
     id: '19',
@@ -1065,18 +1078,6 @@ export default function RudimentsView({
     }
   };
 
-  const getCurrentBaseBpm = (rudiment: Rudiment, time: number) => {
-    if (!rudiment.bpmTimeline) return rudiment.baseBpm || 80;
-    let currentBpm = rudiment.bpmTimeline[0].bpm;
-    for (const point of rudiment.bpmTimeline) {
-      if (time >= point.time) {
-        currentBpm = point.bpm;
-      } else {
-        break;
-      }
-    }
-    return currentBpm;
-  };
 
   const handleDownloadPDF = (schedule: Schedule, e: React.MouseEvent) => {
     e.stopPropagation();
