@@ -1688,29 +1688,13 @@ export default function RudimentsView({
         })}
       </div>
 
-      {/* YouTube Video Section */}
-      {(activeCategory === 'rudiments' || activeCategory === 'polyrhythms' || activeCategory === 'reading' || activeCategory === 'paradiddles') && (
-        <div className="mt-8 mb-6 w-full max-w-3xl mx-auto">
-          <div className="w-full bg-black rounded-2xl overflow-hidden border border-zinc-800/50 aspect-video relative shadow-lg">
-            <iframe 
-              className="absolute inset-0 w-full h-full"
-              src="https://www.youtube.com/embed/-L_oFiYpzCg" 
-              title="YouTube video player" 
-              frameBorder="0" 
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" 
-              allowFullScreen
-            ></iframe>
-          </div>
-        </div>
-      )}
-
       {/* Promotional Banner */}
       <div className="mt-8 mb-12 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
         <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
         <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
         
         <div className="relative z-10 flex-1 text-center sm:text-left w-full">
-          <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Quer aprender mais sobre Baião, Maracatu, Frevo, Forró, Xote e muito mais?</h3>
+          <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Quer aprender sobre: Baião, Samba, Maracatu, Frevo, Forró, Xote e muito mais?</h3>
           <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words mt-3">
             Transforme sua forma de tocar bateria com metodologia comprovada e prática.
           </p>
