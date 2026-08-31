@@ -237,7 +237,7 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '21',
     name: 'Flam',
-    videoUrl: 'https://www.dropbox.com/scl/fi/9762gk0ph66ll9keo89yk/flam.mp4?rlkey=6tk54hcwjc6aaxs38l8b9msjf&st=o1nl54j0&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/9762gk0ph66ll9keo89yk/flam.mp4?rlkey=6tk54hcwjc6aaxs38l8b9msjf&st=0ky9s19y&raw=1',
   },
   {
     id: '22',
