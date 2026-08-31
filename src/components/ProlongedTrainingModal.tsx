@@ -398,9 +398,6 @@ export default function ProlongedTrainingModal({
               <Sparkles size={14} className="animate-pulse" />
               <span>Progresso do Treino</span>
             </span>
-            <span className="font-mono text-zinc-400 text-xs">
-              {formatTime(currentTime)} / {formatTime(duration)}
-            </span>
           </div>
 
           <div
