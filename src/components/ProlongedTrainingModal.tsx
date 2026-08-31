@@ -176,6 +176,15 @@ export default function ProlongedTrainingModal({
     }
   };
 
+  const handleRestart = () => {
+    if (videoRef.current) {
+      videoRef.current.currentTime = 0;
+      setCurrentTime(0);
+      setIsCompleted(false);
+      applyRate(bpm);
+    }
+  };
+
   const handleSeek = (seconds: number) => {
     if (videoRef.current) {
       const newTime = Math.max(0, Math.min(duration, videoRef.current.currentTime + seconds));
@@ -389,6 +398,9 @@ export default function ProlongedTrainingModal({
               <Sparkles size={14} className="animate-pulse" />
               <span>Progresso do Treino</span>
             </span>
+            <span className="font-mono text-zinc-400 text-xs">
+              {formatTime(currentTime)} / {formatTime(duration)}
+            </span>
           </div>
 
           <div
@@ -469,10 +481,20 @@ export default function ProlongedTrainingModal({
         </div>
 
         {/* Player Controls Bar */}
-        <div className="flex items-center justify-center px-6 py-3 bg-zinc-950 border-t border-zinc-900">
+        <div className="flex items-center justify-center space-x-4 px-6 py-3.5 bg-zinc-950 border-t border-zinc-900">
+          <button
+            onClick={handleRestart}
+            className="flex items-center space-x-2 px-4 py-2.5 rounded-full bg-zinc-900 hover:bg-zinc-800 active:bg-amber-500/20 text-zinc-300 hover:text-amber-400 font-bold text-xs sm:text-sm transition-all border border-zinc-800 hover:border-amber-500/40 cursor-pointer shadow-md"
+            title="Voltar ao início do treino (0:00)"
+          >
+            <RotateCcw size={18} className="text-amber-400" />
+            <span>Voltar ao início</span>
+          </button>
+
           <button
             onClick={togglePlay}
             className="w-13 h-13 sm:w-14 sm:h-14 rounded-full bg-amber-500 hover:bg-amber-400 text-black flex items-center justify-center transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(245,158,11,0.4)] cursor-pointer"
+            title={isPlaying ? "Pausar" : "Iniciar / Continuar"}
           >
             {isPlaying ? <Pause size={28} fill="currentColor" /> : <Play size={28} fill="currentColor" className="ml-1" />}
           </button>
