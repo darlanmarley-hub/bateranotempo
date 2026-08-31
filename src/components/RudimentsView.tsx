@@ -243,7 +243,7 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '22',
     name: 'Flam Accent',
-    videoUrl: 'https://www.dropbox.com/scl/fi/l33mrx04dm9za1t6r9vcx/flam-accent.mp4?rlkey=d77nz4083kjjvmjtwzwfkroib&st=d9zezbxc&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/l33mrx04dm9za1t6r9vcx/flam-accent.mp4?rlkey=d77nz4083kjjvmjtwzwfkroib&st=1uomlvn3&raw=1',
   },
   {
     id: '23',
