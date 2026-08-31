@@ -255,12 +255,14 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '24',
     name: 'Flamacue',
-    videoUrl: 'https://www.dropbox.com/scl/fi/g0gvj0gg83k11d5r6w06i/flamacue.mp4?rlkey=j1pmi66lhray5tsau0dbztsua&st=ol55hvxw&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/g0gvj0gg83k11d5r6w06i/flamacue.mp4?rlkey=j1pmi66lhray5tsau0dbztsua&st=c4ni8xns&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/uk7kx50k5fok6gj25470y/Flamacue-5min.mp4?rlkey=xaxq4eluiafm1cqwql9yvgtns&st=9bgmazkw&raw=1',
   },
   {
     id: '25',
     name: 'Flam Paradiddle',
-    videoUrl: 'https://www.dropbox.com/scl/fi/ulc3jnwhinjdhp2rf55ab/flam-paradiddle.mp4?rlkey=liwzd4esohikrf1gp4nr3tadr&st=swvvlawz&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ulc3jnwhinjdhp2rf55ab/flam-paradiddle.mp4?rlkey=liwzd4esohikrf1gp4nr3tadr&st=i45mqfq5&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/dt2zkoxwlhct4pstesawl/Flam-Paradiddle-5Min.mp4?rlkey=8dnh334owm8sjd5qys3oyzchq&st=7boz0r3a&raw=1',
   },
   {
     id: '26',
