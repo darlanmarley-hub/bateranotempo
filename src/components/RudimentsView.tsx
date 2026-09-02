@@ -268,21 +268,25 @@ const RUDIMENTS: Rudiment[] = [
     id: '26',
     name: 'Pataflafla',
     videoUrl: 'https://www.dropbox.com/scl/fi/lls6k7727796jpsu45y6c/pataflafla.mp4?rlkey=5sj51fb4887aiept178e289la&st=w164tm3c&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/9y0nk0h7x6hqv3j0udyw2/Pataflafla-5min.mp4?rlkey=e7pw5udc92kgpi3hb39j5diit&st=6mfbeezl&raw=1',
   },
   {
     id: '27',
     name: 'Single Flammed Mill',
-    videoUrl: 'https://www.dropbox.com/scl/fi/mogymjydoq7lwjptjs4u4/single-flammed.mp4?rlkey=g3qowbxac9g8qut1y9z8bnc8l&st=613xr5q9&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mogymjydoq7lwjptjs4u4/single-flammed.mp4?rlkey=g3qowbxac9g8qut1y9z8bnc8l&st=t98iq7xn&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/v7ugsknyxbjac50a6l829/Single-Flammed-5min.mp4?rlkey=2rj9zzeo6d5mvu6lyp5zn6avq&st=jfkijmld&raw=1',
   },
   {
     id: '28',
     name: 'Swiss Army (Triplet)',
-    videoUrl: 'https://www.dropbox.com/scl/fi/ugumiq7q1wo4wyplmby53/swiss-army-triplet.mp4?rlkey=ttz0yp45yphu1wka429dwne12&st=g9c59ymz&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ugumiq7q1wo4wyplmby53/swiss-army-triplet.mp4?rlkey=ttz0yp45yphu1wka429dwne12&st=3dgnp0c6&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/1zmrisztzdal13w4ylc8t/Swiss-Army-5Min.mp4?rlkey=0tjsh8xw0x7yz8vrt1u86k7bc&st=sdvnndkq&raw=1',
   },
   {
     id: '29',
     name: 'Inverted Flam Tap',
-    videoUrl: 'https://www.dropbox.com/scl/fi/5eo8v54ov4c6s8zmb92xq/inverted-flam-tap.mp4?rlkey=46hbsn46uws85kvn7h5c15jhp&st=nv6ax8f5&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/5eo8v54ov4c6s8zmb92xq/inverted-flam-tap.mp4?rlkey=46hbsn46uws85kvn7h5c15jhp&st=vu4s0kgd&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/vdf843pstovkt9j8d3wgj/Inverted-Flam-Tap-5Min.mp4?rlkey=zn9cymhkhdbqb99co8evem16p&st=dpfk932q&raw=1',
   },
   {
     id: '30',
