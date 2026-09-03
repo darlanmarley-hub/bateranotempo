@@ -334,6 +334,7 @@ const RUDIMENTS: Rudiment[] = [
     id: '37',
     name: 'Double Ratamacue',
     videoUrl: 'https://www.dropbox.com/scl/fi/s6gjgt0oc01rmy661uej0/double-ratamacue.mp4?rlkey=kadtg1z62ajgq2zri2t0xmwf8&st=cuhpww9i&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/insgyk2ksuo285olnvb4q/Double-Ratamacue-5Min.mp4?rlkey=cselri3lu2tx4gp6doy36z1iu&st=64icxjxt&raw=1',
   },
   {
     id: '38',
