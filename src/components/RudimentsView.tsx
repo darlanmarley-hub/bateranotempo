@@ -1053,6 +1053,31 @@ export default function RudimentsView({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const stopAllPlayback = () => {
+    if (countdownTimerRef.current) {
+      clearInterval(countdownTimerRef.current);
+      countdownTimerRef.current = null;
+    }
+    setCountdown(null);
+    setIsPlaying(false);
+    setActiveId(null);
+
+    if (engine && (isMetronomePlaying || engine.getIsPlaying())) {
+      engine.stop();
+      if (setIsMetronomePlaying) setIsMetronomePlaying(false);
+    }
+
+    document.querySelectorAll('video').forEach(v => {
+      v.pause();
+      v.currentTime = 0;
+    });
+
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+  };
+
   // Cleanup audio on unmount
   useEffect(() => {
     return () => {
@@ -1700,7 +1725,10 @@ export default function RudimentsView({
 
                   {rudiment.prolongedVideoUrl && (
                     <button
-                      onClick={() => setSelectedProlongedRudiment(rudiment)}
+                      onClick={() => {
+                        stopAllPlayback();
+                        setSelectedProlongedRudiment(rudiment);
+                      }}
                       className="px-5 py-3 rounded-full flex items-center space-x-2 font-bold bg-zinc-800 text-amber-400 border border-amber-500/50 hover:bg-amber-500/10 transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center cursor-pointer"
                     >
                       <Clock size={20} className="text-amber-400" />

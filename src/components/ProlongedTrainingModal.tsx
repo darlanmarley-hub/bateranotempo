@@ -429,6 +429,14 @@ export default function ProlongedTrainingModal({
               }}
               onPointerLeave={stopBpmChange}
               onPointerCancel={stopBpmChange}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none touch-none touch-manipulation shadow-md"
               title="Diminuir andamento (-1 BPM)"
             >
@@ -452,6 +460,14 @@ export default function ProlongedTrainingModal({
               }}
               onPointerLeave={stopBpmChange}
               onPointerCancel={stopBpmChange}
+              onContextMenu={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+              }}
               className="w-10 h-10 rounded-xl bg-zinc-800 hover:bg-zinc-700 active:bg-amber-500 active:text-black text-amber-400 flex items-center justify-center transition-all active:scale-95 cursor-pointer select-none touch-none touch-manipulation shadow-md"
               title="Aumentar andamento (+1 BPM)"
             >
