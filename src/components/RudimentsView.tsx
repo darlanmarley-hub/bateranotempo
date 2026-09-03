@@ -291,17 +291,19 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '30',
     name: 'Flam Drag',
-    videoUrl: 'https://www.dropbox.com/scl/fi/b0cspff10zcu32oz245qh/flam-drag.mp4?rlkey=1rdrpnrbch2waulpxrv2h1xpy&st=jo8e78ni&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/b0cspff10zcu32oz245qh/flam-drag.mp4?rlkey=1rdrpnrbch2waulpxrv2h1xpy&st=or1a0rlc&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/1d51g7h7d8ekv2q6a5f69/Flam-Drag-5Min.mp4?rlkey=vfbmlq2byrs1vgsaep6h9xlz5&st=l66h6mia&raw=1',
   },
   {
     id: '31',
     name: 'Drag',
-    videoUrl: 'https://www.dropbox.com/scl/fi/q5fxur3uafczo78eenisf/drag.mp4?rlkey=6tfksgpng7hcwkokq0xbf52r3&st=63aaj15g&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/q5fxur3uafczo78eenisf/drag.mp4?rlkey=6tfksgpng7hcwkokq0xbf52r3&st=zpi2bqkl&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/2zdo8nzuuaqqte6rj593z/Drag-5Min.mp4?rlkey=juqvjp64hcg6ljzqddja1mhe7&st=mke6wgq3&raw=1',
   },
   {
     id: '32',
     name: 'Single Drag Tap',
-    videoUrl: 'https://www.dropbox.com/scl/fi/ttc681lyz0z10tv4xsrsu/single-drag-tap.mp4?rlkey=6ob13cqqri2qm445llv8r3795&st=34jdo3vt&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/ttc681lyz0z10tv4xsrsu/single-drag-tap.mp4?rlkey=6ob13cqqri2qm445llv8r3795&st=57ll9yly&raw=1',
   },
   {
     id: '33',

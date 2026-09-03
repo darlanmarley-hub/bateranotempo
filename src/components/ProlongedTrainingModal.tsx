@@ -437,9 +437,6 @@ export default function ProlongedTrainingModal({
 
             <div className="px-3 text-center min-w-[100px] select-none">
               <span className="text-base sm:text-lg font-black text-amber-400 font-mono tracking-tight">{bpm} BPM</span>
-              <span className="text-[10px] text-zinc-500 font-bold block uppercase -mt-0.5">
-                {(bpm / initialBaseBpm).toFixed(2)}x velocidade
-              </span>
             </div>
 
             <button
