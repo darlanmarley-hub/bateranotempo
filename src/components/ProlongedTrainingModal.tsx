@@ -359,7 +359,7 @@ export default function ProlongedTrainingModal({
           <video
             ref={videoRef}
             src={effectiveSrc}
-            className={videoClassName || "w-full h-full block object-cover scale-[1.38] sm:scale-[1.48] [clip-path:inset(10%_0_10%_0)]"}
+            className={videoClassName || "w-full h-full block object-cover scale-[1.05]"}
             playsInline
             onCanPlay={() => {
               setIsLoading(false);
