@@ -309,32 +309,32 @@ const RUDIMENTS: Rudiment[] = [
   {
     id: '33',
     name: 'Double Drag Tap',
-    videoUrl: 'https://www.dropbox.com/scl/fi/53k00e3emvq4om3yjvs90/double-drag-tap.mp4?rlkey=3uc62cldetik1mljzqwqoy2ya&st=0c90mzec&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/53k00e3emvq4om3yjvs90/double-drag-tap.mp4?rlkey=3uc62cldetik1mljzqwqoy2ya&st=owomv5s2&raw=1',
   },
   {
     id: '34',
     name: 'Drag Paradiddle 1',
-    videoUrl: 'https://www.dropbox.com/scl/fi/n3isildh9k98e8fv4lyor/drag-paradiddle-1.mp4?rlkey=kjmjsqz5g3tui06nn26n99lnq&st=btcm34lg&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/n3isildh9k98e8fv4lyor/drag-paradiddle-1.mp4?rlkey=kjmjsqz5g3tui06nn26n99lnq&st=fh703832&raw=1',
   },
   {
     id: '35',
     name: 'Drag Paradiddle #2',
-    videoUrl: 'https://www.dropbox.com/scl/fi/mxzx85hc89ik7lv4l2m92/drag-paradiddle-2.mp4?rlkey=bkmbldl92ekf0ogz4bqi6qcvn&st=3bvux9mf&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/mxzx85hc89ik7lv4l2m92/drag-paradiddle-2.mp4?rlkey=bkmbldl92ekf0ogz4bqi6qcvn&st=ej17dmtu&raw=1',
   },
   {
     id: '36',
     name: 'Single Ratamacue',
-    videoUrl: 'https://www.dropbox.com/scl/fi/el45ogmoo7yxzzxl15tmn/single-ratamacue.mp4?rlkey=lanwh56mjddc8d3i8jlihors2&st=7zrhfkv3&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/el45ogmoo7yxzzxl15tmn/single-ratamacue.mp4?rlkey=lanwh56mjddc8d3i8jlihors2&st=288q4je3&raw=1',
   },
   {
     id: '37',
     name: 'Double Ratamacue',
-    videoUrl: 'https://www.dropbox.com/scl/fi/s6gjgt0oc01rmy661uej0/double-ratamacue.mp4?rlkey=kadtg1z62ajgq2zri2t0xmwf8&st=jyakp06t&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/s6gjgt0oc01rmy661uej0/double-ratamacue.mp4?rlkey=kadtg1z62ajgq2zri2t0xmwf8&st=cuhpww9i&raw=1',
   },
   {
     id: '38',
     name: 'Triple Ratamacue',
-    videoUrl: 'https://www.dropbox.com/scl/fi/u7a9cg92xufp1e9fnzzu3/triple-ratamacue.mp4?rlkey=bqdtvswb8tnwnawi092drmw72&st=y93x8f10&raw=1',
+    videoUrl: 'https://www.dropbox.com/scl/fi/u7a9cg92xufp1e9fnzzu3/triple-ratamacue.mp4?rlkey=bqdtvswb8tnwnawi092drmw72&st=ujv5rndp&raw=1',
   }
 ];
 
