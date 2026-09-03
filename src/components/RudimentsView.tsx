@@ -304,6 +304,7 @@ const RUDIMENTS: Rudiment[] = [
     id: '32',
     name: 'Single Drag Tap',
     videoUrl: 'https://www.dropbox.com/scl/fi/ttc681lyz0z10tv4xsrsu/single-drag-tap.mp4?rlkey=6ob13cqqri2qm445llv8r3795&st=57ll9yly&raw=1',
+    prolongedVideoUrl: 'https://www.dropbox.com/scl/fi/nh4lso4lwxiiuvkuqr0by/Single-Drag-Tap-5Min.mp4?rlkey=2yi3db1jycrpvngwrw71ie2ge&st=dn09uf25&raw=1',
   },
   {
     id: '33',
