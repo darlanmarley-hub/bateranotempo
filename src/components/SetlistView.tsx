@@ -719,35 +719,6 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         </p>
       </div>
 
-      {/* Offline Metronome Information Banner */}
-      <div className="bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-start space-x-3">
-          <div className="p-2.5 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 shrink-0 mt-0.5">
-            <WifiOff size={22} />
-          </div>
-          <div>
-            <div className="flex items-center space-x-2">
-              <h3 className="text-sm sm:text-base font-black text-white">Metrônomo Offline em Setlists</h3>
-              <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
-                Uso Sem Internet
-              </span>
-            </div>
-            <p className="text-zinc-400 text-xs sm:text-sm mt-1 max-w-xl">
-              Todos os andamentos (BPM), rítmicas e cronogramas salvos nos seus setlists funcionam 100% sem conexão com a internet.
-            </p>
-          </div>
-        </div>
-
-        <button
-          onClick={handleSaveAllOffline}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95 shrink-0 cursor-pointer"
-          title="Salvar todos os setlists para praticar sem internet"
-        >
-          <Download size={16} />
-          <span>Baixar Todos Offline</span>
-        </button>
-      </div>
-
       <div className="flex bg-zinc-900 rounded-xl p-1">
         <button
           onClick={() => setViewType('show')}
