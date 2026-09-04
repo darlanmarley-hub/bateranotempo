@@ -63,12 +63,21 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
     if (e) e.stopPropagation();
     try {
       safeStorage.setItem('metronome_setlists', JSON.stringify(setlists));
+      const isAlreadyOffline = downloadedOfflineSetlistIds.includes(setlistId);
+
       setDownloadedOfflineSetlistIds(prev => {
-        const next = prev.includes(setlistId) ? prev : [...prev, setlistId];
+        const next = isAlreadyOffline 
+          ? prev.filter(id => id !== setlistId)
+          : [...prev, setlistId];
         safeStorage.setItem('batera_offline_setlists', JSON.stringify(next));
         return next;
       });
-      showToast(`Setlist "${setlistName}" e Metrônomo salvos para uso offline!`);
+
+      if (isAlreadyOffline) {
+        showToast(`Setlist "${setlistName}" removido do modo offline.`);
+      } else {
+        showToast(`Setlist "${setlistName}" e Metrônomo salvos para uso offline!`);
+      }
     } catch (err) {
       console.error('Error saving setlist offline:', err);
     }
@@ -416,15 +425,15 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
             onClick={() => handleSaveSetlistOffline(activeSetlist.id, activeSetlist.name)}
             className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 cursor-pointer ${
               downloadedOfflineSetlistIds.includes(activeSetlist.id)
-                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30'
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/40'
                 : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-md'
             }`}
-            title="Salvar metrônomo deste setlist para uso sem internet"
+            title={downloadedOfflineSetlistIds.includes(activeSetlist.id) ? "Clique para remover do modo offline" : "Salvar metrônomo deste setlist para uso sem internet"}
           >
             {downloadedOfflineSetlistIds.includes(activeSetlist.id) ? (
               <>
                 <CheckCircle2 size={16} />
-                <span>Salvo Offline ✓</span>
+                <span>Salvo Offline (Remover)</span>
               </>
             ) : (
               <>
@@ -760,10 +769,10 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
                 onClick={(e) => handleSaveSetlistOffline(setlist.id, setlist.name, e)}
                 className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer ${
                   downloadedOfflineSetlistIds.includes(setlist.id)
-                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30'
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/40'
                     : 'bg-zinc-800 text-zinc-300 hover:text-yellow-400 border border-zinc-700 hover:bg-zinc-700'
                 }`}
-                title={downloadedOfflineSetlistIds.includes(setlist.id) ? "Metrônomo e setlist salvos para uso offline" : "Baixar metrônomo e setlist para uso offline"}
+                title={downloadedOfflineSetlistIds.includes(setlist.id) ? "Clique para remover do modo offline" : "Baixar metrônomo e setlist para uso offline"}
               >
                 {downloadedOfflineSetlistIds.includes(setlist.id) ? (
                   <>
