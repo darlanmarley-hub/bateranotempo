@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Plus, Minus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock, RotateCcw } from 'lucide-react';
+import { Play, Plus, Minus, Trash2, ChevronLeft, Folder, FolderOpen, Edit2, X, Save, Square, GripVertical, Clock, RotateCcw, Download, CheckCircle2, WifiOff, Check, Loader2, Sparkles } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { DragDropContext, Droppable, Draggable, DropResult } from '@hello-pangea/dnd';
 import { supabase } from '../lib/supabase';
+import { safeStorage } from '../utils/safeStorage';
 
 export interface Song {
   id: string;
@@ -41,6 +42,49 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   const [viewType, setViewType] = useState<'show' | 'study'>('show');
   const [newSetlistName, setNewSetlistName] = useState('');
   const [isAddingSetlist, setIsAddingSetlist] = useState(false);
+
+  const [downloadedOfflineSetlistIds, setDownloadedOfflineSetlistIds] = useState<string[]>(() => {
+    try {
+      const saved = safeStorage.getItem('batera_offline_setlists');
+      return saved ? JSON.parse(saved) : [];
+    } catch (e) {
+      return [];
+    }
+  });
+
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleSaveSetlistOffline = (setlistId: string, setlistName: string, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    try {
+      safeStorage.setItem('metronome_setlists', JSON.stringify(setlists));
+      setDownloadedOfflineSetlistIds(prev => {
+        const next = prev.includes(setlistId) ? prev : [...prev, setlistId];
+        safeStorage.setItem('batera_offline_setlists', JSON.stringify(next));
+        return next;
+      });
+      showToast(`Setlist "${setlistName}" e Metrônomo salvos para uso offline!`);
+    } catch (err) {
+      console.error('Error saving setlist offline:', err);
+    }
+  };
+
+  const handleSaveAllOffline = () => {
+    try {
+      safeStorage.setItem('metronome_setlists', JSON.stringify(setlists));
+      const allIds = setlists.map(s => s.id);
+      setDownloadedOfflineSetlistIds(allIds);
+      safeStorage.setItem('batera_offline_setlists', JSON.stringify(allIds));
+      showToast('Todos os setlists e andamentos foram salvos para uso offline!');
+    } catch (err) {
+      console.error('Error saving all setlists offline:', err);
+    }
+  };
 
   const [newSongName, setNewSongName] = useState('');
   const [newSongBpm, setNewSongBpm] = useState(config.bpm);
@@ -189,15 +233,24 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
 
   const handleCreateSetlist = () => {
     if (!newSetlistName.trim()) return;
+    const newId = generateUUID();
     const newSetlist: Setlist = {
-      id: generateUUID(),
+      id: newId,
       name: newSetlistName,
       type: viewType,
       songs: []
     };
-    setSetlists([...setlists, newSetlist]);
+    const updated = [...setlists, newSetlist];
+    setSetlists(updated);
+    safeStorage.setItem('metronome_setlists', JSON.stringify(updated));
+    setDownloadedOfflineSetlistIds(prev => {
+      const next = [...prev, newId];
+      safeStorage.setItem('batera_offline_setlists', JSON.stringify(next));
+      return next;
+    });
     setNewSetlistName('');
     setIsAddingSetlist(false);
+    showToast(`Setlist "${newSetlistName}" criado e salvo para uso offline!`);
   };
 
   const handleAddSong = () => {
@@ -338,11 +391,48 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
   if (activeSetlist) {
     return (
       <div className="absolute inset-0 flex flex-col w-full p-4 sm:p-6 space-y-6 overflow-y-auto pb-24 sm:pb-28">
-        <div className="flex items-center space-x-4">
-          <button onClick={() => setActiveSetlistId(null)} className="p-2 bg-zinc-900 rounded-full text-zinc-400 hover:text-white transition-colors">
-            <ChevronLeft size={24} />
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-zinc-900/60 p-4 rounded-2xl border border-zinc-800">
+          <div className="flex items-center space-x-3">
+            <button onClick={() => setActiveSetlistId(null)} className="p-2 bg-zinc-800 hover:bg-zinc-700 rounded-full text-zinc-400 hover:text-white transition-colors cursor-pointer">
+              <ChevronLeft size={24} />
+            </button>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white tracking-tight leading-tight">{activeSetlist.name}</h2>
+              <div className="flex items-center space-x-2 mt-1">
+                <span className="text-xs text-zinc-400 font-medium">
+                  {activeSetlist.songs.length} {activeSetlist.songs.length === 1 ? 'música' : 'músicas'}
+                </span>
+                {downloadedOfflineSetlistIds.includes(activeSetlist.id) && (
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1">
+                    <CheckCircle2 size={11} />
+                    <span>Metrônomo Salvo Offline</span>
+                  </span>
+                )}
+              </div>
+            </div>
+          </div>
+
+          <button
+            onClick={() => handleSaveSetlistOffline(activeSetlist.id, activeSetlist.name)}
+            className={`px-4 py-2.5 rounded-xl text-xs font-bold transition-all flex items-center justify-center space-x-2 cursor-pointer ${
+              downloadedOfflineSetlistIds.includes(activeSetlist.id)
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30'
+                : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-md'
+            }`}
+            title="Salvar metrônomo deste setlist para uso sem internet"
+          >
+            {downloadedOfflineSetlistIds.includes(activeSetlist.id) ? (
+              <>
+                <CheckCircle2 size={16} />
+                <span>Salvo Offline ✓</span>
+              </>
+            ) : (
+              <>
+                <Download size={16} />
+                <span>Baixar Metrônomo Offline</span>
+              </>
+            )}
           </button>
-          <h2 className="text-2xl font-black text-white tracking-tight">{activeSetlist.name}</h2>
         </div>
 
         <div className="space-y-3">
@@ -629,6 +719,35 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
         </p>
       </div>
 
+      {/* Offline Metronome Information Banner */}
+      <div className="bg-gradient-to-r from-zinc-900 via-zinc-900 to-zinc-950 border border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <div className="flex items-start space-x-3">
+          <div className="p-2.5 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 shrink-0 mt-0.5">
+            <WifiOff size={22} />
+          </div>
+          <div>
+            <div className="flex items-center space-x-2">
+              <h3 className="text-sm sm:text-base font-black text-white">Metrônomo Offline em Setlists</h3>
+              <span className="px-2 py-0.5 text-[10px] font-black uppercase tracking-wider rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                Uso Sem Internet
+              </span>
+            </div>
+            <p className="text-zinc-400 text-xs sm:text-sm mt-1 max-w-xl">
+              Todos os andamentos (BPM), rítmicas e cronogramas salvos nos seus setlists funcionam 100% sem conexão com a internet.
+            </p>
+          </div>
+        </div>
+
+        <button
+          onClick={handleSaveAllOffline}
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold text-xs sm:text-sm flex items-center justify-center space-x-2 shadow-md transition-all active:scale-95 shrink-0 cursor-pointer"
+          title="Salvar todos os setlists para praticar sem internet"
+        >
+          <Download size={16} />
+          <span>Baixar Todos Offline</span>
+        </button>
+      </div>
+
       <div className="flex bg-zinc-900 rounded-xl p-1">
         <button
           onClick={() => setViewType('show')}
@@ -647,18 +766,51 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
       <div className="grid grid-cols-1 gap-4">
         {setlists.filter(s => (s.type || 'show') === viewType).map(setlist => (
           <div key={setlist.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3 sm:p-4 flex items-center justify-between hover:border-zinc-700 transition-colors cursor-pointer" onClick={() => setActiveSetlistId(setlist.id)}>
-            <div className="flex items-center space-x-3 sm:space-x-4">
+            <div className="flex items-center space-x-3 sm:space-x-4 min-w-0 flex-1 mr-2">
               <div className="w-10 h-10 sm:w-12 sm:h-12 rounded-full bg-zinc-800 flex items-center justify-center text-zinc-400 shrink-0">
-                <Folder size={18} className="sm:w-5 sm:h-5" />
+                <Folder size={18} className="sm:w-5 sm:h-5 text-yellow-500" />
               </div>
-              <div className="min-w-0">
-                <h3 className="text-white font-bold text-base sm:text-lg truncate">{setlist.name}</h3>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center space-x-2">
+                  <h3 className="text-white font-bold text-base sm:text-lg truncate">{setlist.name}</h3>
+                  {downloadedOfflineSetlistIds.includes(setlist.id) && (
+                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold border border-emerald-500/30 flex items-center gap-1 shrink-0">
+                      <CheckCircle2 size={10} />
+                      <span>Offline</span>
+                    </span>
+                  )}
+                </div>
                 <p className="text-zinc-500 text-xs sm:text-sm">{setlist.songs.length} {setlist.songs.length === 1 ? 'música' : 'músicas'}</p>
               </div>
             </div>
-            <button onClick={(e) => { e.stopPropagation(); deleteSetlist(setlist.id); }} className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors shrink-0">
-              <Trash2 size={20} />
-            </button>
+
+            <div className="flex items-center space-x-1 shrink-0" onClick={(e) => e.stopPropagation()}>
+              <button
+                onClick={(e) => handleSaveSetlistOffline(setlist.id, setlist.name, e)}
+                className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs font-bold transition-all flex items-center space-x-1.5 cursor-pointer ${
+                  downloadedOfflineSetlistIds.includes(setlist.id)
+                    ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40 hover:bg-emerald-500/30'
+                    : 'bg-zinc-800 text-zinc-300 hover:text-yellow-400 border border-zinc-700 hover:bg-zinc-700'
+                }`}
+                title={downloadedOfflineSetlistIds.includes(setlist.id) ? "Metrônomo e setlist salvos para uso offline" : "Baixar metrônomo e setlist para uso offline"}
+              >
+                {downloadedOfflineSetlistIds.includes(setlist.id) ? (
+                  <>
+                    <CheckCircle2 size={15} className="text-emerald-400" />
+                    <span className="hidden md:inline">Salvo Offline</span>
+                  </>
+                ) : (
+                  <>
+                    <Download size={15} />
+                    <span className="hidden sm:inline">Baixar Offline</span>
+                  </>
+                )}
+              </button>
+
+              <button onClick={(e) => { e.stopPropagation(); deleteSetlist(setlist.id); }} className="p-2 sm:p-3 text-zinc-600 hover:text-red-500 transition-colors">
+                <Trash2 size={20} />
+              </button>
+            </div>
           </div>
         ))}
         {setlists.filter(s => (s.type || 'show') === viewType).length === 0 && !isAddingSetlist && (
@@ -690,6 +842,14 @@ export default function SetlistView({ engine, config, setConfig, setTab, setlist
             <button onClick={() => setIsAddingSetlist(false)} className="flex-1 py-3 rounded-xl font-bold text-zinc-400 hover:bg-zinc-800 transition-colors">Cancelar</button>
             <button onClick={handleCreateSetlist} className="flex-1 py-3 rounded-xl font-bold bg-yellow-500 text-black hover:bg-yellow-400 transition-colors">Criar</button>
           </div>
+        </div>
+      )}
+
+      {/* Floating Toast Notification Banner */}
+      {toastMessage && (
+        <div className="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 bg-emerald-500 text-black font-extrabold px-5 py-3 rounded-2xl shadow-2xl flex items-center space-x-2 text-xs sm:text-sm animate-in fade-in slide-in-from-bottom-4 duration-200 border border-emerald-400">
+          <CheckCircle2 size={18} className="shrink-0" />
+          <span>{toastMessage}</span>
         </div>
       )}
     </div>
