@@ -674,30 +674,29 @@ export default function SheetMusicViewer({
       }
     });
 
-    // 3. Set viewBox ONCE based on raw music BBox before adding cursor/sticking
-    try {
-      const musicBBox = svg.getBBox();
-      if (musicBBox && musicBBox.width > 0 && musicBBox.height > 0) {
-        const padLeft = 16;
-        const padRight = 28;
-        const padTop = 32;
-        const padBottom = 20;
+    // 3. Keep OSMD's native viewBox for perfect scale and resolution
 
-        const viewBoxX = Math.max(0, musicBBox.x - padLeft);
-        const viewBoxY = Math.max(0, musicBBox.y - padTop);
-        const viewBoxWidth = musicBBox.width + padLeft + padRight;
-        const viewBoxHeight = musicBBox.height + padTop + padBottom;
-
-        svg.setAttribute('viewBox', `${viewBoxX} ${viewBoxY} ${viewBoxWidth} ${viewBoxHeight}`);
-      }
-    } catch (e) {}
-
-    // 4. Measure Notehead positions using W3C SVG matrix transform (getScreenCTM)
+    // 4. Measure Notehead positions using SVG getBBox() and fallback CTM matrix
     const ctm = svg.getScreenCTM();
-    if (!ctm) return;
-    const invCtm = ctm.inverse();
+    const invCtm = ctm ? ctm.inverse() : null;
 
     const getSvgPos = (el: Element) => {
+      try {
+        const svgEl = el as SVGGraphicsElement;
+        if (typeof svgEl.getBBox === 'function') {
+          const bbox = svgEl.getBBox();
+          if (bbox && bbox.width > 0 && bbox.height > 0) {
+            return {
+              x: bbox.x + bbox.width / 2,
+              topY: bbox.y,
+              bottomY: bbox.y + bbox.height,
+            };
+          }
+        }
+      } catch (e) {}
+
+      if (!invCtm) return null;
+
       try {
         const rect = el.getBoundingClientRect();
         if (rect.width < 3 || rect.height < 3) return null;
@@ -764,7 +763,7 @@ export default function SheetMusicViewer({
     });
 
     const targetNoteCount = normalizedSticking.length || 16;
-    if (notePosList.length > 0 && notePosList.length < targetNoteCount) {
+    if (notePosList.length > 0 && notePosList.length !== targetNoteCount) {
       const firstX = notePosList[0].x;
       const lastX = notePosList[notePosList.length - 1].x;
       const minTopY = Math.min(...notePosList.map(p => p.topY));
@@ -906,18 +905,17 @@ export default function SheetMusicViewer({
           console.error('Error parsing MusicXML metadata:', e);
         }
 
-        osmd.zoom = 1.35;
         osmd.EngravingRules.DefaultColorMusic = '#f4f4f5';
         osmd.EngravingRules.DefaultColorLyrics = '#f4f4f5';
         osmd.EngravingRules.DefaultColorStem = '#f4f4f5';
         osmd.EngravingRules.DefaultColorLabel = '#f4f4f5';
-        osmd.EngravingRules.PageLeftMargin = 0;
-        osmd.EngravingRules.PageRightMargin = 0;
+        osmd.EngravingRules.PageLeftMargin = 5;
+        osmd.EngravingRules.PageRightMargin = 15;
         osmd.EngravingRules.PageTopMargin = 5;
         osmd.EngravingRules.PageBottomMargin = 0;
-        osmd.EngravingRules.MeasureRightMargin = 3.0;
-        osmd.EngravingRules.RepeatEndStartPadding = 5.0;
-        osmd.EngravingRules.DistanceBetweenLastInstructionAndRepetitionBarline = 4.0;
+        osmd.EngravingRules.MeasureRightMargin = 2.0;
+        osmd.EngravingRules.RepeatEndStartPadding = 3.0;
+        osmd.EngravingRules.DistanceBetweenLastInstructionAndRepetitionBarline = 2.0;
 
         osmd.render();
 
@@ -1438,10 +1436,10 @@ export default function SheetMusicViewer({
       )}
 
       {/* OSMD Sheet Music Canvas Container */}
-      <div className="w-full flex justify-center items-center text-center my-1 relative">
+      <div className="w-full flex justify-center items-center text-center my-1 relative overflow-x-auto">
         <div
           ref={containerRef}
-          className="w-full max-w-2xl mx-auto overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible"
+          className="w-full max-w-3xl mx-auto bg-zinc-900/60 p-2 sm:p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:w-full [&>svg]:h-auto [&>svg]:min-w-[480px] sm:[&>svg]:min-w-[600px] [&>svg]:overflow-visible"
         />
       </div>
 
