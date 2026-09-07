@@ -1510,7 +1510,6 @@ export default function RudimentsView({
                     audioUrl={rudiment.audioUrl}
                     currentBpm={playbackRates[rudiment.id] ? Math.round((rudiment.baseBpm || 60) * playbackRates[rudiment.id]) : (rudiment.baseBpm || 60)}
                     baseBpm={rudiment.baseBpm || 60}
-                    title={rudiment.name}
                     sticking={rudiment.sticking}
                     accents={rudiment.accents}
                     isStudied={studiedExercises.includes(rudiment.id)}

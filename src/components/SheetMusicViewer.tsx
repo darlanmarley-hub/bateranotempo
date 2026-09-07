@@ -1359,13 +1359,17 @@ export default function SheetMusicViewer({
 
       {/* Header Bar */}
       <div className="w-full flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5 mb-3 pb-2.5 border-b border-zinc-800/80 px-1">
-        {/* Left Side: Title & Music Icon */}
-        <div className="flex items-center space-x-2">
-          <Music className="w-4 h-4 text-yellow-500 shrink-0" />
-          <span className="text-sm sm:text-base font-black text-yellow-400 uppercase tracking-wider">
-            {title || 'Partitura'}
-          </span>
-        </div>
+        {/* Left Side: Title (rendered only if provided) */}
+        {title ? (
+          <div className="flex items-center space-x-2">
+            <Music className="w-4 h-4 text-yellow-500 shrink-0" />
+            <span className="text-sm sm:text-base font-black text-yellow-400 uppercase tracking-wider">
+              {title}
+            </span>
+          </div>
+        ) : (
+          <div />
+        )}
 
         {/* Right Side: Action Buttons (Marcar como estudado, Baixar offline, Favorito, Ampliar) */}
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
