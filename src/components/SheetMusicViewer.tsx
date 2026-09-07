@@ -1486,15 +1486,13 @@ export default function SheetMusicViewer({
             <Plus size={18} />
           </button>
 
-          {effectiveBpm !== 60 && (
-            <button
-              onClick={handleResetBpm}
-              className="p-1 ml-1 text-zinc-400 hover:text-yellow-400 transition-colors cursor-pointer active:scale-90 border-l border-zinc-800 pl-2"
-              title="Resetar andamento para 60 BPM"
-            >
-              <RotateCcw size={15} />
-            </button>
-          )}
+          <button
+            onClick={handleResetBpm}
+            className="p-1 ml-1 text-zinc-400 hover:text-yellow-400 transition-colors cursor-pointer active:scale-90 border-l border-zinc-800 pl-2"
+            title="Resetar andamento para 60 BPM"
+          >
+            <RotateCcw size={15} />
+          </button>
         </div>
 
         {/* 3. Practice Study Timer Clock */}
