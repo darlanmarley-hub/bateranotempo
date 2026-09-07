@@ -786,6 +786,8 @@ export default function SheetMusicViewer({
     const minTopY = notePosList.length > 0 ? Math.min(...notePosList.map(p => p.topY)) : 30;
     const maxBottomY = notePosList.length > 0 ? Math.max(...notePosList.map(p => p.bottomY)) : 120;
 
+    const unifiedY = Math.max(8, minTopY - 32);
+
     // 5. Inject Red Cursor Line
     const cursorLine = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     cursorLine.setAttribute('class', 'injected-cursor-line');
@@ -794,15 +796,14 @@ export default function SheetMusicViewer({
     cursorLine.setAttribute('stroke-linecap', 'round');
     cursorLine.setAttribute('opacity', '1');
     cursorLine.setAttribute('filter', 'drop-shadow(0px 0px 8px rgba(239, 68, 68, 1.0))');
-    cursorLine.setAttribute('y1', Math.max(5, minTopY - 24).toString());
+    cursorLine.setAttribute('y1', Math.max(2, unifiedY - 14).toString());
     cursorLine.setAttribute('y2', (maxBottomY + 16).toString());
     svg.appendChild(cursorLine);
     cursorLineRef.current = cursorLine;
 
-    // 6. Inject Sticking Group ABOVE Noteheads
+    // 6. Inject Sticking Group ABOVE Noteheads & Accent marks (>)
     stickingElementsRef.current = [];
     if (normalizedSticking.length > 0 && notePosList.length > 0) {
-      const unifiedY = Math.max(16, minTopY - 16);
       const group = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       group.setAttribute('class', 'injected-sticking-group');
 
@@ -911,7 +912,7 @@ export default function SheetMusicViewer({
         osmd.EngravingRules.DefaultColorLabel = '#f4f4f5';
         osmd.EngravingRules.PageLeftMargin = 5;
         osmd.EngravingRules.PageRightMargin = 15;
-        osmd.EngravingRules.PageTopMargin = 5;
+        osmd.EngravingRules.PageTopMargin = 12;
         osmd.EngravingRules.PageBottomMargin = 0;
         osmd.EngravingRules.MeasureRightMargin = 2.0;
         osmd.EngravingRules.RepeatEndStartPadding = 3.0;
