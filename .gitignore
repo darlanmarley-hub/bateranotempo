@@ -16,3 +16,6 @@ coverage/
 *.zip
 *.tar.gz
 *.rar
+
+# Temporary scratch folder
+scratch/
