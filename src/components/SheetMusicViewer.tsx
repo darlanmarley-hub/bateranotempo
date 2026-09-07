@@ -1371,22 +1371,8 @@ export default function SheetMusicViewer({
           <div />
         )}
 
-        {/* Right Side: Action Buttons (Marcar como estudado, Baixar offline, Favorito, Ampliar) */}
+        {/* Right Side: Action Buttons (Marcar como estudado, Baixar offline, Favorito) */}
         <div className="flex items-center gap-2 flex-wrap w-full sm:w-auto justify-start sm:justify-end">
-          {/* Ampliar Partitura Button */}
-          <button
-            onClick={() => setIsExpanded(prev => !prev)}
-            className={`px-3 py-1.5 rounded-lg flex items-center space-x-1.5 font-bold text-xs transition-all transform hover:scale-105 active:scale-95 border cursor-pointer ${
-              isExpanded
-                ? 'bg-yellow-500 text-black border-yellow-400 font-extrabold shadow-yellow-500/20'
-                : 'bg-yellow-500/10 text-yellow-400 border-yellow-500/40 hover:bg-yellow-500/20 shadow-yellow-500/10'
-            }`}
-            title={isExpanded ? 'Sair da Tela Cheia (ESC)' : 'Ampliar Partitura em Tela Cheia'}
-          >
-            {isExpanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-            <span>{isExpanded ? 'Reduzir' : 'Ampliar'}</span>
-          </button>
-
           {onToggleStudied && (
             <button
               onClick={onToggleStudied}
