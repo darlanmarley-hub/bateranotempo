@@ -252,7 +252,7 @@ export default function ProlongedTrainingModal({
                 title={isStudied ? "Estudo concluído! Clique para desmarcar." : "Marcar como estudo concluído"}
               >
                 <CheckCircle2 size={15} className={isStudied ? 'text-emerald-400' : 'text-amber-400'} />
-                <span>{isStudied ? 'Estudado ✓' : 'Marcar Estudo'}</span>
+                <span>{isStudied ? 'Estudado ✓' : 'Estudado'}</span>
               </button>
             )}
 
@@ -327,7 +327,7 @@ export default function ProlongedTrainingModal({
                     }`}
                   >
                     <CheckCircle2 size={18} />
-                    <span>{isStudied ? 'Estudo Marcado ✓' : 'Marcar como Estudado'}</span>
+                    <span>{isStudied ? 'Estudado ✓' : 'Estudado'}</span>
                   </button>
                 )}
                 <button

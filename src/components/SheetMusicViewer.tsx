@@ -1343,7 +1343,7 @@ export default function SheetMusicViewer({
               title={isStudied ? 'Exercício Estudado' : 'Marcar Exercício como Estudado'}
             >
               <CheckCircle2 size={14} className={isStudied ? 'text-emerald-400' : 'text-zinc-500'} />
-              <span>{isStudied ? 'Estudado ✓' : 'Marcar como estudado'}</span>
+              <span>{isStudied ? 'Estudado ✓' : 'Estudado'}</span>
             </button>
           )}
 

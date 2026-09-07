@@ -1591,7 +1591,7 @@ export default function RudimentsView({
                               : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
                           }`}
                         >
-                          {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Marcar como estudado'}
+                          {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Estudado'}
                         </button>
                       </div>
                     </div>
