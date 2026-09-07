@@ -744,10 +744,16 @@ export default function SheetMusicViewer({
     }
 
     // Deduplicate notes by X coordinate with 8px tolerance
-    rawNotes.sort((a, b) => a.x - b.x);
-    const notePosList: NotePos[] = [];
+    rawNotes.sort((a, b) => {
+      if (Math.abs(a.topY - b.topY) > 20.0) {
+        return a.topY - b.topY;
+      }
+      return a.x - b.x;
+    });
+
+    let notePosList: NotePos[] = [];
     rawNotes.forEach((item) => {
-      const existing = notePosList.find(p => Math.abs(p.x - item.x) < 8.0);
+      const existing = notePosList.find(p => Math.abs(p.x - item.x) < 8.0 && Math.abs(p.topY - item.topY) < 20.0);
       if (existing) {
         existing.topY = Math.min(existing.topY, item.topY);
         existing.bottomY = Math.max(existing.bottomY, item.bottomY);
@@ -755,6 +761,25 @@ export default function SheetMusicViewer({
         notePosList.push({ x: item.x, topY: item.topY, bottomY: item.bottomY });
       }
     });
+
+    const targetNoteCount = normalizedSticking.length || 16;
+    if (notePosList.length > 0 && notePosList.length < targetNoteCount) {
+      const firstX = notePosList[0].x;
+      const lastX = notePosList[notePosList.length - 1].x;
+      const minTopY = Math.min(...notePosList.map(p => p.topY));
+      const maxBottomY = Math.max(...notePosList.map(p => p.bottomY));
+
+      const filledPosList: NotePos[] = [];
+      const step = targetNoteCount > 1 ? (lastX - firstX) / (targetNoteCount - 1) : 0;
+      for (let i = 0; i < targetNoteCount; i++) {
+        filledPosList.push({
+          x: firstX + i * step,
+          topY: minTopY,
+          bottomY: maxBottomY,
+        });
+      }
+      notePosList = filledPosList;
+    }
 
     notePositionsRef.current = notePosList;
 
@@ -826,7 +851,7 @@ export default function SheetMusicViewer({
           drawLyricist: false,
           drawCredits: false,
           drawPartNames: false,
-          renderSingleHorizontalStaffline: false,
+          renderSingleHorizontalStaffline: true,
           backend: 'svg',
         });
 
