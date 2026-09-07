@@ -1393,22 +1393,22 @@ export default function SheetMusicViewer({
         </div>
       </div>
 
-      {/* Loading state */}
-      {loading && (
-        <div className="py-8 flex items-center justify-center text-zinc-400">
-          <Loader2 className="w-6 h-6 text-yellow-400 animate-spin" />
-        </div>
-      )}
-
-      {/* Error state */}
-      {error && (
-        <div className="py-6 text-center text-red-400 text-xs font-medium">
-          {error}
-        </div>
-      )}
-
       {/* OSMD Sheet Music Canvas Container */}
-      <div className="w-full flex justify-center items-center text-center my-1 relative">
+      <div className="w-full flex justify-center items-center text-center my-1 relative min-h-[140px]">
+        {/* Blurred Loading Overlay ON TOP of Sheet Music */}
+        {loading && (
+          <div className="absolute inset-0 bg-zinc-950/70 backdrop-blur-md flex flex-col items-center justify-center z-20 rounded-2xl transition-all">
+            <Loader2 className="w-8 h-8 text-yellow-400 animate-spin drop-shadow-[0_0_12px_rgba(234,179,8,0.6)]" />
+          </div>
+        )}
+
+        {/* Error state overlay */}
+        {error && (
+          <div className="absolute inset-0 bg-zinc-950/90 backdrop-blur-md flex items-center justify-center p-4 z-20 rounded-2xl text-center text-red-400 text-xs font-medium">
+            {error}
+          </div>
+        )}
+
         <div
           ref={containerRef}
           className="w-full max-w-2xl mx-auto overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible"
