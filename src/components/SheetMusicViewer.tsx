@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { OpenSheetMusicDisplay } from 'opensheetmusicdisplay';
-import { Loader2, Music, Play, Square, Clock, RotateCcw, CheckCircle2, Download, Check, Heart, Minus, Plus, Maximize2, Minimize2, X, ZoomIn } from 'lucide-react';
+import { Loader2, Music, Play, Square, Clock, RotateCcw, CheckCircle2, Download, Check, Heart, Minus, Plus } from 'lucide-react';
 import * as Tone from 'tone';
 import { normalizeAudioUrl } from '../utils/offlineCache';
 
@@ -438,17 +438,6 @@ export default function SheetMusicViewer({
   const [calculatedXmlDuration, setCalculatedXmlDuration] = useState<number | null>(null);
   const [countdown, setCountdown] = useState<number | null>(null);
   const countdownTimerRef = useRef<NodeJS.Timeout | null>(null);
-  const [isExpanded, setIsExpanded] = useState(false);
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isExpanded) {
-        setIsExpanded(false);
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isExpanded]);
 
   const normalizedSticking: string[] = React.useMemo(() => {
     if (!sticking) return [];
@@ -1410,29 +1399,6 @@ export default function SheetMusicViewer({
 
       {/* OSMD Sheet Music Canvas Container */}
       <div className="w-full flex justify-center items-center text-center my-1 relative min-h-[140px]">
-        {/* Floating Quick Expand / Minimize Zoom Button */}
-        <button
-          onClick={() => setIsExpanded(prev => !prev)}
-          className={`absolute top-2 right-2 p-2 rounded-xl border backdrop-blur-md transition-all shadow-lg hover:scale-110 active:scale-95 cursor-pointer z-40 flex items-center space-x-1.5 font-bold text-xs ${
-            isExpanded
-              ? 'bg-yellow-500 text-black border-yellow-400 font-black shadow-yellow-500/30'
-              : 'bg-zinc-900/90 hover:bg-zinc-800 text-yellow-400 hover:text-white border-zinc-700/80'
-          }`}
-          title={isExpanded ? 'Reduzir Partitura (ESC)' : 'Ampliar Partitura na Tela'}
-        >
-          {isExpanded ? (
-            <>
-              <Minimize2 size={16} />
-              <span className="hidden sm:inline">Reduzir</span>
-            </>
-          ) : (
-            <>
-              <Maximize2 size={16} />
-              <span className="hidden sm:inline">Ampliar</span>
-            </>
-          )}
-        </button>
-
         {/* Blurred Loading Overlay ON TOP of Sheet Music */}
         {loading && (
           <div className="absolute inset-0 bg-zinc-950/70 backdrop-blur-md flex flex-col items-center justify-center z-20 rounded-2xl transition-all">
@@ -1449,11 +1415,7 @@ export default function SheetMusicViewer({
 
         <div
           ref={containerRef}
-          className={`w-full max-w-2xl mx-auto overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible transition-all duration-300 ease-out ${
-            isExpanded
-              ? 'scale-[1.18] sm:scale-[1.32] z-30 relative shadow-[0_10px_40px_rgba(0,0,0,0.8)] border border-yellow-500/40 bg-zinc-900/95 ring-2 ring-yellow-500/30 my-4'
-              : 'scale-100 z-0'
-          }`}
+          className="w-full max-w-2xl mx-auto overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible"
         />
       </div>
 
