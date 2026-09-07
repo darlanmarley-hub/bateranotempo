@@ -1313,13 +1313,7 @@ export default function SheetMusicViewer({
   };
 
   return (
-    <div
-      className={`w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 pb-8 shadow-inner relative transition-all duration-300 ${
-        isExpanded
-          ? 'fixed inset-0 z-[9999] bg-zinc-950/98 backdrop-blur-2xl p-4 sm:p-6 flex flex-col justify-between items-center overflow-y-auto rounded-none border-none shadow-2xl'
-          : ''
-      } ${className || ''}`}
-    >
+    <div className={`w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 pb-8 shadow-inner relative ${className || ''}`}>
       {/* HTML5 Audio fallback element */}
       {audioUrl && (
         <audio
@@ -1335,26 +1329,6 @@ export default function SheetMusicViewer({
           }}
           playsInline
         />
-      )}
-
-      {/* Expanded Mode Top Banner */}
-      {isExpanded && (
-        <div className="w-full max-w-6xl flex items-center justify-between pb-3 mb-2 border-b border-zinc-800/80">
-          <div className="flex items-center space-x-2">
-            <Music className="w-5 h-5 text-yellow-500" />
-            <span className="text-base sm:text-xl font-black text-yellow-400 uppercase tracking-wider">
-              {title || 'Partitura'} — Modo Ampliado
-            </span>
-          </div>
-          <button
-            onClick={() => setIsExpanded(false)}
-            className="px-4 py-2 rounded-full bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-white border border-zinc-700/80 flex items-center space-x-2 text-xs sm:text-sm font-bold transition-all cursor-pointer shadow-lg hover:scale-105 active:scale-95"
-            title="Sair da Tela Cheia (ESC)"
-          >
-            <X size={18} />
-            <span>Sair da Tela Cheia</span>
-          </button>
-        </div>
       )}
 
       {/* Header Bar */}
@@ -1436,16 +1410,20 @@ export default function SheetMusicViewer({
 
       {/* OSMD Sheet Music Canvas Container */}
       <div className="w-full flex justify-center items-center text-center my-1 relative min-h-[140px]">
-        {/* Floating Quick Expand / Minimize Button */}
+        {/* Floating Quick Expand / Minimize Zoom Button */}
         <button
           onClick={() => setIsExpanded(prev => !prev)}
-          className="absolute top-2 right-2 p-2 rounded-xl bg-zinc-900/90 hover:bg-zinc-800 text-yellow-400 hover:text-white border border-zinc-700/80 backdrop-blur-md transition-all shadow-lg hover:scale-110 active:scale-95 cursor-pointer z-30 flex items-center space-x-1.5 font-bold text-xs"
-          title={isExpanded ? 'Sair da Tela Cheia' : 'Ampliar Partitura na Tela'}
+          className={`absolute top-2 right-2 p-2 rounded-xl border backdrop-blur-md transition-all shadow-lg hover:scale-110 active:scale-95 cursor-pointer z-40 flex items-center space-x-1.5 font-bold text-xs ${
+            isExpanded
+              ? 'bg-yellow-500 text-black border-yellow-400 font-black shadow-yellow-500/30'
+              : 'bg-zinc-900/90 hover:bg-zinc-800 text-yellow-400 hover:text-white border-zinc-700/80'
+          }`}
+          title={isExpanded ? 'Reduzir Partitura (ESC)' : 'Ampliar Partitura na Tela'}
         >
           {isExpanded ? (
             <>
               <Minimize2 size={16} />
-              <span className="hidden sm:inline">Sair da Tela Cheia</span>
+              <span className="hidden sm:inline">Reduzir</span>
             </>
           ) : (
             <>
@@ -1471,10 +1449,10 @@ export default function SheetMusicViewer({
 
         <div
           ref={containerRef}
-          className={`w-full mx-auto transition-all duration-300 ${
+          className={`w-full max-w-2xl mx-auto overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible transition-all duration-300 ease-out ${
             isExpanded
-              ? 'max-w-6xl my-auto py-6 overflow-x-auto bg-zinc-900/80 p-4 sm:p-8 rounded-3xl border border-zinc-800 shadow-2xl flex justify-center items-center text-center [&>svg]:mx-auto [&>svg]:block [&>svg]:w-full [&>svg]:h-auto [&>svg]:min-w-[650px] sm:[&>svg]:min-w-[900px] [&>svg]:overflow-visible'
-              : 'max-w-2xl overflow-visible bg-zinc-900/60 p-4 rounded-2xl flex justify-center items-center text-center min-h-[140px] [&>svg]:mx-auto [&>svg]:block [&>svg]:max-w-full [&>svg]:h-auto [&>svg]:overflow-visible'
+              ? 'scale-[1.18] sm:scale-[1.32] z-30 relative shadow-[0_10px_40px_rgba(0,0,0,0.8)] border border-yellow-500/40 bg-zinc-900/95 ring-2 ring-yellow-500/30 my-4'
+              : 'scale-100 z-0'
           }`}
         />
       </div>
