@@ -67,7 +67,7 @@ export default defineConfig(({mode}) => {
         injectRegister: 'auto',
         includeAssets: ['batera-icon-gold.png'],
         devOptions: {
-          enabled: true
+          enabled: false
         },
         manifest: {
           name: 'Batera no Tempo',

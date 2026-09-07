@@ -7,6 +7,7 @@ import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownlo
 import { safeStorage } from '../utils/safeStorage';
 import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
+import SheetMusicViewer from './SheetMusicViewer';
 
 export interface Rudiment {
   id: string;
@@ -14,6 +15,9 @@ export interface Rudiment {
   imageUrl?: string;
   videoUrl?: string;
   audioUrl?: string;
+  mxlUrl?: string;
+  sticking?: string[] | string;
+  accents?: number[];
   baseBpm?: number;
   bpmTimeline?: { time: number; bpm: number }[];
   videoClassName?: string;
@@ -583,6 +587,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-1',
     name: 'Paradiddle Single 01',
     videoUrl: 'https://www.dropbox.com/scl/fi/uz8k8dgy4rgc350xkrokv/paradiddles-parte1.mp4?rlkey=f6c49y2ble7y5csrigd5uwmex&st=9jaehohy&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/1c7s0au3xatnu0kck9r7k/single-paradiddle.mxl?rlkey=qhdkq81w9m54fk52vur3qv5hc&st=0a6suy4b&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 4, 8, 12],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -591,6 +599,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-2',
     name: 'Paradiddle Single 02',
     videoUrl: 'https://www.dropbox.com/scl/fi/cuw9l1s1xx6v9xu6zhwbu/paradiddles-parte2.mp4?rlkey=kuxsjhavcr4xyre9wtlcyylg0&st=es4yoxj1&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/axfhoqgmsyz11yeanph12/single-paradiddle-acento2.mxl?rlkey=kywfvsmbm8rk6thuilo6wps8f&st=r0le3ias&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [1, 5, 9, 13],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -599,6 +611,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-3',
     name: 'Paradiddle Single 03',
     videoUrl: 'https://www.dropbox.com/scl/fi/lule3yr8ffmumm57e7bw1/paradiddles-parte3.mp4?rlkey=xqw9lfkdfr1de9ok7rw26z689&st=uh363aow&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/lt3luruod77a1mxjh0986/single-paradiddle-acento3.mxl?rlkey=s10yk6gg95w6ikwaefrxejc1b&st=y7b94cm5&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [2, 6, 10, 14],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -607,6 +623,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-4',
     name: 'Paradiddle Single 04',
     videoUrl: 'https://www.dropbox.com/scl/fi/b8gnrpbl1tizefjmkevra/paradiddles-parte4.mp4?rlkey=119utzj65tgxygwzsbyhaj3ne&st=95og3pb8&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/l8nv9aue28xv9tlk9v5qx/single-paradiddle-acento4.mxl?rlkey=rflcl0d9qhb627tiul7n3zahd&st=ux7749v5&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [3, 7, 11, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -615,6 +635,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-5',
     name: 'Paradiddle Single 05',
     videoUrl: 'https://www.dropbox.com/scl/fi/bdhj5ypy36q1vl3t5k3mw/paradiddles-parte5.mp4?rlkey=luenjc77ewxj4vo8lvmmlrqpy&st=36ihm9ex&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/jfan4ug1x4s9iip3tvjjt/single-paradiddle-acento5.mxl?rlkey=0tr067r9qif76lct712t8tghw&st=mpgjkqtm&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 1, 4, 5, 8, 9, 12, 13],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -623,6 +647,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-6',
     name: 'Paradiddle Single 06',
     videoUrl: 'https://www.dropbox.com/scl/fi/bko97vadi8wehldrevhu2/paradiddles-parte6.mp4?rlkey=l7c5tgfmolk1se95xcmnadg6o&st=5ho07jkw&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/pojbyg4zl7r2e82ql0997/single-paradiddle-acento6.mxl?rlkey=l7r8mvz7b630x07gglerlfkpu&st=6jv7qv42&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [1, 2, 5, 6, 9, 10, 13, 14],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -631,6 +659,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-7',
     name: 'Paradiddle Single 07',
     videoUrl: 'https://www.dropbox.com/scl/fi/tu3oq8a8wxe1inw4wodwg/paradiddles-parte7.mp4?rlkey=gg64c28jlvklq2uebqa4hf30r&st=w4gnzv0h&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/c1mc6c51fgjt7h45leo3i/single-paradiddle-acento7.mxl?rlkey=1l82hfnnairgvheyou8bwmwek&st=1qskeyhq&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [2, 3, 6, 7, 10, 11, 14, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -639,6 +671,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-8',
     name: 'Paradiddle Single 08',
     videoUrl: 'https://www.dropbox.com/scl/fi/d2tsc1fvratrk2ij7049c/paradiddles-parte8.mp4?rlkey=mnq1bnzymxox5o519ihxvl7m7&st=l22azoe1&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/6eo3j1glw6y98epkk0fxr/single-paradiddle-acento8.mxl?rlkey=7xhly75ppj5i67pcv8dy3u2b2&st=ssi1sgu8&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 3, 4, 7, 8, 11, 12, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -647,6 +683,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-9',
     name: 'Paradiddle Single 09',
     videoUrl: 'https://www.dropbox.com/scl/fi/p88aui1c8ba8xkr87rnia/paraddidles-parte9.mp4?rlkey=ue47h2u3wpa6g5mnkyyazim8k&st=0t18743o&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/k92gnh8oynd2zbkqf29br/single-paradiddle-acento9.mxl?rlkey=afue2ja9heigmimy52rbc71wf&st=46zd6mgs&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 2, 4, 6, 8, 10, 12, 14],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -655,6 +695,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-10',
     name: 'Paradiddle Single 10',
     videoUrl: 'https://www.dropbox.com/scl/fi/3hoglej86mvoansjaidnu/paradiddles-parte10.mp4?rlkey=v1qdurppwmdod7eg4xnwb589p&st=zyu2dzjn&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/fvwqdry8yj18lcjwwxwp6/single-paradiddle-acento10.mxl?rlkey=esuqe7jy5c5m5a11705v7s5yy&st=0zrvtm5r&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [1, 3, 5, 7, 9, 11, 13, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -663,6 +707,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-11',
     name: 'Paradiddle Single 11',
     videoUrl: 'https://www.dropbox.com/scl/fi/y6lyc1lw0cs1xaajwddhb/paradiddles-parte11.mp4?rlkey=2yrc4ifcku9agjwmfukzqwzbe&st=6lfmk9dg&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/dc9fs846qvq8e0206le7j/single-paradiddle-acento11.mxl?rlkey=u66r5mqsuwm6nk3ta9drngcl5&st=nfca4pd1&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 1, 2, 4, 5, 6, 8, 9, 10, 12, 13, 14],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -671,6 +719,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-12',
     name: 'Paradiddle Single 12',
     videoUrl: 'https://www.dropbox.com/scl/fi/nyigeoik2fqsgch3q9i4r/paradiddles-parte12.mp4?rlkey=crhc1y7nxte569duuuiwm5fwe&st=9ug0ta6p&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/eiycjhnh875jtbwa2pnkt/single-paradiddle-acento12.mxl?rlkey=7t4ct0k5njjldffoy6edo9f3y&st=q3hnplnv&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [1, 2, 3, 5, 6, 7, 9, 10, 11, 13, 14, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -679,6 +731,10 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-13',
     name: 'Paradiddle Single 13',
     videoUrl: 'https://www.dropbox.com/scl/fi/mg7vbrgy4o9jk5caqmaf4/paradiddles-parte13.mp4?rlkey=zjujhgcqmq9alsnb1umjyfw76&st=wq4w7jni&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/ot9hhs8cag0e0x6yz4y9c/single-paradiddle-acento13.mxl?rlkey=ex3jms9157nd751fdncmw9fef&st=pdutz362&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 2, 3, 4, 6, 7, 8, 10, 11, 12, 14, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -687,6 +743,21 @@ const PARADIDDLES: Rudiment[] = [
     id: 'paradiddle-parte-14',
     name: 'Paradiddle Single 14',
     videoUrl: 'https://www.dropbox.com/scl/fi/6sj3jrpbvcc9zcfzodl6d/paradiddles-parte14.mp4?rlkey=4heaxsnua5jlt0l20exyr4dzs&st=aqcpwndo&raw=1',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/7to8po2kjag6xafoafwkm/single-paradiddle-acento14.mxl?rlkey=4xsz0p9sskfb9mio1z0218a8r&st=pmn9amjn&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 1, 3, 4, 5, 7, 8, 9, 11, 12, 13, 15],
+    baseBpm: 60,
+    videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
+    containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
+  },
+  {
+    id: 'paradiddle-parte-15',
+    name: 'Paradiddle Single 15',
+    mxlUrl: 'https://www.dropbox.com/scl/fi/06frw4idhq8t8a0tpfhyt/single-paradiddle-acento15.mxl?rlkey=acnpiou7phulp7v2uieg6tdb8&st=ja3q6x6a&raw=1',
+    audioUrl: 'https://www.dropbox.com/scl/fi/l55yu423d71hg1296e4do/caixa-forte.wav?rlkey=b9exw7lwysbp58kzq4ulogoyj&st=ix7cey3d&raw=1',
+    sticking: ['R', 'L', 'R', 'R', 'L', 'R', 'L', 'L', 'R', 'L', 'R', 'R', 'L', 'R', 'L', 'L'],
+    accents: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15],
     baseBpm: 60,
     videoClassName: 'w-full h-full block object-cover scale-[1.02] grayscale',
     containerClassName: 'relative w-full max-w-lg mx-auto overflow-hidden rounded-xl bg-black flex items-center justify-center aspect-[16/5] sm:aspect-[16/4]',
@@ -890,6 +961,22 @@ export default function RudimentsView({
     if (adjustTimeoutRef.current) clearTimeout(adjustTimeoutRef.current);
     if (adjustIntervalRef.current) clearInterval(adjustIntervalRef.current);
   };
+
+  useEffect(() => {
+    const handleGlobalUp = () => stopAdjusting();
+    window.addEventListener('pointerup', handleGlobalUp);
+    window.addEventListener('mouseup', handleGlobalUp);
+    window.addEventListener('touchend', handleGlobalUp);
+    window.addEventListener('touchcancel', handleGlobalUp);
+
+    return () => {
+      stopAdjusting();
+      window.removeEventListener('pointerup', handleGlobalUp);
+      window.removeEventListener('mouseup', handleGlobalUp);
+      window.removeEventListener('touchend', handleGlobalUp);
+      window.removeEventListener('touchcancel', handleGlobalUp);
+    };
+  }, []);
 
   const handleAdjustBpm = (rudiment: Rudiment, direction: 'increase' | 'decrease', currentBaseBpm: number) => {
     stopAdjusting();
@@ -1357,7 +1444,7 @@ export default function RudimentsView({
               <option value="rudiments">40 Rudimentos</option>
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
-              <option value="paradiddles">Paradiddles Singles</option>
+              <option value="paradiddles">ESTUDOS Paradiddles Singles</option>
               <option value="schedules">Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
@@ -1415,6 +1502,33 @@ export default function RudimentsView({
             {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
+              if (rudiment.mxlUrl) {
+                return (
+                  <SheetMusicViewer
+                    key={rudiment.id}
+                    scoreUrl={rudiment.mxlUrl}
+                    audioUrl={rudiment.audioUrl}
+                    currentBpm={playbackRates[rudiment.id] ? Math.round((rudiment.baseBpm || 60) * playbackRates[rudiment.id]) : (rudiment.baseBpm || 60)}
+                    baseBpm={rudiment.baseBpm || 60}
+                    title={rudiment.name}
+                    sticking={rudiment.sticking}
+                    accents={rudiment.accents}
+                    isStudied={studiedExercises.includes(rudiment.id)}
+                    onToggleStudied={() => toggleStudied(rudiment.id)}
+                    isDownloaded={downloadedIds.has(rudiment.id)}
+                    downloadProgress={downloadProgress[rudiment.id]}
+                    onToggleDownload={() => handleToggleMediaDownload(rudiment)}
+                    isFavorite={favoriteStudies.includes(rudiment.id)}
+                    onToggleFavorite={() => toggleFavorite(rudiment.id)}
+                    onDecreaseBpm={() => handleAdjustBpm(rudiment, 'decrease', rudiment.baseBpm || 60)}
+                    onIncreaseBpm={() => handleAdjustBpm(rudiment, 'increase', rudiment.baseBpm || 60)}
+                    onResetBpm={() => {
+                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: 1 }));
+                    }}
+                  />
+                );
+              }
+
               // Calculate which note should be highlighted
               let activeNoteIndex = -1;
 

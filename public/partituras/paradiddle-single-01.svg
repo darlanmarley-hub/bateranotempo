@@ -1,0 +1,144 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 240" width="100%" height="100%">
+  <defs>
+    <style>
+      .bg { fill: #09090b; }
+      .staff-line { stroke: #71717a; stroke-width: 2; }
+      .bar-line { stroke: #e4e4e7; stroke-width: 3; }
+      .clef { fill: #e4e4e7; }
+      .time-sig { font-family: 'JetBrains Mono', monospace; font-weight: 900; font-size: 38px; fill: #e4e4e7; }
+      .note-head { fill: #e4e4e7; }
+      .stem { stroke: #e4e4e7; stroke-width: 2.5; }
+      .beam { stroke: #e4e4e7; stroke-width: 4.5; }
+      .sticking-r { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 22px; fill: #eab308; text-anchor: middle; }
+      .sticking-l { font-family: 'Inter', sans-serif; font-weight: 800; font-size: 22px; fill: #38bdf8; text-anchor: middle; }
+      .accent { fill: none; stroke: #eab308; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+      .title { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 16px; fill: #a1a1aa; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Background -->
+  <rect class="bg" width="1000" height="240" rx="16" />
+
+  <!-- Single Line Percussion Staff -->
+  <line class="staff-line" x1="40" y1="120" x2="960" y2="120" />
+
+  <!-- Start Bar Line -->
+  <line class="bar-line" x1="40" y1="90" x2="40" y2="150" />
+  
+  <!-- Percussion Neutral Clef (||) -->
+  <rect class="clef" x="55" y="95" width="6" height="50" rx="2" />
+  <rect class="clef" x="66" y="95" width="6" height="50" rx="2" />
+
+  <!-- Time Signature 4/4 -->
+  <text class="time-sig" x="90" y="115">4</text>
+  <text class="time-sig" x="90" y="145">4</text>
+
+  <!-- Measure Start Line -->
+  <line class="bar-line" x1="125" y1="90" x2="125" y2="150" />
+
+  <!-- 16 Notes for Single Paradiddle -->
+  <!-- Group 1: R L R R (Notes 1 to 4) -->
+  <!-- Beam Group 1 -->
+  <line class="beam" x1="165" y1="70" x2="330" y2="70" />
+  <line class="beam" x1="165" y1="80" x2="330" y2="80" />
+
+  <!-- Note 1: R (Accented) -->
+  <path class="accent" d="M 155,42 L 175,48 L 155,54" />
+  <circle class="note-head" cx="165" cy="120" r="8" />
+  <line class="stem" x1="172" y1="120" x2="172" y2="70" />
+  <text class="sticking-r" x="165" y="175">R</text>
+
+  <!-- Note 2: L -->
+  <circle class="note-head" cx="220" cy="120" r="8" />
+  <line class="stem" x1="227" y1="120" x2="227" y2="70" />
+  <text class="sticking-l" x="220" y="175">L</text>
+
+  <!-- Note 3: R -->
+  <circle class="note-head" cx="275" cy="120" r="8" />
+  <line class="stem" x1="282" y1="120" x2="282" y2="70" />
+  <text class="sticking-r" x="275" y="175">R</text>
+
+  <!-- Note 4: R -->
+  <circle class="note-head" cx="330" cy="120" r="8" />
+  <line class="stem" x1="337" y1="120" x2="337" y2="70" />
+  <text class="sticking-r" x="330" y="175">R</text>
+
+  <!-- Group 2: L R L L (Notes 5 to 8) -->
+  <line class="beam" x1="385" y1="70" x2="550" y2="70" />
+  <line class="beam" x1="385" y1="80" x2="550" y2="80" />
+
+  <!-- Note 5: L (Accented) -->
+  <path class="accent" d="M 375,42 L 395,48 L 375,54" />
+  <circle class="note-head" cx="385" cy="120" r="8" />
+  <line class="stem" x1="392" y1="120" x2="392" y2="70" />
+  <text class="sticking-l" x="385" y="175">L</text>
+
+  <!-- Note 6: R -->
+  <circle class="note-head" cx="440" cy="120" r="8" />
+  <line class="stem" x1="447" y1="120" x2="447" y2="70" />
+  <text class="sticking-r" x="440" y="175">R</text>
+
+  <!-- Note 7: L -->
+  <circle class="note-head" cx="495" cy="120" r="8" />
+  <line class="stem" x1="502" y1="120" x2="502" y2="70" />
+  <text class="sticking-l" x="495" y="175">L</text>
+
+  <!-- Note 8: L -->
+  <circle class="note-head" cx="550" cy="120" r="8" />
+  <line class="stem" x1="557" y1="120" x2="557" y2="70" />
+  <text class="sticking-l" x="550" y="175">L</text>
+
+  <!-- Group 3: R L R R (Notes 9 to 12) -->
+  <line class="beam" x1="605" y1="70" x2="770" y2="70" />
+  <line class="beam" x1="605" y1="80" x2="770" y2="80" />
+
+  <!-- Note 9: R (Accented) -->
+  <path class="accent" d="M 595,42 L 615,48 L 595,54" />
+  <circle class="note-head" cx="605" cy="120" r="8" />
+  <line class="stem" x1="612" y1="120" x2="612" y2="70" />
+  <text class="sticking-r" x="605" y="175">R</text>
+
+  <!-- Note 10: L -->
+  <circle class="note-head" cx="660" cy="120" r="8" />
+  <line class="stem" x1="667" y1="120" x2="667" y2="70" />
+  <text class="sticking-l" x="660" y="175">L</text>
+
+  <!-- Note 11: R -->
+  <circle class="note-head" cx="715" cy="120" r="8" />
+  <line class="stem" x1="722" y1="120" x2="722" y2="70" />
+  <text class="sticking-r" x="715" y="175">R</text>
+
+  <!-- Note 12: R -->
+  <circle class="note-head" cx="770" cy="120" r="8" />
+  <line class="stem" x1="777" y1="120" x2="777" y2="70" />
+  <text class="sticking-r" x="770" y="175">R</text>
+
+  <!-- Group 4: L R L L (Notes 13 to 16) -->
+  <line class="beam" x1="825" y1="70" x2="935" y2="70" />
+  <line class="beam" x1="825" y1="80" x2="935" y2="80" />
+
+  <!-- Note 13: L (Accented) -->
+  <path class="accent" d="M 815,42 L 835,48 L 815,54" />
+  <circle class="note-head" cx="825" cy="120" r="8" />
+  <line class="stem" x1="832" y1="120" x2="832" y2="70" />
+  <text class="sticking-l" x="825" y="175">L</text>
+
+  <!-- Note 14: R -->
+  <circle class="note-head" cx="860" cy="120" r="8" />
+  <line class="stem" x1="867" y1="120" x2="867" y2="70" />
+  <text class="sticking-r" x="860" y="175">R</text>
+
+  <!-- Note 15: L -->
+  <circle class="note-head" cx="895" cy="120" r="8" />
+  <line class="stem" x1="902" y1="120" x2="902" y2="70" />
+  <text class="sticking-l" x="895" y="175">L</text>
+
+  <!-- Note 16: L -->
+  <circle class="note-head" cx="930" cy="120" r="8" />
+  <line class="stem" x1="937" y1="120" x2="937" y2="70" />
+  <text class="sticking-l" x="930" y="175">L</text>
+
+  <!-- Double Barline (End of Repeat) -->
+  <line class="bar-line" x1="954" y1="90" x2="954" y2="150" stroke-width="2" />
+  <line class="bar-line" x1="960" y1="90" x2="960" y2="150" stroke-width="5" />
+</svg>

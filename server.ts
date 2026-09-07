@@ -125,6 +125,123 @@ async function startServer() {
     }
   });
 
+  // SyncPay Webhook Endpoint
+  app.post("/api/webhooks/syncpay", async (req, res) => {
+    try {
+      // Security check: token can be passed in query string (?token=...) or headers
+      const queryToken = req.query.token as string;
+      const headerToken = (req.headers["x-syncpay-token"] || req.headers["x-webhook-token"]) as string;
+      const authHeader = req.headers.authorization;
+      const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined;
+
+      const receivedToken = queryToken || headerToken || bearerToken;
+      const WEBHOOK_TOKEN = process.env.SYNCPAY_WEBHOOK_TOKEN;
+
+      if (WEBHOOK_TOKEN && receivedToken !== WEBHOOK_TOKEN) {
+        console.warn("Unauthorized SyncPay Webhook attempt");
+        return res.status(401).json({ error: "Unauthorized" });
+      }
+
+      const payload = req.body || {};
+      console.log("Received SyncPay Webhook payload:", JSON.stringify(payload));
+
+      // Extract status from various standard SyncPay / gateway payload structures
+      const rawStatus = String(
+        payload.event ||
+        payload.status ||
+        payload.order_status ||
+        payload.transaction_status ||
+        payload.data?.status ||
+        payload.data?.event ||
+        ""
+      ).toLowerCase();
+
+      // Extract email and name
+      const email = String(
+        payload.customer?.email ||
+        payload.buyer?.email ||
+        payload.email ||
+        payload.data?.customer?.email ||
+        payload.data?.buyer?.email ||
+        ""
+      ).trim().toLowerCase();
+
+      const name = String(
+        payload.customer?.name ||
+        payload.customer?.first_name ||
+        payload.buyer?.name ||
+        payload.name ||
+        payload.data?.customer?.name ||
+        ""
+      ).trim();
+
+      if (email) {
+        const supabaseUrl = process.env.VITE_SUPABASE_URL;
+        const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+        if (supabaseUrl && supabaseServiceKey) {
+          const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+          const isApproved =
+            rawStatus.includes("approved") ||
+            rawStatus.includes("paid") ||
+            rawStatus.includes("completed") ||
+            rawStatus.includes("success") ||
+            rawStatus === "pago" ||
+            rawStatus === "aprovado";
+
+          const isRefundedOrCanceled =
+            rawStatus.includes("refund") ||
+            rawStatus.includes("cancel") ||
+            rawStatus.includes("chargeback") ||
+            rawStatus === "reembolsado" ||
+            rawStatus === "estornado";
+
+          if (isApproved) {
+            // Invite user via email in Auth
+            const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+              data: { name: name }
+            });
+            if (inviteErr) {
+              console.log("Notice on inviteUserByEmail (SyncPay):", inviteErr.message);
+            }
+
+            // Record customer as approved in database
+            const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+              email: email,
+              name: name,
+              status: 'approved',
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'email' });
+
+            if (dbErr) {
+              console.error("Error upserting customer (SyncPay):", dbErr.message);
+            } else {
+              console.log(`[SyncPay] Customer approved & upserted: ${email}`);
+            }
+          } else if (isRefundedOrCanceled) {
+            // Mark customer status as canceled/refunded
+            const statusToSave = rawStatus.includes("refund") ? "refunded" : "canceled";
+            await supabaseAdmin.from('customers').upsert({
+              email: email,
+              status: statusToSave,
+              updated_at: new Date().toISOString()
+            }, { onConflict: 'email' });
+            console.log(`[SyncPay] Customer status updated to ${statusToSave} for ${email}`);
+          }
+        } else {
+          console.error("Supabase Admin credentials not configured");
+          return res.status(500).json({ error: "Server configuration error" });
+        }
+      }
+
+      res.status(200).json({ received: true, provider: "syncpay" });
+    } catch (error) {
+      console.error("SyncPay Webhook error:", error);
+      res.status(500).json({ error: "Internal server error" });
+    }
+  });
+
   // Vite middleware for development
   if (process.env.NODE_ENV !== "production") {
     const vite = await createViteServer({
