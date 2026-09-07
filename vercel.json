@@ -1,7 +1,7 @@
 {
   "rewrites": [
     {
-      "source": "/((?!api/|assets/|pwa-icon\\.svg|manifest\\.json|app-icon-.*\\.png|batera-icon-.*\\.png|icon-batera-.*\\.png|loops/).*)",
+      "source": "/((?!api/|assets/|partituras/|pwa-icon\\.svg|manifest\\.json|app-icon-.*\\.png|batera-icon-.*\\.png|icon-batera-.*\\.png|loops/).*)",
       "destination": "/index.html"
     }
   ]
