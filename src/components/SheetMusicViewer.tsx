@@ -678,13 +678,14 @@ export default function SheetMusicViewer({
     try {
       const musicBBox = svg.getBBox();
       if (musicBBox && musicBBox.width > 0 && musicBBox.height > 0) {
-        const padX = 16;
-        const padTop = 28;
-        const padBottom = 16;
+        const padLeft = 16;
+        const padRight = 28;
+        const padTop = 32;
+        const padBottom = 20;
 
-        const viewBoxX = Math.max(0, musicBBox.x - padX);
+        const viewBoxX = Math.max(0, musicBBox.x - padLeft);
         const viewBoxY = Math.max(0, musicBBox.y - padTop);
-        const viewBoxWidth = musicBBox.width + padX * 2;
+        const viewBoxWidth = musicBBox.width + padLeft + padRight;
         const viewBoxHeight = musicBBox.height + padTop + padBottom;
 
         svg.setAttribute('viewBox', `${viewBoxX} ${viewBoxY} ${viewBoxWidth} ${viewBoxHeight}`);
@@ -905,6 +906,7 @@ export default function SheetMusicViewer({
           console.error('Error parsing MusicXML metadata:', e);
         }
 
+        osmd.zoom = 1.35;
         osmd.EngravingRules.DefaultColorMusic = '#f4f4f5';
         osmd.EngravingRules.DefaultColorLyrics = '#f4f4f5';
         osmd.EngravingRules.DefaultColorStem = '#f4f4f5';
@@ -913,6 +915,9 @@ export default function SheetMusicViewer({
         osmd.EngravingRules.PageRightMargin = 0;
         osmd.EngravingRules.PageTopMargin = 5;
         osmd.EngravingRules.PageBottomMargin = 0;
+        osmd.EngravingRules.MeasureRightMargin = 3.0;
+        osmd.EngravingRules.RepeatEndStartPadding = 5.0;
+        osmd.EngravingRules.DistanceBetweenLastInstructionAndRepetitionBarline = 4.0;
 
         osmd.render();
 
