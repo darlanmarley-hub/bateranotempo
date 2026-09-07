@@ -1395,9 +1395,8 @@ export default function SheetMusicViewer({
 
       {/* Loading state */}
       {loading && (
-        <div className="py-8 flex flex-col items-center justify-center space-y-2 text-zinc-400">
+        <div className="py-8 flex items-center justify-center text-zinc-400">
           <Loader2 className="w-6 h-6 text-yellow-400 animate-spin" />
-          <span className="text-xs font-medium">Carregando arquivo MXL...</span>
         </div>
       )}
 
