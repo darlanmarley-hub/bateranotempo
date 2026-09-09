@@ -51,6 +51,19 @@ function mediaProxyPlugin() {
           res.end(error.message || 'Internal server error');
         }
       });
+
+      server.middlewares.use('/api/drive/grant-access', async (req: any, res: any) => {
+        try {
+          const handlerModule = await import('./api/drive/grant-access');
+          const handler = handlerModule.default;
+          await handler(req, res);
+        } catch (err: any) {
+          console.error('Vite dev server /api/drive/grant-access error:', err);
+          res.statusCode = 500;
+          res.setHeader('Content-Type', 'application/json');
+          res.end(JSON.stringify({ error: err.message || 'Internal server error' }));
+        }
+      });
     }
   };
 }

@@ -1105,6 +1105,22 @@ export default function RudimentsView({
     return () => { isMounted = false; };
   }, [downloadedIds]);
 
+  // Auto-cache active rudiment media silently for offline use
+  useEffect(() => {
+    if (!selectedRudimentId) return;
+    const currentStudy = ALL_STUDIES.find(s => s.id === selectedRudimentId);
+    if (currentStudy) {
+      const mediaUrl = currentStudy.videoUrl || currentStudy.audioUrl;
+      if (mediaUrl && !downloadedIds.has(currentStudy.id)) {
+        saveAudioOffline(currentStudy.id, mediaUrl, currentStudy.name).then(success => {
+          if (success) {
+            setDownloadedIds(prev => new Set(prev).add(currentStudy.id));
+          }
+        }).catch(() => {});
+      }
+    }
+  }, [selectedRudimentId, downloadedIds]);
+
   const handleToggleMediaDownload = async (rudiment: Rudiment) => {
     const mediaUrl = rudiment.videoUrl || rudiment.audioUrl;
     if (!mediaUrl) return;
@@ -1557,35 +1573,7 @@ export default function RudimentsView({
                         <h3 className="text-base sm:text-xl font-black text-white leading-tight">{rudiment.name}</h3>
                       </div>
                       <div className="flex items-center gap-2 flex-wrap justify-end">
-                        {(rudiment.videoUrl || rudiment.audioUrl) && (
-                          <button
-                            onClick={() => handleToggleMediaDownload(rudiment)}
-                            disabled={downloadProgress[rudiment.id] !== undefined}
-                            className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                              downloadedIds.has(rudiment.id)
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50'
-                                : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-yellow-400'
-                            }`}
-                            title={downloadedIds.has(rudiment.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
-                          >
-                            {downloadProgress[rudiment.id] !== undefined ? (
-                              <>
-                                <Loader2 size={16} className="animate-spin text-yellow-500" />
-                                <span className="text-xs font-mono text-yellow-400">{downloadProgress[rudiment.id]}%</span>
-                              </>
-                            ) : downloadedIds.has(rudiment.id) ? (
-                              <>
-                                <Check size={16} className="text-emerald-400" />
-                                <span>Offline</span>
-                              </>
-                            ) : (
-                              <>
-                                <Download size={16} />
-                                <span>Baixar para offline</span>
-                              </>
-                            )}
-                          </button>
-                        )}
+
                         <button
                           onClick={() => toggleStudied(rudiment.id)}
                           className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${

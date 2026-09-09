@@ -73,14 +73,23 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: targetEmail })
       });
-      const data = await res.json();
+      
+      const contentType = res.headers.get('content-type') || '';
+      let data: any = {};
+      if (contentType.includes('application/json')) {
+        data = await res.json();
+      } else {
+        const text = await res.text();
+        data = { error: text || `Erro no servidor (${res.status})` };
+      }
+
       if (!res.ok) {
-        setDriveResult({ error: data.error || 'Erro ao consultar status do Google Drive' });
+        setDriveResult({ error: data.error || 'Cadastro não encontrado ou pendente de liberação.' });
       } else {
         setDriveResult(data);
       }
     } catch (err: any) {
-      setDriveResult({ error: 'Falha de conexão ao verificar bônus.' });
+      setDriveResult({ error: 'Erro ao consultar bônus. Verifique sua conexão e o e-mail digitado.' });
     } finally {
       setLoadingDrive(false);
     }

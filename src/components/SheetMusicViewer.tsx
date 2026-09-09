@@ -1351,35 +1351,7 @@ export default function SheetMusicViewer({
             </button>
           )}
 
-          {onToggleDownload && (
-            <button
-              onClick={onToggleDownload}
-              disabled={downloadProgress !== undefined}
-              className={`px-3 py-1.5 rounded-lg flex items-center space-x-1.5 font-bold text-xs transition-all transform hover:scale-105 active:scale-95 border cursor-pointer ${
-                isDownloaded
-                  ? 'bg-emerald-500/20 text-emerald-400 border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50 shadow-emerald-500/10'
-                  : 'bg-zinc-900 text-zinc-400 border-zinc-700 hover:text-yellow-400 hover:border-yellow-500/50'
-              }`}
-              title={isDownloaded ? 'Salvo offline (Clique para remover)' : 'Baixar para uso offline'}
-            >
-              {downloadProgress !== undefined ? (
-                <>
-                  <Loader2 size={14} className="animate-spin text-yellow-500" />
-                  <span className="text-xs font-mono text-yellow-400">{downloadProgress}%</span>
-                </>
-              ) : isDownloaded ? (
-                <>
-                  <Check size={14} className="text-emerald-400" />
-                  <span>Offline</span>
-                </>
-              ) : (
-                <>
-                  <Download size={14} />
-                  <span>Baixar offline</span>
-                </>
-              )}
-            </button>
-          )}
+
 
           {onToggleFavorite && (
             <button
