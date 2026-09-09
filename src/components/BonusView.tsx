@@ -1,10 +1,12 @@
 import React, { useState, useEffect } from 'react';
-import { Target, CheckCircle2, Plus, Trash2 } from 'lucide-react';
+import { Target, CheckCircle2, Plus, Trash2, FolderLock, FolderCheck, ExternalLink, Clock, Sparkles, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
 import { safeStorage } from '../utils/safeStorage';
+import { supabase } from '../lib/supabase';
 
 interface BonusViewProps {
   onNavigateToStudies?: () => void;
   embedded?: boolean;
+  mode?: 'all' | 'goals' | 'bonus';
 }
 
 interface CustomGoal {
@@ -14,7 +16,7 @@ interface CustomGoal {
   completed: boolean;
 }
 
-export default function BonusView({ onNavigateToStudies, embedded = true }: BonusViewProps) {
+export default function BonusView({ onNavigateToStudies, embedded = true, mode = 'all' }: BonusViewProps) {
   const [studiedExercises, setStudiedExercises] = useState<string[]>([]);
   const [customGoals, setCustomGoals] = useState<CustomGoal[]>(() => {
     try {
@@ -31,6 +33,58 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
 
   const [newGoalTitle, setNewGoalTitle] = useState('');
   const [newGoalDate, setNewGoalDate] = useState('');
+
+  // Google Drive Bonus State
+  const [userEmail, setUserEmail] = useState<string>('');
+  const [loadingDrive, setLoadingDrive] = useState<boolean>(false);
+  const [driveResult, setDriveResult] = useState<{
+    unlocked?: boolean;
+    daysRemaining?: number;
+    unlockDate?: string;
+    driveUrl?: string;
+    message?: string;
+    error?: string;
+  } | null>(null);
+
+  useEffect(() => {
+    async function initUser() {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user?.email) {
+          setUserEmail(user.email);
+          checkDriveAccess(user.email);
+        }
+      } catch (e) {
+        console.error("Error fetching user for Google Drive bonus:", e);
+      }
+    }
+    initUser();
+  }, []);
+
+  const checkDriveAccess = async (emailToCheck?: string) => {
+    const targetEmail = (emailToCheck || userEmail).trim();
+    if (!targetEmail) return;
+
+    setLoadingDrive(true);
+    setDriveResult(null);
+    try {
+      const res = await fetch('/api/drive/grant-access', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: targetEmail })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setDriveResult({ error: data.error || 'Erro ao consultar status do Google Drive' });
+      } else {
+        setDriveResult(data);
+      }
+    } catch (err: any) {
+      setDriveResult({ error: 'Falha de conexão ao verificar bônus.' });
+    } finally {
+      setLoadingDrive(false);
+    }
+  };
 
   useEffect(() => {
     try {
@@ -106,6 +160,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
         )}
 
       {/* Progress & Level Banner */}
+      {(mode === 'all' || mode === 'goals') && (
       <div className="bg-gradient-to-r from-zinc-900 via-zinc-900/90 to-yellow-950/30 border-2 border-yellow-500/40 rounded-3xl p-6 mb-8 relative overflow-hidden shadow-2xl">
         <div className="absolute top-0 right-0 -mt-8 -mr-8 w-44 h-44 bg-yellow-500/10 rounded-full blur-3xl pointer-events-none" />
 
@@ -165,8 +220,139 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
 
         </div>
       </div>
+      )}
+
+      {/* BÔNUS GOOGLE DRIVE SECTION */}
+      {(mode === 'all' || mode === 'bonus') && (
+      <div className="mb-10 bg-gradient-to-br from-zinc-900 via-zinc-900 to-amber-950/40 border border-yellow-500/30 rounded-3xl p-6 shadow-2xl relative overflow-hidden">
+        <div className="flex items-start justify-between flex-wrap gap-4 mb-4">
+          <div className="flex items-center space-x-3">
+            <div className="w-12 h-12 rounded-2xl bg-yellow-500/20 border border-yellow-500/40 flex items-center justify-center text-yellow-400 shrink-0">
+              <FolderLock size={26} />
+            </div>
+            <div>
+              <div className="flex items-center space-x-2">
+                <span className="bg-yellow-500/20 text-yellow-400 text-[10px] font-black px-2.5 py-0.5 rounded-full border border-yellow-500/40 uppercase tracking-wider">
+                  Bônus Exclusivo
+                </span>
+              </div>
+              <h3 className="text-xl font-black text-white tracking-tight mt-0.5">MÚSICAS SEM BATERIA</h3>
+            </div>
+          </div>
+
+          <button
+            onClick={() => checkDriveAccess()}
+            disabled={loadingDrive}
+            className="text-xs font-bold text-zinc-400 hover:text-yellow-400 flex items-center space-x-1.5 bg-zinc-800/80 px-3 py-1.5 rounded-xl border border-zinc-700 hover:border-yellow-500/50 transition-all cursor-pointer"
+          >
+            <RefreshCw size={14} className={loadingDrive ? "animate-spin" : ""} />
+            <span>Verificar Status</span>
+          </button>
+        </div>
+
+        <p className="text-xs sm:text-sm text-zinc-300 mb-6 leading-relaxed">
+          Liberado automaticamente <strong className="text-yellow-400">7 dias</strong> após a aprovação da compra.
+        </p>
+
+        {/* Email Input if user email is not auto-detected */}
+        {!userEmail && (
+          <div className="mb-6 flex flex-col sm:flex-row gap-3">
+            <input
+              type="email"
+              placeholder="Digite o e-mail cadastrado na compra..."
+              value={userEmail}
+              onChange={(e) => setUserEmail(e.target.value)}
+              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-yellow-500"
+            />
+            <button
+              onClick={() => checkDriveAccess()}
+              disabled={loadingDrive || !userEmail}
+              className="bg-yellow-500 hover:bg-yellow-400 disabled:opacity-50 text-black font-black px-5 py-2.5 rounded-xl text-sm transition-all shrink-0 cursor-pointer"
+            >
+              Consultar Bônus
+            </button>
+          </div>
+        )}
+
+        {/* Loading State */}
+        {loadingDrive && (
+          <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-6 flex items-center justify-center space-x-3 text-zinc-400 text-sm">
+            <Loader2 className="animate-spin text-yellow-400" size={20} />
+            <span>Verificando permissões no Google Drive...</span>
+          </div>
+        )}
+
+        {/* Error State */}
+        {!loadingDrive && driveResult?.error && (
+          <div className="bg-red-500/10 border border-red-500/40 rounded-2xl p-4 text-red-300 text-xs sm:text-sm flex items-center space-x-3">
+            <AlertCircle size={20} className="shrink-0 text-red-400" />
+            <span>{driveResult.error}</span>
+          </div>
+        )}
+
+        {/* Unlocked State */}
+        {!loadingDrive && driveResult && !driveResult.error && driveResult.unlocked && (
+          <div className="bg-emerald-500/10 border-2 border-emerald-500/50 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shrink-0">
+                <FolderCheck size={28} />
+              </div>
+              <div>
+                <h4 className="text-base sm:text-lg font-black text-emerald-300">Bônus Liberado com Sucesso! 🎉</h4>
+                <p className="text-xs text-emerald-200/80 mt-0.5">Seu e-mail possui permissão de acesso aos arquivos no Google Drive.</p>
+              </div>
+            </div>
+
+            {driveResult.driveUrl ? (
+              <a
+                href={driveResult.driveUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-black px-6 py-3 rounded-xl flex items-center justify-center space-x-2 text-sm shadow-lg shadow-emerald-500/20 transition-all shrink-0"
+              >
+                <span>Abrir Google Drive</span>
+                <ExternalLink size={16} />
+              </a>
+            ) : (
+              <span className="text-xs text-zinc-400">Verifique seu e-mail para o convite do Google Drive.</span>
+            )}
+          </div>
+        )}
+
+        {/* Locked State (Count-down) */}
+        {!loadingDrive && driveResult && !driveResult.error && !driveResult.unlocked && (
+          <div className="bg-zinc-950/80 border border-amber-500/40 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+            <div className="flex items-center space-x-4">
+              <div className="w-12 h-12 rounded-2xl bg-amber-500/20 border border-amber-500/40 flex items-center justify-center text-amber-400 shrink-0">
+                <Clock size={26} />
+              </div>
+              <div>
+                <div className="flex items-center space-x-2">
+                  <span className="bg-amber-500/20 text-amber-300 text-xs font-black px-2.5 py-0.5 rounded-full border border-amber-500/40">
+                    Faltam {driveResult.daysRemaining} dia(s)
+                  </span>
+                </div>
+                <h4 className="text-base font-bold text-white mt-1">Em contagem regressiva</h4>
+                <p className="text-xs text-zinc-400 mt-0.5">
+                  Liberando em: {driveResult.unlockDate ? new Date(driveResult.unlockDate).toLocaleDateString('pt-BR') : 'Breve'}
+                </p>
+              </div>
+            </div>
+
+            <button
+              onClick={() => checkDriveAccess()}
+              className="w-full sm:w-auto bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center space-x-2 border border-zinc-700 transition-all shrink-0 cursor-pointer"
+            >
+              <Sparkles size={14} className="text-yellow-400" />
+              <span>Solicitar Liberação</span>
+            </button>
+          </div>
+        )}
+      </div>
+      )}
 
       {/* METAS DE ESTUDO SECTION */}
+      {(mode === 'all' || mode === 'goals') && (
       <div className="mb-10 bg-zinc-900/90 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xl">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center space-x-2">
@@ -244,7 +430,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true }: Bonu
           </button>
         </form>
       </div>
-
+      )}
 
     </div>
   </div>
