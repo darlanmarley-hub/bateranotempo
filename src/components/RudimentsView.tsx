@@ -1446,7 +1446,7 @@ export default function RudimentsView({
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">ESTUDOS Paradiddles Singles</option>
-              <option value="schedules">Cronogramas</option>
+              <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="bonus" className="text-yellow-400 font-bold">🎁 BÔNUS</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
