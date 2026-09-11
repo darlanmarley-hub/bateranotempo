@@ -19,6 +19,30 @@ function getGoogleDriveClient() {
   return google.drive({ version: 'v3', auth });
 }
 
+async function getRequestBody(req: any): Promise<any> {
+  if (req.body) {
+    if (typeof req.body === 'object') return req.body;
+    if (typeof req.body === 'string') {
+      try {
+        return JSON.parse(req.body);
+      } catch (e) {
+        return {};
+      }
+    }
+  }
+  const buffers: Buffer[] = [];
+  for await (const chunk of req) {
+    buffers.push(chunk);
+  }
+  const dataStr = Buffer.concat(buffers).toString('utf-8');
+  if (!dataStr) return {};
+  try {
+    return JSON.parse(dataStr);
+  } catch (e) {
+    return {};
+  }
+}
+
 export default async function handler(req: IncomingMessage & { body?: any }, res: ServerResponse) {
   // CORS Headers
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -39,27 +63,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
   }
 
   try {
-    let body = req.body;
-    if (!body) {
-      const buffers: Buffer[] = [];
-      for await (const chunk of req) {
-        buffers.push(chunk);
-      }
-      const dataStr = Buffer.concat(buffers).toString('utf-8');
-      if (dataStr) {
-        try {
-          body = JSON.parse(dataStr);
-        } catch (e) {
-          body = {};
-        }
-      }
-    } else if (typeof body === 'string') {
-      try {
-        body = JSON.parse(body);
-      } catch (e) {
-        body = {};
-      }
-    }
+    const body = await getRequestBody(req);
 
     const email = (body?.email || '').trim().toLowerCase();
     res.setHeader('Content-Type', 'application/json');

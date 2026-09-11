@@ -1,0 +1,177 @@
+import type { IncomingMessage, ServerResponse } from 'http';
+import { createClient } from '@supabase/supabase-js';
+import { google } from 'googleapis';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+function getGoogleDriveClient() {
+  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
+  let privateKey = process.env.GOOGLE_PRIVATE_KEY;
+  if (!clientEmail || !privateKey) {
+    return null;
+  }
+  privateKey = privateKey.replace(/\\n/g, '\n');
+
+  const auth = new google.auth.JWT({
+    email: clientEmail,
+    key: privateKey,
+    scopes: ['https://www.googleapis.com/auth/drive'],
+  });
+
+  return google.drive({ version: 'v3', auth });
+}
+
+async function revokeGoogleDrivePermission(email: string, supabaseAdmin: any) {
+  try {
+    const fileId = process.env.GOOGLE_DRIVE_FILE_ID;
+    if (!fileId) return;
+
+    const { data: customer } = await supabaseAdmin
+      .from('customers')
+      .select('drive_permission_id')
+      .ilike('email', email)
+      .maybeSingle();
+
+    if (customer?.drive_permission_id) {
+      const drive = getGoogleDriveClient();
+      if (drive) {
+        await drive.permissions.delete({
+          fileId: fileId,
+          permissionId: customer.drive_permission_id,
+        });
+        console.log(`[Google Drive] Revoked permission ${customer.drive_permission_id} for ${email}`);
+      }
+    }
+  } catch (err: any) {
+    console.error(`[Google Drive Error] Revoke failed for ${email}:`, err.message || err);
+  }
+}
+
+async function getRequestBody(req: any): Promise<any> {
+  if (req.body) {
+    if (typeof req.body === 'object') return req.body;
+    if (typeof req.body === 'string') {
+      try {
+        return JSON.parse(req.body);
+      } catch (e) {
+        return {};
+      }
+    }
+  }
+  const buffers: Buffer[] = [];
+  for await (const chunk of req) {
+    buffers.push(chunk);
+  }
+  const dataStr = Buffer.concat(buffers).toString('utf-8');
+  if (!dataStr) return {};
+  try {
+    return JSON.parse(dataStr);
+  } catch (e) {
+    return {};
+  }
+}
+
+export default async function handler(req: IncomingMessage & { query?: any; body?: any }, res: ServerResponse) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 200;
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Método não permitido.' }));
+    return;
+  }
+
+  try {
+    const urlObj = new URL(req.url || '', 'http://localhost');
+    const token = urlObj.searchParams.get('token') || req.query?.token;
+    const WEBHOOK_TOKEN = process.env.KIWIFY_WEBHOOK_TOKEN;
+
+    if (WEBHOOK_TOKEN && token !== WEBHOOK_TOKEN) {
+      res.statusCode = 401;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Não autorizado.' }));
+      return;
+    }
+
+    const payload = await getRequestBody(req);
+    console.log('[Kiwify Webhook] Status recebido:', payload.order_status);
+
+    const orderStatus = (payload.order_status || '').toLowerCase();
+    const email = (payload.Customer?.email || payload.email || '').trim().toLowerCase();
+    const name = payload.Customer?.first_name || payload.first_name || '';
+
+    if (email) {
+      const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+      if (!supabaseUrl || !supabaseServiceKey) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Configuração do Supabase ausente.' }));
+        return;
+      }
+
+      const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+      if (orderStatus === 'approved' || orderStatus === 'paid') {
+        const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+          data: { name: name }
+        });
+        if (inviteErr) {
+          console.log('[Kiwify Webhook] Aviso inviteUserByEmail:', inviteErr.message);
+        }
+
+        const { data: existingCust } = await supabaseAdmin
+          .from('customers')
+          .select('purchased_at')
+          .ilike('email', email)
+          .maybeSingle();
+
+        const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
+
+        const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+          email: email,
+          name: name || undefined,
+          status: 'approved',
+          purchased_at: purchasedAt,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'email' });
+
+        if (dbErr) {
+          console.error('[Kiwify Webhook] Erro ao gravar cliente:', dbErr.message);
+        } else {
+          console.log(`[Kiwify Webhook] Cliente aprovado & cadastrado: ${email}`);
+        }
+      } else if (orderStatus === 'refunded' || orderStatus === 'charged_back' || orderStatus === 'canceled') {
+        await revokeGoogleDrivePermission(email, supabaseAdmin);
+
+        await supabaseAdmin.from('customers').upsert({
+          email: email,
+          status: orderStatus,
+          drive_unlocked: false,
+          drive_permission_id: null,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'email' });
+        console.log(`[Kiwify Webhook] Status atualizado para ${orderStatus} para ${email}`);
+      }
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ received: true, provider: 'kiwify' }));
+  } catch (error: any) {
+    console.error('[Kiwify Webhook Erro]:', error);
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Erro interno no servidor.' }));
+  }
+}

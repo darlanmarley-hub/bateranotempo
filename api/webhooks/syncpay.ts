@@ -1,0 +1,223 @@
+import type { IncomingMessage, ServerResponse } from 'http';
+import { createClient } from '@supabase/supabase-js';
+import { google } from 'googleapis';
+import dotenv from 'dotenv';
+
+dotenv.config();
+
+function getGoogleDriveClient() {
+  const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
+  let privateKey = process.env.GOOGLE_PRIVATE_KEY;
+  if (!clientEmail || !privateKey) {
+    return null;
+  }
+  privateKey = privateKey.replace(/\\n/g, '\n');
+
+  const auth = new google.auth.JWT({
+    email: clientEmail,
+    key: privateKey,
+    scopes: ['https://www.googleapis.com/auth/drive'],
+  });
+
+  return google.drive({ version: 'v3', auth });
+}
+
+async function revokeGoogleDrivePermission(email: string, supabaseAdmin: any) {
+  try {
+    const fileId = process.env.GOOGLE_DRIVE_FILE_ID;
+    if (!fileId) return;
+
+    const { data: customer } = await supabaseAdmin
+      .from('customers')
+      .select('drive_permission_id')
+      .ilike('email', email)
+      .maybeSingle();
+
+    if (customer?.drive_permission_id) {
+      const drive = getGoogleDriveClient();
+      if (drive) {
+        await drive.permissions.delete({
+          fileId: fileId,
+          permissionId: customer.drive_permission_id,
+        });
+        console.log(`[Google Drive] Revoked permission ${customer.drive_permission_id} for ${email}`);
+      }
+    }
+  } catch (err: any) {
+    console.error(`[Google Drive Error] Revoke failed for ${email}:`, err.message || err);
+  }
+}
+
+async function getRequestBody(req: any): Promise<any> {
+  if (req.body) {
+    if (typeof req.body === 'object') return req.body;
+    if (typeof req.body === 'string') {
+      try {
+        return JSON.parse(req.body);
+      } catch (e) {
+        return {};
+      }
+    }
+  }
+  const buffers: Buffer[] = [];
+  for await (const chunk of req) {
+    buffers.push(chunk);
+  }
+  const dataStr = Buffer.concat(buffers).toString('utf-8');
+  if (!dataStr) return {};
+  try {
+    return JSON.parse(dataStr);
+  } catch (e) {
+    return {};
+  }
+}
+
+export default async function handler(req: IncomingMessage & { query?: any; headers: any; body?: any }, res: ServerResponse) {
+  res.setHeader('Access-Control-Allow-Origin', '*');
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-syncpay-token, x-webhook-token');
+
+  if (req.method === 'OPTIONS') {
+    res.statusCode = 200;
+    res.end();
+    return;
+  }
+
+  if (req.method !== 'POST') {
+    res.statusCode = 405;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Método não permitido.' }));
+    return;
+  }
+
+  try {
+    const urlObj = new URL(req.url || '', 'http://localhost');
+    const queryToken = urlObj.searchParams.get('token') || req.query?.token;
+    const headerToken = (req.headers['x-syncpay-token'] || req.headers['x-webhook-token']) as string;
+    const authHeader = req.headers.authorization;
+    const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
+
+    const receivedToken = queryToken || headerToken || bearerToken;
+    const WEBHOOK_TOKEN = process.env.SYNCPAY_WEBHOOK_TOKEN;
+
+    if (WEBHOOK_TOKEN && receivedToken !== WEBHOOK_TOKEN) {
+      console.warn('[SyncPay Webhook] Tentativa de acesso não autorizada');
+      res.statusCode = 401;
+      res.setHeader('Content-Type', 'application/json');
+      res.end(JSON.stringify({ error: 'Não autorizado.' }));
+      return;
+    }
+
+    const payload = await getRequestBody(req);
+    console.log('[SyncPay Webhook] Payload recebido:', JSON.stringify(payload));
+
+    const rawStatus = String(
+      payload.event ||
+      payload.status ||
+      payload.order_status ||
+      payload.transaction_status ||
+      payload.data?.status ||
+      payload.data?.event ||
+      ''
+    ).toLowerCase();
+
+    const email = String(
+      payload.customer?.email ||
+      payload.buyer?.email ||
+      payload.email ||
+      payload.data?.customer?.email ||
+      payload.data?.buyer?.email ||
+      ''
+    ).trim().toLowerCase();
+
+    const name = String(
+      payload.customer?.name ||
+      payload.customer?.first_name ||
+      payload.buyer?.name ||
+      payload.name ||
+      payload.data?.customer?.name ||
+      ''
+    ).trim();
+
+    if (email) {
+      const supabaseUrl = process.env.VITE_SUPABASE_URL || process.env.SUPABASE_URL;
+      const supabaseServiceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+      if (!supabaseUrl || !supabaseServiceKey) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json');
+        res.end(JSON.stringify({ error: 'Configuração do Supabase ausente.' }));
+        return;
+      }
+
+      const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
+
+      const isApproved =
+        rawStatus.includes('approved') ||
+        rawStatus.includes('paid') ||
+        rawStatus.includes('completed') ||
+        rawStatus.includes('success') ||
+        rawStatus === 'pago' ||
+        rawStatus === 'aprovado';
+
+      const isRefundedOrCanceled =
+        rawStatus.includes('refund') ||
+        rawStatus.includes('cancel') ||
+        rawStatus.includes('chargeback') ||
+        rawStatus === 'reembolsado' ||
+        rawStatus === 'estornado';
+
+      if (isApproved) {
+        const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
+          data: { name: name }
+        });
+        if (inviteErr) {
+          console.log('[SyncPay Webhook] Aviso inviteUserByEmail:', inviteErr.message);
+        }
+
+        const { data: existingCust } = await supabaseAdmin
+          .from('customers')
+          .select('purchased_at')
+          .ilike('email', email)
+          .maybeSingle();
+
+        const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
+
+        const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+          email: email,
+          name: name || undefined,
+          status: 'approved',
+          purchased_at: purchasedAt,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'email' });
+
+        if (dbErr) {
+          console.error('[SyncPay Webhook] Erro ao gravar cliente:', dbErr.message);
+        } else {
+          console.log(`[SyncPay Webhook] Cliente aprovado & cadastrado: ${email}`);
+        }
+      } else if (isRefundedOrCanceled) {
+        await revokeGoogleDrivePermission(email, supabaseAdmin);
+
+        const statusToSave = rawStatus.includes('refund') ? 'refunded' : 'canceled';
+        await supabaseAdmin.from('customers').upsert({
+          email: email,
+          status: statusToSave,
+          drive_unlocked: false,
+          drive_permission_id: null,
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'email' });
+        console.log(`[SyncPay Webhook] Status atualizado para ${statusToSave} para ${email}`);
+      }
+    }
+
+    res.statusCode = 200;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ received: true, provider: 'syncpay' }));
+  } catch (error: any) {
+    console.error('[SyncPay Webhook Erro]:', error);
+    res.statusCode = 500;
+    res.setHeader('Content-Type', 'application/json');
+    res.end(JSON.stringify({ error: 'Erro interno no servidor.' }));
+  }
+}
