@@ -1105,21 +1105,6 @@ export default function RudimentsView({
     return () => { isMounted = false; };
   }, [downloadedIds]);
 
-  // Auto-cache active rudiment media silently for offline use
-  useEffect(() => {
-    if (!selectedRudimentId) return;
-    const currentStudy = ALL_STUDIES.find(s => s.id === selectedRudimentId);
-    if (currentStudy) {
-      const mediaUrl = currentStudy.videoUrl || currentStudy.audioUrl;
-      if (mediaUrl && !downloadedIds.has(currentStudy.id)) {
-        saveAudioOffline(currentStudy.id, mediaUrl, currentStudy.name).then(success => {
-          if (success) {
-            setDownloadedIds(prev => new Set(prev).add(currentStudy.id));
-          }
-        }).catch(() => {});
-      }
-    }
-  }, [selectedRudimentId, downloadedIds]);
 
   const handleToggleMediaDownload = async (rudiment: Rudiment) => {
     const mediaUrl = rudiment.videoUrl || rudiment.audioUrl;
