@@ -300,7 +300,33 @@ export default function LoopsView() {
                     </div>
                     
                     <div className="flex items-center space-x-2 shrink-0">
-
+                      <button
+                        onClick={() => handleToggleDownload(loop)}
+                        disabled={downloadProgress[loop.id] !== undefined}
+                        className={`p-3.5 rounded-2xl flex items-center justify-center transition-all ${
+                          downloadedIds.has(loop.id)
+                            ? 'bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/30'
+                            : 'bg-zinc-800 text-zinc-400 hover:bg-zinc-700 hover:text-yellow-400 border border-zinc-700/60'
+                        }`}
+                        title={downloadedIds.has(loop.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
+                      >
+                        {downloadProgress[loop.id] !== undefined ? (
+                          <div className="flex items-center space-x-1.5 px-1">
+                            <Loader2 size={18} className="animate-spin text-yellow-500" />
+                            <span className="text-[11px] font-mono font-bold text-yellow-400">{downloadProgress[loop.id]}%</span>
+                          </div>
+                        ) : downloadedIds.has(loop.id) ? (
+                          <div className="flex items-center space-x-1">
+                            <Check size={18} className="text-emerald-400" />
+                            <span className="text-xs font-bold text-emerald-400 hidden sm:inline">Offline</span>
+                          </div>
+                        ) : (
+                          <div className="flex items-center space-x-1">
+                            <Download size={18} />
+                            <span className="text-xs font-bold hidden sm:inline">Baixar para offline</span>
+                          </div>
+                        )}
+                      </button>
 
                       <button 
                         onClick={() => togglePlay(loop)}

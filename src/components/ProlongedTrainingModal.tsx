@@ -256,6 +256,31 @@ export default function ProlongedTrainingModal({
               </button>
             )}
 
+            {isDownloading ? (
+              <div className="flex items-center space-x-2 px-3 py-1.5 rounded-full bg-amber-500/20 border border-amber-500/40 text-amber-400 text-xs font-bold animate-pulse">
+                <Loader2 size={15} className="animate-spin" />
+                <span>Baixando {downloadProgress}%</span>
+              </div>
+            ) : isDownloaded ? (
+              <button
+                onClick={handleToggleOfflineDownload}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 hover:bg-emerald-500/30 text-xs font-bold transition-all cursor-pointer"
+                title="Exercício salvo para uso offline. Clique para remover."
+              >
+                <CheckCircle2 size={15} />
+                <span className="hidden sm:inline">Exercício Offline</span>
+              </button>
+            ) : (
+              <button
+                onClick={handleToggleOfflineDownload}
+                className="flex items-center space-x-1.5 px-3 py-1.5 rounded-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 hover:text-white border border-zinc-700 text-xs font-bold transition-all cursor-pointer shadow-sm"
+                title="Baixar este treino para praticar sem internet"
+              >
+                <Download size={15} />
+                <span>Baixar Offline</span>
+              </button>
+            )}
+
             <button
               onClick={onClose}
               className="p-2 rounded-full text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all cursor-pointer"
