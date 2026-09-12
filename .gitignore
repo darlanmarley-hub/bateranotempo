@@ -19,3 +19,7 @@ coverage/
 
 # Temporary scratch folder
 scratch/
+
+# Exercícios locais não rastreados
+public/inward paradiddle/
+public/inward-paradiddle/
