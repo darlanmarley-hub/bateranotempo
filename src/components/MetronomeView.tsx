@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Play, Square, Plus, Minus, Settings, Music, Target, Trophy, ChevronDown, ChevronUp, Save } from 'lucide-react';
+import { Play, Square, Plus, Minus, Settings, Music, Target, Trophy, ChevronDown, ChevronUp, Save, FolderCheck, CheckCircle2, Loader2, AlertCircle, ExternalLink, Clock, Sparkles, X, FolderLock, ShieldCheck } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from '../lib/MetronomeEngine';
 import { motion } from 'motion/react';
 import Logo from './Logo';
+import { supabase } from '../lib/supabase';
 
 const SubdivisionIcon = ({ count, isSixteenth = false, isThirtySecond = false, tuplet = null }: { count: number, isSixteenth?: boolean, isThirtySecond?: boolean, tuplet?: number | null }) => {
   if (count === 1) {
@@ -188,6 +189,7 @@ export default function MetronomeView({
   return (
     <div className="absolute inset-0 flex flex-col items-center justify-start p-4 sm:p-6 space-y-6 sm:space-y-8 overflow-y-auto pb-24 sm:pb-28 pt-8 sm:pt-8">
       <Logo className="mb-2 sm:mb-4" />
+
       {/* Visualizer & Accents */}
       <div className="flex flex-col items-center space-y-4 mb-8 w-full">
         <div className="flex flex-wrap justify-center gap-2 sm:gap-4 max-w-full px-2">

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Target, CheckCircle2, Plus, Trash2, FolderLock, FolderCheck, ExternalLink, Clock, Sparkles, Loader2, AlertCircle, RefreshCw } from 'lucide-react';
+import { Target, CheckCircle2, Plus, Trash2, FolderLock, FolderCheck, ExternalLink, Clock, Sparkles, Loader2, AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { safeStorage } from '../utils/safeStorage';
 import { supabase } from '../lib/supabase';
 
@@ -285,8 +285,8 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
 
         {/* Loading State */}
         {loadingDrive && (
-          <div className="bg-zinc-950/60 border border-zinc-800 rounded-2xl p-6 flex items-center justify-center space-x-3 text-zinc-400 text-sm">
-            <Loader2 className="animate-spin text-yellow-400" size={20} />
+          <div className="bg-zinc-950/60 border border-emerald-500/40 rounded-2xl p-6 flex items-center justify-center space-x-3 text-emerald-300 text-sm shadow-inner">
+            <Loader2 className="animate-spin text-emerald-400" size={20} />
             <span>Verificando permissões no Google Drive...</span>
           </div>
         )}
@@ -301,7 +301,7 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
 
         {/* Unlocked State */}
         {!loadingDrive && driveResult && !driveResult.error && driveResult.unlocked && (
-          <div className="bg-emerald-500/10 border-2 border-emerald-500/50 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="bg-emerald-500/10 border-2 border-emerald-500/60 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4 shadow-[0_0_20px_rgba(16,185,129,0.2)]">
             <div className="flex items-center space-x-4">
               <div className="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-emerald-400 shrink-0">
                 <FolderCheck size={28} />
@@ -317,9 +317,10 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
                 href={driveResult.driveUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-black px-6 py-3 rounded-xl flex items-center justify-center space-x-2 text-sm shadow-lg shadow-emerald-500/20 transition-all shrink-0"
+                className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-black px-6 py-3.5 rounded-xl flex items-center justify-center space-x-2 text-sm shadow-[0_0_20px_rgba(16,185,129,0.5)] transition-all shrink-0 border border-emerald-300 hover:scale-105 active:scale-95"
               >
-                <span>Abrir Google Drive</span>
+                <CheckCircle2 size={18} />
+                <span>ABRIR GOOGLE DRIVE</span>
                 <ExternalLink size={16} />
               </a>
             ) : (
@@ -350,10 +351,10 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
 
             <button
               onClick={() => checkDriveAccess()}
-              className="w-full sm:w-auto bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center space-x-2 border border-zinc-700 transition-all shrink-0 cursor-pointer"
+              className="w-full sm:w-auto bg-emerald-500 hover:bg-emerald-400 text-black font-black px-6 py-3 rounded-xl text-xs flex items-center justify-center space-x-2 border border-emerald-300 transition-all shrink-0 cursor-pointer shadow-[0_0_15px_rgba(16,185,129,0.4)]"
             >
-              <Sparkles size={14} className="text-yellow-400" />
-              <span>Solicitar Liberação</span>
+              <Sparkles size={14} className="text-black" />
+              <span>VALIDAR LIBERAÇÃO AGORA</span>
             </button>
           </div>
         )}

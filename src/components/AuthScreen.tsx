@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, AlertCircle, Activity, Eye, EyeOff, WifiOff } from 'lucide-react';
+import { LogIn, AlertCircle, Activity, Eye, EyeOff, WifiOff, Sparkles, ShieldCheck } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
@@ -121,43 +121,36 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
 
   return (
     <div className="min-h-[100dvh] bg-black flex flex-col items-center justify-center p-4 sm:p-6">
-      <div className="w-full max-w-md -mt-12 sm:-mt-20">
+      <div className="w-full max-w-md -mt-6 sm:-mt-10">
 
-        <div className="text-center mb-8 sm:mb-12">
-          <div className="w-16 h-16 sm:w-20 sm:h-20 bg-yellow-500 rounded-2xl sm:rounded-3xl flex items-center justify-center mx-auto mb-4 shadow-lg shadow-yellow-500/20">
-            <Activity className="text-black w-8 h-8 sm:w-10 sm:h-10" />
+        <div className="text-center mb-6">
+          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-yellow-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-yellow-500/20">
+            <Activity className="text-black w-7 h-7 sm:w-8 sm:h-8" />
           </div>
           <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Batera no Tempo</h1>
-          <div className="text-zinc-400 mt-2 flex flex-col items-center">
-            {isFirstAccess ? (
-              <>
-                <span className="text-yellow-500 font-black text-lg sm:text-xl uppercase tracking-widest mb-1">
-                  Primeiro Acesso
-                </span>
-                <span className="text-xs sm:text-sm text-zinc-400 max-w-xs text-center">
-                  Informe o e-mail usado na compra para validar o seu acesso
-                </span>
-              </>
-            ) : (
-              <div className="mt-2 flex flex-col sm:flex-row items-center justify-center gap-2">
-                <span className="text-xs sm:text-sm font-bold text-white uppercase tracking-wider">
-                  VALIDE SEU ACESSO
-                </span>
-                <button 
-                  type="button"
-                  onClick={() => {
-                    setIsFirstAccess(true);
-                    setAuthError('');
-                    setAuthSuccess('');
-                    setAccountAlreadyActive(false);
-                  }}
-                  className="bg-emerald-500 hover:bg-emerald-400 text-black font-black text-xs sm:text-sm px-4 py-2 rounded-xl transition-all shadow-lg shadow-emerald-500/20 active:scale-95 uppercase tracking-wider"
-                >
-                  CLIQUE AQUI
-                </button>
-              </div>
-            )}
+        </div>
+
+        {/* Card estilo exato da imagem enviada pelo usuario para Primeiro Acesso */}
+        <div className="w-full p-4 sm:p-5 mb-6 rounded-3xl bg-[#061e14]/90 border-2 border-[#10b981]/50 shadow-[0_0_30px_rgba(16,185,129,0.2)]">
+          <div className="flex items-center justify-center space-x-2 mb-3">
+            <Sparkles size={20} className="text-[#10b981] shrink-0" />
+            <span className="text-sm sm:text-base font-semibold text-[#10b981] tracking-tight">
+              Primeiro acesso ou comprou agora?
+            </span>
           </div>
+          <button
+            type="button"
+            onClick={() => {
+              setIsFirstAccess(true);
+              setAuthError('');
+              setAuthSuccess('');
+              setAccountAlreadyActive(false);
+            }}
+            className="w-full bg-[#00c853] hover:bg-[#00e676] text-black font-black py-3.5 sm:py-4 px-6 rounded-2xl flex items-center justify-center space-x-2 text-sm sm:text-base tracking-wide transition-all shadow-[0_4px_20px_rgba(0,200,83,0.35)] active:scale-[0.98] cursor-pointer"
+          >
+            <ShieldCheck size={20} className="text-black stroke-[2.5]" />
+            <span>VALIDE SEU ACESSO AQUI</span>
+          </button>
         </div>
 
         <div className="bg-zinc-900/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl sm:rounded-[2rem] border border-zinc-800/50 shadow-2xl">
