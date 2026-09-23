@@ -119,7 +119,7 @@ export default async function handler(req: IncomingMessage & { body?: any }, res
     const requiredDays = 7;
 
     const fileId = process.env.GOOGLE_DRIVE_FILE_ID;
-    const driveUrl = fileId ? `https://drive.google.com/file/d/${fileId}/view?usp=sharing` : null;
+    const driveUrl = fileId ? `https://drive.google.com/drive/folders/${fileId}?usp=sharing` : null;
 
     if (diffDays < requiredDays) {
       const daysRemaining = Math.ceil(requiredDays - diffDays);
