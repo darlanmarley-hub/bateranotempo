@@ -26,12 +26,14 @@ export default function ProlongedTrainingModal({
   onToggleStudied
 }: ProlongedTrainingModalProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
 
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [isCompleted, setIsCompleted] = useState(false);
+  const [isScrubbing, setIsScrubbing] = useState(false);
 
   const initialBaseBpm = baseBpm || 80;
   const [bpm, setBpm] = useState<number>(initialBaseBpm);
@@ -193,14 +195,40 @@ export default function ProlongedTrainingModal({
     }
   };
 
-  const handleProgressBarClick = (e: React.MouseEvent<HTMLDivElement>) => {
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
+  const updateSeekFromPointer = useCallback((clientX: number) => {
+    if (!progressBarRef.current || duration <= 0) return;
+    const rect = progressBarRef.current.getBoundingClientRect();
+    const clickX = clientX - rect.left;
     const percentage = Math.max(0, Math.min(1, clickX / rect.width));
-    if (videoRef.current && duration > 0) {
-      const newTime = percentage * duration;
+    const newTime = percentage * duration;
+    if (videoRef.current) {
       videoRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
+    }
+    setCurrentTime(newTime);
+  }, [duration]);
+
+  const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setIsScrubbing(true);
+    try {
+      e.currentTarget.setPointerCapture(e.pointerId);
+    } catch (err) {}
+    updateSeekFromPointer(e.clientX);
+  };
+
+  const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isScrubbing || e.buttons === 1) {
+      updateSeekFromPointer(e.clientX);
+    }
+  };
+
+  const handlePointerUp = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (isScrubbing) {
+      try {
+        e.currentTarget.releasePointerCapture(e.pointerId);
+      } catch (err) {}
+      setIsScrubbing(false);
     }
   };
 
@@ -392,21 +420,45 @@ export default function ProlongedTrainingModal({
         </div>
 
         {/* Training Progress Bar */}
-        <div className="px-4 sm:px-6 pt-3 pb-2 bg-zinc-900/80 border-t border-zinc-800/60">
-          <div className="flex items-center justify-between text-xs font-bold text-amber-400 mb-1">
+        <div className="px-4 sm:px-6 pt-3 pb-3 bg-zinc-900/80 border-t border-zinc-800/60 select-none">
+          <div className="flex items-center justify-between text-xs font-bold text-amber-400 mb-2">
             <span className="flex items-center space-x-1.5">
               <Sparkles size={14} className="animate-pulse" />
               <span>Progresso do Treino</span>
             </span>
+            <div className="flex items-center space-x-2 font-mono text-zinc-300 text-xs">
+              <span className="text-amber-400 font-bold">{formatTime(currentTime)}</span>
+              <span className="text-zinc-600">/</span>
+              <span>{formatTime(duration)}</span>
+              <span className="text-zinc-500 text-[11px]">({Math.round(progressPercent)}%)</span>
+            </div>
           </div>
 
           <div
-            className="relative w-full h-3 bg-zinc-800 rounded-full overflow-hidden border border-zinc-700/60 cursor-pointer group"
-            onClick={handleProgressBarClick}
+            ref={progressBarRef}
+            className="relative w-full py-2.5 -my-1 cursor-pointer group touch-none flex items-center"
+            onPointerDown={handlePointerDown}
+            onPointerMove={handlePointerMove}
+            onPointerUp={handlePointerUp}
+            onPointerCancel={handlePointerUp}
           >
+            {/* Track Background */}
+            <div className="w-full h-3.5 bg-zinc-800/90 rounded-full overflow-hidden border border-zinc-700/60 relative shadow-inner">
+              {/* Progress Fill */}
+              <div
+                className={`h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-300 rounded-full shadow-[0_0_14px_rgba(245,158,11,0.7)] ${
+                  isScrubbing ? 'transition-none' : 'transition-all duration-100'
+                }`}
+                style={{ width: `${progressPercent}%` }}
+              />
+            </div>
+
+            {/* Glowing Draggable Thumb Handle */}
             <div
-              className="h-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-300 transition-all duration-150 rounded-full shadow-[0_0_12px_rgba(245,158,11,0.6)]"
-              style={{ width: `${progressPercent}%` }}
+              className={`absolute top-1/2 -translate-y-1/2 -translate-x-1/2 w-5 h-5 rounded-full bg-amber-400 border-2 border-zinc-950 shadow-[0_0_12px_rgba(245,158,11,0.9)] transition-transform duration-75 pointer-events-none ${
+                isScrubbing ? 'scale-125 bg-amber-300' : 'group-hover:scale-110'
+              }`}
+              style={{ left: `${progressPercent}%` }}
             />
           </div>
         </div>
@@ -473,20 +525,6 @@ export default function ProlongedTrainingModal({
             >
               <Plus size={20} />
             </button>
-
-            {bpm !== initialBaseBpm && (
-              <button
-                onClick={resetBpm}
-                onPointerDown={(e) => {
-                  e.preventDefault();
-                  resetBpm();
-                }}
-                className="ml-2 px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-400 hover:text-white text-[11px] font-bold transition-all cursor-pointer select-none touch-manipulation"
-                title="Resetar para andamento original (1.00x)"
-              >
-                Reset
-              </button>
-            )}
           </div>
         </div>
 
