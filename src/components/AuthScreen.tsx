@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
-import { LogIn, AlertCircle, Activity, Eye, EyeOff, WifiOff, Sparkles, ShieldCheck } from 'lucide-react';
+import { LogIn, AlertCircle, Eye, EyeOff, WifiOff, Sparkles, ShieldCheck } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
 
@@ -124,10 +124,9 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
       <div className="w-full max-w-md -mt-6 sm:-mt-10">
 
         <div className="text-center mb-6">
-          <div className="w-14 h-14 sm:w-16 sm:h-16 bg-yellow-500 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-lg shadow-yellow-500/20">
-            <Activity className="text-black w-7 h-7 sm:w-8 sm:h-8" />
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">Batera no Tempo</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            Bem vindo ao aplicativo web Batera no Tempo
+          </h1>
         </div>
 
         {/* Card estilo exato da imagem enviada pelo usuario para Primeiro Acesso */}
