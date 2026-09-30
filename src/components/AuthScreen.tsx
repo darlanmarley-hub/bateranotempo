@@ -124,8 +124,11 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
       <div className="w-full max-w-md -mt-6 sm:-mt-10">
 
         <div className="text-center mb-6">
-          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-            Bem vindo ao aplicativo web Batera no Tempo
+          <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight leading-snug">
+            Bem vindo ao aplicativo web{' '}
+            <span className="bg-gradient-to-r from-amber-300 via-yellow-400 to-amber-500 bg-clip-text text-transparent font-extrabold drop-shadow-[0_2px_10px_rgba(250,204,21,0.3)]">
+              Batera no Tempo
+            </span>
           </h1>
         </div>
 
