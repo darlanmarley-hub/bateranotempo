@@ -19,9 +19,27 @@
 
   <!-- FAVICON -->
   <link rel="icon" type="image/png" href="/batera-icon-gold.png" />
-<link rel="apple-touch-icon" href="/batera-icon-gold.png" />
-<link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" href="/batera-icon-gold.png" />
+  <link rel="manifest" href="/manifest.json" />
 
+  <script>
+    // Capture beforeinstallprompt immediately on page load
+    window.deferredInstallPrompt = null;
+    window.addEventListener('beforeinstallprompt', function(e) {
+      e.preventDefault();
+      window.deferredInstallPrompt = e;
+      window.dispatchEvent(new CustomEvent('batera-prompt-ready', { detail: e }));
+    });
+
+    // Register service worker for PWA install eligibility
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function() {
+        navigator.serviceWorker.register('/sw.js').catch(function(err) {
+          console.log('SW reg error:', err);
+        });
+      });
+    }
+  </script>
 </head>
   <body>
     <div id="root"></div>
