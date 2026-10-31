@@ -160,6 +160,16 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
         </div>
 
         <div className="bg-zinc-900/80 backdrop-blur-md p-6 sm:p-8 rounded-3xl sm:rounded-[2rem] border border-zinc-800/50 shadow-2xl">
+          <div className="text-center mb-4">
+            <h2 className="text-xl sm:text-2xl font-bold text-white mb-1 text-center tracking-tight">
+              {isFirstAccess ? 'VALIDE SEU ACESSO' : 'Acesse sua conta'}
+            </h2>
+            <p className="text-xs sm:text-sm font-medium text-zinc-400">
+              {isFirstAccess
+                ? 'Informe o e-mail usado na compra para validar o seu acesso'
+                : 'Faça login para acessar'}
+            </p>
+          </div>
 
           {authError && (
             <div className="bg-red-500/10 border border-red-500/20 text-red-500 p-3.5 rounded-xl mb-4 text-center text-sm font-medium">
@@ -193,12 +203,6 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
           {!isFirstAccess ? (
             // LOGIN FORM
             <form onSubmit={handleLogin} className="space-y-4">
-              <div className="text-center pb-1">
-                <span className="text-sm sm:text-base font-semibold text-zinc-300">
-                  Faça login para acessar
-                </span>
-              </div>
-
               <input
                 type="email"
                 placeholder="Seu e-mail"
@@ -289,4 +293,4 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
       </div>
     </div>
   );
-}
+}
