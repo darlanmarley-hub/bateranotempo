@@ -3,7 +3,6 @@ import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import { LogIn, AlertCircle, Eye, EyeOff, WifiOff, Sparkles, ShieldCheck } from 'lucide-react';
 import ForgotPasswordScreen from './ForgotPasswordScreen';
 import { getEdgeFunctionUrl } from '../lib/edgeFunctions';
-import InstallAppArea from './InstallAppArea';
 
 interface AuthScreenProps {
   onEnterOfflineMode?: () => void;
@@ -132,9 +131,6 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
             </span>
           </h1>
         </div>
-
-        {/* Área Especial - Adicionar à Tela Inicial */}
-        <InstallAppArea className="mb-6" />
 
         {/* Card estilo exato da imagem enviada pelo usuario para Primeiro Acesso */}
         <div className="w-full p-4 sm:p-5 mb-6 rounded-3xl bg-[#061e14]/90 border-2 border-[#10b981]/50 shadow-[0_0_30px_rgba(16,185,129,0.2)]">

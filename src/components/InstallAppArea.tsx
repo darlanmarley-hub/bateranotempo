@@ -1,7 +1,5 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Share2,
-  PlusSquare,
   X,
   Check
 } from 'lucide-react';
@@ -33,42 +31,37 @@ interface InstallAppAreaProps {
 }
 
 export default function InstallAppArea({
-  allowDismiss = false,
+  allowDismiss = true,
   className = '',
   onDismiss,
 }: InstallAppAreaProps) {
   const [showIosManual, setShowIosManual] = useState(false);
-  const [isInstalled, setIsInstalled] = useState<boolean>(() => isAppInstalled());
+  const [isDismissed, setIsDismissed] = useState<boolean>(() => isAppInstalled());
 
   useEffect(() => {
-    return subscribeToInstallStatus((installed) => {
-      setIsInstalled(installed);
+    return subscribeToInstallStatus((dismissed) => {
+      setIsDismissed(dismissed);
     });
   }, []);
 
-  // Se já foi adicionado/instalado na tela inicial, some do topo do app
-  if (isInstalled) {
+  // Só sai da tela se o usuário tiver clicado no X para fechar
+  if (isDismissed) {
     return null;
   }
 
-  // 1 TOQUE: No Android dispara a instalação nativa diretamente e NUNCA abre manual
+  // 1 TOQUE: No Android dispara a instalação nativa diretamente (não fecha o card automaticamente)
   const handleAndroidClick = () => {
-    // Dispara a janela nativa de instalação do sistema/Chrome
     triggerNativePrompt();
-    // Marca como instalado para sair do topo do aplicativo
-    markAppAsInstalled();
-    onDismiss?.();
   };
 
+  // Só fecha quando o usuário clica explicitamente no botão X
   const handleDismiss = () => {
     markAppAsInstalled();
     onDismiss?.();
   };
 
   const handleIosDone = () => {
-    markAppAsInstalled();
     setShowIosManual(false);
-    onDismiss?.();
   };
 
   return (
@@ -80,15 +73,15 @@ export default function InstallAppArea({
         {allowDismiss && (
           <button
             onClick={handleDismiss}
-            className="absolute top-2.5 right-2.5 text-zinc-500 hover:text-white p-1 rounded-full hover:bg-zinc-800 transition-colors"
-            title="Fechar e não exibir mais"
+            className="absolute top-2.5 right-2.5 text-yellow-400 hover:text-yellow-300 bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 p-1.5 rounded-full transition-all shadow-[0_0_10px_rgba(234,179,8,0.25)] active:scale-90 cursor-pointer"
+            title="Fechar"
           >
-            <X size={16} />
+            <X size={16} strokeWidth={2.5} />
           </button>
         )}
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="text-left pr-6 sm:pr-0">
+          <div className="text-left pr-8 sm:pr-0">
             <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
               <span>📲</span>
               <span>Adicionar à tela inicial:</span>
@@ -98,7 +91,7 @@ export default function InstallAppArea({
             </span>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2 sm:pr-7">
             {/* BOTÃO ANDROID (1 TOQUE - INSTALAÇÃO DIRETA SEM MANUAL) */}
             <button
               type="button"
@@ -138,9 +131,9 @@ export default function InstallAppArea({
               </div>
               <button
                 onClick={() => setShowIosManual(false)}
-                className="text-zinc-400 hover:text-white p-1 rounded-full hover:bg-zinc-800"
+                className="text-yellow-400 hover:text-yellow-300 bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 p-1 rounded-full transition-colors cursor-pointer"
               >
-                <X size={18} />
+                <X size={18} strokeWidth={2.5} />
               </button>
             </div>
 
@@ -175,7 +168,7 @@ export default function InstallAppArea({
                 className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold py-2.5 rounded-xl text-xs transition-colors flex items-center justify-center space-x-1.5 shadow-md"
               >
                 <Check size={16} />
-                <span>Já adicionei à tela inicial</span>
+                <span>Entendi</span>
               </button>
               <button
                 onClick={() => setShowIosManual(false)}

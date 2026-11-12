@@ -1,32 +1,20 @@
 import { safeStorage } from './safeStorage';
 
-const STORAGE_KEY = 'batera_app_installed';
+const DISMISSED_KEY = 'batera_install_area_dismissed';
 
 // Global listener for PWA install prompt to ensure it's captured on first page load
 let deferredPrompt: any = null;
 const promptListeners = new Set<(prompt: any) => void>();
-const installListeners = new Set<(isInstalled: boolean) => void>();
+const installListeners = new Set<(isDismissed: boolean) => void>();
 
 export function isAppInstalled(): boolean {
   if (typeof window === 'undefined') return false;
-
-  // 1. Standalone display mode check (opened from home screen icon)
-  const isStandalone =
-    window.matchMedia('(display-mode: standalone)').matches ||
-    (window.navigator as any).standalone === true ||
-    (typeof document !== 'undefined' && document.referrer && document.referrer.includes('android-app://'));
-
-  if (isStandalone) {
-    safeStorage.setItem(STORAGE_KEY, 'true');
-    return true;
-  }
-
-  // 2. Previously marked as added to home screen
-  return safeStorage.getItem(STORAGE_KEY) === 'true';
+  // Só oculta quando o usuário clicou explicitamente no X para fechar
+  return safeStorage.getItem(DISMISSED_KEY) === 'true';
 }
 
 export function markAppAsInstalled(): void {
-  safeStorage.setItem(STORAGE_KEY, 'true');
+  safeStorage.setItem(DISMISSED_KEY, 'true');
   installListeners.forEach((listener) => listener(true));
 }
 
@@ -63,7 +51,6 @@ if (typeof window !== 'undefined') {
     if (typeof window !== 'undefined') {
       (window as any).deferredInstallPrompt = null;
     }
-    markAppAsInstalled();
     console.log('Batera no Tempo foi instalado com sucesso!');
   });
 }
@@ -91,7 +78,6 @@ export function triggerNativePrompt(): 'prompted' | 'no-prompt' {
         if (typeof window !== 'undefined') {
           (window as any).deferredInstallPrompt = null;
         }
-        markAppAsInstalled();
       }
     }).catch(() => {});
     return 'prompted';
