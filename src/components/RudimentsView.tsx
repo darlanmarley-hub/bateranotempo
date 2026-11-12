@@ -1609,21 +1609,24 @@ export default function RudimentsView({
               Você está no <strong className="text-white">Plano Standard (R$ 67)</strong>. Faça o upgrade para o <strong className="text-yellow-400">Plano Completo Vitalício</strong> e libere imediatamente os <strong className="text-white">9 Estudos de Inward Paradiddles (01 ao 09)</strong> com partitura interativa, cursor em tempo real, baquetamento <span className="font-mono text-yellow-400">R L L R L R R L</span> e controle de acentos e BPM.
             </p>
 
-            {/* Preview list of the 9 locked exercises */}
+            {/* Preview list of the 9 locked exercises as active checkout buttons */}
             <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-7 text-left">
               {INWARD_PARADIDDLES.map((item) => (
-                <div
+                <a
                   key={item.id}
-                  className="bg-black/60 border border-zinc-800/90 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 opacity-85"
+                  href={upgradeCheckoutUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="bg-black/70 hover:bg-yellow-500/15 border border-zinc-700/90 hover:border-yellow-500/70 rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition-all transform hover:scale-[1.02] active:scale-95 cursor-pointer shadow-md group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Lock size={14} className="text-yellow-500 shrink-0" />
-                    <span className="text-zinc-200 text-xs font-bold truncate">{item.name}</span>
+                    <Lock size={14} className="text-yellow-500 shrink-0 group-hover:scale-110 transition-transform" />
+                    <span className="text-white group-hover:text-yellow-400 text-xs font-bold truncate transition-colors">{item.name}</span>
                   </div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-yellow-500/80 bg-yellow-500/10 px-2 py-0.5 rounded">
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-black bg-yellow-500 group-hover:bg-yellow-400 px-2 py-0.5 rounded transition-colors shrink-0">
                     PRO
                   </span>
-                </div>
+                </a>
               ))}
             </div>
 
