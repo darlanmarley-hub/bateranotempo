@@ -857,6 +857,8 @@ interface RudimentsViewProps {
   isMetronomePlaying?: boolean;
   setIsMetronomePlaying?: (playing: boolean) => void;
   onNavigateToMetronome?: () => void;
+  userPlan?: 'standard' | 'pro';
+  userEmail?: string;
 }
 
 export default function RudimentsView({
@@ -865,9 +867,15 @@ export default function RudimentsView({
   setConfig,
   isMetronomePlaying = false,
   setIsMetronomePlaying,
-  onNavigateToMetronome
+  onNavigateToMetronome,
+  userPlan = 'standard',
+  userEmail
 }: RudimentsViewProps = {}) {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals' | 'bonus'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'inward-paradiddles' | 'favorites' | 'schedules' | 'goals' | 'bonus'>('rudiments');
+  const rawUpgradeUrl = (import.meta as any).env?.VITE_UPGRADE_URL || 'https://link.syncpayments.com.br/33XD1r';
+  const upgradeCheckoutUrl = rawUpgradeUrl
+    ? (userEmail ? `${rawUpgradeUrl}${rawUpgradeUrl.includes('?') ? '&' : '?'}email=${encodeURIComponent(userEmail)}` : rawUpgradeUrl)
+    : 'https://link.syncpayments.com.br/33XD1r';
   
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
