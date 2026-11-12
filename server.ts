@@ -8,6 +8,70 @@ import { google } from "googleapis";
 
 dotenv.config();
 
+function detectCustomerPlan(payload: any, queryPlan?: string): 'standard' | 'pro' {
+  const qp = (queryPlan || '').toLowerCase().trim();
+  if (qp === 'pro' || qp === '87' || qp === 'completo' || qp === 'upgrade') {
+    return 'pro';
+  }
+  if (qp === 'standard' || qp === '67' || qp === 'essencial') {
+    return 'standard';
+  }
+
+  const textFields = [
+    payload?.Product?.product_name,
+    payload?.Product?.name,
+    payload?.Subscription?.plan?.name,
+    payload?.product?.name,
+    payload?.product_name,
+    payload?.offer?.name,
+    payload?.offer_name,
+    payload?.plan?.name,
+    payload?.plan_name,
+    payload?.item?.title,
+    payload?.item?.name,
+    payload?.data?.product?.name,
+    payload?.data?.offer?.name,
+    payload?.data?.plan?.name,
+    payload?.description,
+    payload?.checkout_link,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (
+    textFields.includes('87') ||
+    textFields.includes('pro') ||
+    textFields.includes('completo') ||
+    textFields.includes('upgrade') ||
+    textFields.includes('inward')
+  ) {
+    return 'pro';
+  }
+
+  const rawAmount =
+    payload?.Commissions?.charge_amount ??
+    payload?.Commissions?.product_base_price ??
+    payload?.order_amount ??
+    payload?.amount ??
+    payload?.total_amount ??
+    payload?.value ??
+    payload?.price ??
+    payload?.data?.amount ??
+    payload?.data?.total_amount ??
+    payload?.data?.value ??
+    0;
+
+  const numAmount = Number(rawAmount);
+  if (!isNaN(numAmount) && numAmount > 0) {
+    if ((numAmount >= 80 && numAmount <= 1000) || numAmount >= 8000) {
+      return 'pro';
+    }
+  }
+
+  return 'standard';
+}
+
 function getGoogleDriveClient() {
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
   let privateKey = process.env.GOOGLE_PRIVATE_KEY;
@@ -104,9 +168,7 @@ async function startServer() {
   // Kiwify Webhook Endpoint
   app.post("/api/webhooks/kiwify", async (req, res) => {
     try {
-      // Basic security check using a token in the query string
-      // e.g., /api/webhooks/kiwify?token=YOUR_SECRET_TOKEN
-      const { token } = req.query;
+      const { token, plan } = req.query;
       const WEBHOOK_TOKEN = process.env.KIWIFY_WEBHOOK_TOKEN;
       
       if (!WEBHOOK_TOKEN || token !== WEBHOOK_TOKEN) {
@@ -128,7 +190,6 @@ async function startServer() {
           const supabaseAdmin = createClient(supabaseUrl, supabaseServiceKey);
 
           if (orderStatus === "approved" || orderStatus === "paid") {
-            // Invite user via email in Auth
             const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
               data: { name: name }
             });
@@ -136,34 +197,41 @@ async function startServer() {
               console.log("Notice on inviteUserByEmail:", inviteErr.message);
             }
 
-            // Check if customer already exists to preserve original purchased_at if available
             const { data: existingCust } = await supabaseAdmin
               .from('customers')
-              .select('purchased_at')
+              .select('*')
               .ilike('email', email)
               .maybeSingle();
 
             const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
+            const detectedPlan = detectCustomerPlan(payload, plan as string | undefined);
+            const finalPlan = existingCust?.plan === 'pro' ? 'pro' : detectedPlan;
 
-            // Record customer as approved in database
-            const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+            const upsertData: Record<string, any> = {
               email: email,
               name: name || undefined,
               status: 'approved',
+              plan: finalPlan,
               purchased_at: purchasedAt,
               updated_at: new Date().toISOString()
-            }, { onConflict: 'email' });
+            };
+
+            let { error: dbErr } = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
+
+            if (dbErr && dbErr.message?.includes('plan')) {
+              delete upsertData.plan;
+              const retry = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
+              dbErr = retry.error;
+            }
 
             if (dbErr) {
               console.error("Error upserting customer:", dbErr.message);
             } else {
-              console.log(`Customer approved & upserted: ${email}`);
+              console.log(`Customer approved & upserted: ${email} (Plan: ${finalPlan})`);
             }
           } else if (orderStatus === "refunded" || orderStatus === "charged_back" || orderStatus === "canceled") {
-            // Revoke permission on Google Drive if granted
             await revokeGoogleDrivePermission(email, supabaseAdmin);
 
-            // Mark customer status as canceled/refunded and reset drive permission
             await supabaseAdmin.from('customers').upsert({
               email: email,
               status: orderStatus,
@@ -189,8 +257,8 @@ async function startServer() {
   // SyncPay Webhook Endpoint
   app.post("/api/webhooks/syncpay", async (req, res) => {
     try {
-      // Security check: token can be passed in query string (?token=...) or headers
       const queryToken = req.query.token as string;
+      const queryPlan = req.query.plan as string | undefined;
       const headerToken = (req.headers["x-syncpay-token"] || req.headers["x-webhook-token"]) as string;
       const authHeader = req.headers.authorization;
       const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : undefined;
@@ -206,7 +274,6 @@ async function startServer() {
       const payload = req.body || {};
       console.log("Received SyncPay Webhook payload:", JSON.stringify(payload));
 
-      // Extract status from various standard SyncPay / gateway payload structures
       const rawStatus = String(
         payload.event ||
         payload.status ||
@@ -217,7 +284,6 @@ async function startServer() {
         ""
       ).toLowerCase();
 
-      // Extract email and name
       const email = String(
         payload.customer?.email ||
         payload.buyer?.email ||
@@ -259,7 +325,6 @@ async function startServer() {
             rawStatus === "estornado";
 
           if (isApproved) {
-            // Invite user via email in Auth
             const { error: inviteErr } = await supabaseAdmin.auth.admin.inviteUserByEmail(email, {
               data: { name: name }
             });
@@ -267,34 +332,41 @@ async function startServer() {
               console.log("Notice on inviteUserByEmail (SyncPay):", inviteErr.message);
             }
 
-            // Check existing customer for purchased_at
             const { data: existingCust } = await supabaseAdmin
               .from('customers')
-              .select('purchased_at')
+              .select('*')
               .ilike('email', email)
               .maybeSingle();
 
             const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
+            const detectedPlan = detectCustomerPlan(payload, queryPlan);
+            const finalPlan = existingCust?.plan === 'pro' ? 'pro' : detectedPlan;
 
-            // Record customer as approved in database
-            const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+            const upsertData: Record<string, any> = {
               email: email,
               name: name || undefined,
               status: 'approved',
+              plan: finalPlan,
               purchased_at: purchasedAt,
               updated_at: new Date().toISOString()
-            }, { onConflict: 'email' });
+            };
+
+            let { error: dbErr } = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
+
+            if (dbErr && dbErr.message?.includes('plan')) {
+              delete upsertData.plan;
+              const retry = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
+              dbErr = retry.error;
+            }
 
             if (dbErr) {
               console.error("Error upserting customer (SyncPay):", dbErr.message);
             } else {
-              console.log(`[SyncPay] Customer approved & upserted: ${email}`);
+              console.log(`[SyncPay] Customer approved & upserted: ${email} (Plan: ${finalPlan})`);
             }
           } else if (isRefundedOrCanceled) {
-            // Revoke Google Drive access if granted
             await revokeGoogleDrivePermission(email, supabaseAdmin);
 
-            // Mark customer status as canceled/refunded and reset drive permission
             const statusToSave = rawStatus.includes("refund") ? "refunded" : "canceled";
             await supabaseAdmin.from('customers').upsert({
               email: email,

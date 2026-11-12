@@ -5,6 +5,65 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+function detectCustomerPlan(payload: any, queryPlan?: string): 'standard' | 'pro' {
+  const qp = (queryPlan || '').toLowerCase().trim();
+  if (qp === 'pro' || qp === '87' || qp === 'completo' || qp === 'upgrade') {
+    return 'pro';
+  }
+  if (qp === 'standard' || qp === '67' || qp === 'essencial') {
+    return 'standard';
+  }
+
+  // Check product / offer / plan names in payload
+  const textFields = [
+    payload?.product?.name,
+    payload?.product_name,
+    payload?.offer?.name,
+    payload?.offer_name,
+    payload?.plan?.name,
+    payload?.plan_name,
+    payload?.item?.title,
+    payload?.item?.name,
+    payload?.data?.product?.name,
+    payload?.data?.offer?.name,
+    payload?.data?.plan?.name,
+    payload?.description,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (
+    textFields.includes('87') ||
+    textFields.includes('pro') ||
+    textFields.includes('completo') ||
+    textFields.includes('upgrade') ||
+    textFields.includes('inward')
+  ) {
+    return 'pro';
+  }
+
+  // Check amount (reais or cents)
+  const rawAmount =
+    payload?.amount ??
+    payload?.total_amount ??
+    payload?.value ??
+    payload?.price ??
+    payload?.data?.amount ??
+    payload?.data?.total_amount ??
+    payload?.data?.value ??
+    0;
+
+  const numAmount = Number(rawAmount);
+  if (!isNaN(numAmount) && numAmount > 0) {
+    if ((numAmount >= 80 && numAmount <= 1000) || numAmount >= 8000) {
+      return 'pro';
+    }
+  }
+
+  return 'standard';
+}
+
 function getGoogleDriveClient() {
   const clientEmail = process.env.GOOGLE_CLIENT_EMAIL;
   let privateKey = process.env.GOOGLE_PRIVATE_KEY;
@@ -93,6 +152,7 @@ export default async function handler(req: IncomingMessage & { query?: any; head
   try {
     const urlObj = new URL(req.url || '', 'http://localhost');
     const queryToken = urlObj.searchParams.get('token') || req.query?.token;
+    const queryPlan = urlObj.searchParams.get('plan') || req.query?.plan;
     const headerToken = (req.headers['x-syncpay-token'] || req.headers['x-webhook-token']) as string;
     const authHeader = req.headers.authorization;
     const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
@@ -177,24 +237,37 @@ export default async function handler(req: IncomingMessage & { query?: any; head
 
         const { data: existingCust } = await supabaseAdmin
           .from('customers')
-          .select('purchased_at')
+          .select('*')
           .ilike('email', email)
           .maybeSingle();
 
         const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
+        const detectedPlan = detectCustomerPlan(payload, queryPlan);
+        const finalPlan = existingCust?.plan === 'pro' ? 'pro' : detectedPlan;
 
-        const { error: dbErr } = await supabaseAdmin.from('customers').upsert({
+        const upsertData: Record<string, any> = {
           email: email,
           name: name || undefined,
           status: 'approved',
+          plan: finalPlan,
           purchased_at: purchasedAt,
           updated_at: new Date().toISOString()
-        }, { onConflict: 'email' });
+        };
+
+        let { error: dbErr } = await supabaseAdmin
+          .from('customers')
+          .upsert(upsertData, { onConflict: 'email' });
+
+        if (dbErr && dbErr.message?.includes('plan')) {
+          delete upsertData.plan;
+          const retry = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
+          dbErr = retry.error;
+        }
 
         if (dbErr) {
           console.error('[SyncPay Webhook] Erro ao gravar cliente:', dbErr.message);
         } else {
-          console.log(`[SyncPay Webhook] Cliente aprovado & cadastrado: ${email}`);
+          console.log(`[SyncPay Webhook] Cliente aprovado & cadastrado: ${email} (Plano: ${finalPlan})`);
         }
       } else if (isRefundedOrCanceled) {
         await revokeGoogleDrivePermission(email, supabaseAdmin);

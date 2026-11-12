@@ -27,6 +27,7 @@ export default function App() {
   const [authLoading, setAuthLoading] = useState(true);
   const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
   const [isApproved, setIsApproved] = useState<boolean | null>(null);
+  const [userPlan, setUserPlan] = useState<'standard' | 'pro'>('standard');
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
@@ -79,7 +80,7 @@ export default function App() {
   const handleReloadNow = () => {
     try {
       safeStorage.setItem('batera_last_visit', Date.now().toString());
-    } catch (e) {}
+    } catch (e) { }
     window.location.reload();
   };
 
@@ -102,13 +103,14 @@ export default function App() {
         if (typeof window !== 'undefined' && window.sessionStorage) {
           sessionStorage.clear();
         }
-      } catch (e) {}
+      } catch (e) { }
     } catch (e) {
       console.error('Error clearing storage on logout:', e);
     }
 
     setUser(null);
     setIsApproved(null);
+    setUserPlan('standard');
     setDeviceBlocked(false);
 
     try {
@@ -136,9 +138,9 @@ export default function App() {
     setUser(offlineUser);
     setIsApproved(true);
     setDeviceBlocked(false);
-    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false }));
+    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false, userPlan: 'standard' }));
   }, []);
-  
+
   // Authentication check
   useEffect(() => {
     if (!hasSupabaseConfig) {
@@ -165,7 +167,16 @@ export default function App() {
         setUser(session.user);
         setIsApproved(true);
         setDeviceBlocked(false);
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+        const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
+        let cachedPlan: 'standard' | 'pro' = 'standard';
+        if (cachedAuthStr) {
+          try {
+            const parsed = JSON.parse(cachedAuthStr);
+            if (parsed?.userPlan === 'pro') cachedPlan = 'pro';
+          } catch (e) { }
+        }
+        setUserPlan(cachedPlan);
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false, userPlan: cachedPlan }));
       } else {
         // Always check cached offline session before logging user out
         const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
@@ -177,6 +188,7 @@ export default function App() {
               setUser(cached.user);
               setIsApproved(cached.isApproved ?? true);
               setDeviceBlocked(cached.deviceBlocked ?? false);
+              if (cached.userPlan === 'pro') setUserPlan('pro');
             } else {
               setUser(null);
             }
@@ -198,8 +210,9 @@ export default function App() {
             setUser(cached.user);
             setIsApproved(true);
             setDeviceBlocked(false);
+            if (cached.userPlan === 'pro') setUserPlan('pro');
           }
-        } catch (e) {}
+        } catch (e) { }
       }
       setAuthLoading(false);
     });
@@ -209,7 +222,15 @@ export default function App() {
         setUser(session.user);
         setIsApproved(true);
         setDeviceBlocked(false);
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false }));
+        const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
+        let cachedPlan: 'standard' | 'pro' = 'standard';
+        if (cachedAuthStr) {
+          try {
+            const parsed = JSON.parse(cachedAuthStr);
+            if (parsed?.userPlan === 'pro') cachedPlan = 'pro';
+          } catch (e) { }
+        }
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false, userPlan: cachedPlan }));
       } else if (event === 'SIGNED_OUT') {
         if (!navigator.onLine) {
           // Device is offline - do NOT disconnect user or remove cached offline auth
@@ -221,12 +242,14 @@ export default function App() {
                 setUser(cached.user);
                 setIsApproved(true);
                 setDeviceBlocked(false);
+                if (cached.userPlan === 'pro') setUserPlan('pro');
               }
-            } catch (e) {}
+            } catch (e) { }
           }
         } else {
           safeStorage.removeItem('batera_offline_auth');
           setUser(null);
+          setUserPlan('standard');
         }
       } else {
         // Network or token refresh drop while offline: preserve cached user
@@ -238,8 +261,9 @@ export default function App() {
               setUser(cached.user);
               setIsApproved(true);
               setDeviceBlocked(false);
+              if (cached.userPlan === 'pro') setUserPlan('pro');
             }
-          } catch (e) {}
+          } catch (e) { }
         }
       }
       if (event === 'PASSWORD_RECOVERY') {
@@ -265,6 +289,7 @@ export default function App() {
 
     try {
       const cleanEmail = user.email.trim().toLowerCase();
+      let detectedPlan: 'standard' | 'pro' = 'standard';
 
       // Query customers table with case-insensitive email match
       const { data, error } = await supabase
@@ -278,11 +303,19 @@ export default function App() {
         setIsApproved(true);
         setDeviceBlocked(false);
       } else if (data && data.length > 0) {
+        // Check if any record for this customer has the 'pro' plan
+        const hasPro = data.some((c: any) => {
+          const p = (c.plan || '').toLowerCase().trim();
+          return p === 'pro' || p === 'completo' || p === '87';
+        });
+        detectedPlan = hasPro ? 'pro' : 'standard';
+        setUserPlan(detectedPlan);
+
         // If customer record exists, block ONLY if explicitly canceled or refunded
         const customer = data[0];
         const status = (customer.status || '').toLowerCase().trim();
         const blockedStatuses = ['canceled', 'cancelado', 'refunded', 'reembolsado', 'refused', 'recusado', 'charged_back', 'chargeback', 'blocked', 'bloqueado'];
-        
+
         if (blockedStatuses.includes(status)) {
           setIsApproved(false);
           return;
@@ -314,7 +347,7 @@ export default function App() {
         }, { onConflict: 'user_id' });
         setIsApproved(true);
         setDeviceBlocked(false);
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan }));
       } else {
         if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
           setDeviceBlocked(true);
@@ -322,7 +355,7 @@ export default function App() {
         } else {
           setDeviceBlocked(false);
           setIsApproved(true);
-          safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false }));
+          safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan }));
         }
       }
     } catch (e) {
@@ -358,7 +391,7 @@ export default function App() {
             console.log('Realtime update received on user_sessions:', payload);
             const newSession = payload.new as { id?: string; user_id?: string; device_id?: string; revoked?: boolean } | null;
             const currentDeviceId = getDeviceId();
-            
+
             if (!newSession) {
               // Deletion or empty payload
               setDeviceBlocked(true);
@@ -396,7 +429,7 @@ export default function App() {
   }, [activeTab, user, checkAccess]);
 
   // Removed currentSubdivision and currentMeasure to prevent excessive re-renders
-  
+
   const [config, setConfig] = useState<MetronomeConfig>({
     bpm: 120,
     beatsPerMeasure: 4,
@@ -436,9 +469,9 @@ export default function App() {
             .from('setlists')
             .select('*')
             .order('created_at', { ascending: true });
-            
+
           if (error) throw error;
-          
+
           if (data) {
             setSetlists(data.map(d => ({
               id: d.id,
@@ -468,7 +501,7 @@ export default function App() {
     if (typeof crypto !== 'undefined' && crypto.randomUUID) {
       return crypto.randomUUID();
     }
-    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+    return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) {
       var r = Math.random() * 16 | 0, v = c == 'x' ? r : (r & 0x3 | 0x8);
       return v.toString(16);
     });
@@ -490,9 +523,9 @@ export default function App() {
   // Save setlists to localStorage and Supabase whenever they change
   useEffect(() => {
     if (isInitialLoad) return;
-    
+
     safeStorage.setItem('metronome_setlists', JSON.stringify(setlists));
-    
+
     // Sync to Supabase
     if (user && hasSupabaseConfig && syncEnabled) {
       syncQueue.current = syncQueue.current.then(async () => {
@@ -501,20 +534,17 @@ export default function App() {
           const { data: currentDbSetlists } = await supabase.from('setlists').select('id');
           const dbIds = currentDbSetlists?.map(s => s.id) || [];
           const localIds = setlists.map(s => s.id);
-          
+
           // Delete removed setlists
           const toDelete = dbIds.filter(id => !localIds.includes(id));
           if (toDelete.length > 0) {
             await supabase.from('setlists').delete().in('id', toDelete);
           }
-          
+
           // Upsert current setlists
           for (const sl of setlists) {
-            // Check if ID is a valid UUID, if not, we can't upsert it directly if the DB expects UUID
-            // The migration uses UUID. If local ID is not UUID, we might have issues.
-            // Let's assume new IDs generated are UUIDs (using crypto.randomUUID).
             const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(sl.id);
-            
+
             const payload = {
               user_id: user.id,
               name: sl.name,
@@ -526,10 +556,6 @@ export default function App() {
             if (isUuid) {
               await supabase.from('setlists').upsert({ id: sl.id, ...payload });
             } else {
-              // If it's a legacy ID (like '1' or '2'), we should insert and get the new UUID,
-              // but that would change the ID in the frontend. For simplicity, we'll just insert
-              // and let Supabase generate a UUID, but we won't update the frontend ID here to avoid loops.
-              // A better approach is to ensure all new IDs are UUIDs.
               await supabase.from('setlists').insert(payload);
             }
           }
@@ -563,7 +589,7 @@ export default function App() {
   useEffect(() => {
     const filteredSetlists = setlists.filter(s => (s.type || 'show') === saveType);
     if (saveSetlistId === 'new') return;
-    
+
     if (filteredSetlists.length > 0 && !filteredSetlists.find(s => s.id === saveSetlistId)) {
       setSaveSetlistId(filteredSetlists[0].id);
     } else if (filteredSetlists.length === 0) {
@@ -641,9 +667,6 @@ export default function App() {
     setSaveSongMinutes(0);
     setSaveSongSeconds(0);
     setSaveSetlistId(targetSetlistId);
-    
-    // Optional: automatically switch to setlists tab to show it was saved
-    // setActiveTab('setlists');
   };
 
   const tabs = [
@@ -671,7 +694,7 @@ export default function App() {
       try {
         const deviceId = getDeviceId();
         if (!deviceId) return;
-        
+
         const { data: dbSession } = await supabase
           .from('user_sessions')
           .select('*')
@@ -684,7 +707,7 @@ export default function App() {
           device_id: deviceId,
           revoked: false
         }, { onConflict: 'user_id' });
-          
+
         setDeviceBlocked(false);
         setIsApproved(true);
       } catch (err) {
@@ -816,12 +839,14 @@ export default function App() {
               setConfig={setConfig}
               isMetronomePlaying={isPlaying}
               setIsMetronomePlaying={setIsPlaying}
+              userPlan={userPlan}
+              userEmail={user.email}
             />
           </ErrorBoundary>
         )}
 
         {activeTab === 'profile' && (
-          <ProfileView onLogout={handleLogout} />
+          <ProfileView onLogout={handleLogout} userPlan={userPlan} userEmail={user.email} />
         )}
       </div>
 
@@ -832,11 +857,10 @@ export default function App() {
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center w-14 sm:w-16 h-16 rounded-2xl transition-all ${
-                activeTab === tab.id
+              className={`flex flex-col items-center justify-center w-14 sm:w-16 h-16 rounded-2xl transition-all ${activeTab === tab.id
                   ? 'text-yellow-500 bg-yellow-500/10'
                   : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
-              }`}
+                }`}
             >
               {tab.icon}
               <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1">{tab.label}</span>
@@ -855,7 +879,7 @@ export default function App() {
                 <X size={24} />
               </button>
             </div>
-            
+
             <div className="space-y-4">
               <div className="flex bg-zinc-950 rounded-xl p-1 border border-zinc-800">
                 <button

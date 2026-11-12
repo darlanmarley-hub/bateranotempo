@@ -11,6 +11,9 @@ coverage/
 # Ignorar arquivos binários grandes que travam o diff do Git/GitHub no painel
 *.mp3
 *.wav
+!public/partituras/*.wav
+!public/inward paradiddle/*.wav
+!public/inward-paradiddle/*.wav
 *.mp4
 *.ogg
 *.zip
@@ -19,7 +22,3 @@ coverage/
 
 # Temporary scratch folder
 scratch/
-
-# Exercícios locais não rastreados
-public/inward paradiddle/
-public/inward-paradiddle/

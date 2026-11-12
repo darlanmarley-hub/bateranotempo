@@ -581,7 +581,11 @@ export default function SheetMusicViewer({
 
         const leveUrl = audioUrl && audioUrl.includes('dropbox')
           ? 'https://www.dropbox.com/scl/fi/ymcl731naw3xcuik8brf5/caixa-leve.wav?rlkey=cv2nbi9muje9d8nhap2dlrw2a&st=ibfhgcza&raw=1'
-          : '/partituras/caixa-leve.wav';
+          : audioUrl && audioUrl.includes('inward-paradiddle')
+            ? '/inward-paradiddle/caixa-leve.wav'
+            : audioUrl && audioUrl.includes('inward')
+              ? '/inward paradiddle/caixa-leve.wav'
+              : '/partituras/caixa-leve.wav';
 
         const arrayBufferLeve = await fetchAudioArrayBuffer(leveUrl);
         if (arrayBufferLeve && isMounted) {
@@ -849,6 +853,19 @@ export default function SheetMusicViewer({
             }
           } catch (fetchErr) {
             console.warn('Remote fetch for scoreUrl failed:', fetchErr);
+          }
+        } else if (scoreUrl.startsWith('/')) {
+          try {
+            let res = await fetch(encodeURI(scoreUrl));
+            if (!res.ok) {
+              res = await fetch(scoreUrl);
+            }
+            if (res.ok) {
+              const arrayBuffer = await res.arrayBuffer();
+              scoreData = new Blob([arrayBuffer]);
+            }
+          } catch (localErr) {
+            console.warn('Local fetch for scoreUrl failed:', localErr);
           }
         }
 
