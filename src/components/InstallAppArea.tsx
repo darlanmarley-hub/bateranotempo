@@ -1,13 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   X,
   Check
 } from 'lucide-react';
 import {
   triggerNativePrompt,
-  isAppInstalled,
-  markAppAsInstalled,
-  subscribeToInstallStatus,
 } from '../utils/pwaInstall';
 
 // Apple Logo SVG
@@ -36,15 +33,9 @@ export default function InstallAppArea({
   onDismiss,
 }: InstallAppAreaProps) {
   const [showIosManual, setShowIosManual] = useState(false);
-  const [isDismissed, setIsDismissed] = useState<boolean>(() => isAppInstalled());
+  const [isDismissed, setIsDismissed] = useState(false);
 
-  useEffect(() => {
-    return subscribeToInstallStatus((dismissed) => {
-      setIsDismissed(dismissed);
-    });
-  }, []);
-
-  // Só sai da tela se o usuário tiver clicado no X para fechar
+  // Só sai da tela se o usuário clicar explicitamente no X para fechar
   if (isDismissed) {
     return null;
   }
@@ -56,7 +47,7 @@ export default function InstallAppArea({
 
   // Só fecha quando o usuário clica explicitamente no botão X
   const handleDismiss = () => {
-    markAppAsInstalled();
+    setIsDismissed(true);
     onDismiss?.();
   };
 
@@ -66,22 +57,22 @@ export default function InstallAppArea({
 
   return (
     <>
-      {/* BARRA: ANDROID (INSTALAÇÃO DIRETA EM 1 TOQUE) E IPHONE (MANUAL) */}
+      {/* BARRA FIXA NO METRÔNOMO: ANDROID (1 TOQUE) E IPHONE (MANUAL) */}
       <div
         className={`w-full shrink-0 bg-zinc-900/95 border border-zinc-800 rounded-2xl p-3 sm:p-3.5 shadow-lg relative ${className}`}
       >
-        {allowDismiss && (
-          <button
-            onClick={handleDismiss}
-            className="absolute top-2.5 right-2.5 text-yellow-400 hover:text-yellow-300 bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 p-1.5 rounded-full transition-all shadow-[0_0_10px_rgba(234,179,8,0.25)] active:scale-90 cursor-pointer"
-            title="Fechar"
-          >
-            <X size={16} strokeWidth={2.5} />
-          </button>
-        )}
+        <button
+          type="button"
+          onClick={handleDismiss}
+          className="absolute top-2.5 right-2.5 z-10 text-yellow-400 hover:text-yellow-300 bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/70 p-1.5 rounded-full transition-all shadow-[0_0_12px_rgba(250,204,21,0.4)] active:scale-90 cursor-pointer"
+          title="Fechar"
+          aria-label="Fechar"
+        >
+          <X size={16} strokeWidth={3} className="text-yellow-400" />
+        </button>
 
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2.5">
-          <div className="text-left pr-8 sm:pr-0">
+          <div className="text-left pr-9 sm:pr-0">
             <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-1.5">
               <span>📲</span>
               <span>Adicionar à tela inicial:</span>
@@ -91,7 +82,7 @@ export default function InstallAppArea({
             </span>
           </div>
 
-          <div className="flex items-center gap-2 sm:pr-7">
+          <div className="flex items-center gap-2 sm:pr-8">
             {/* BOTÃO ANDROID (1 TOQUE - INSTALAÇÃO DIRETA SEM MANUAL) */}
             <button
               type="button"
@@ -130,10 +121,11 @@ export default function InstallAppArea({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => setShowIosManual(false)}
-                className="text-yellow-400 hover:text-yellow-300 bg-yellow-500/15 hover:bg-yellow-500/25 border border-yellow-500/40 p-1 rounded-full transition-colors cursor-pointer"
+                className="text-yellow-400 hover:text-yellow-300 bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/70 p-1 rounded-full transition-colors cursor-pointer"
               >
-                <X size={18} strokeWidth={2.5} />
+                <X size={18} strokeWidth={3} className="text-yellow-400" />
               </button>
             </div>
 
@@ -164,6 +156,7 @@ export default function InstallAppArea({
 
             <div className="pt-3 border-t border-zinc-800 mt-3 shrink-0 flex flex-col gap-2">
               <button
+                type="button"
                 onClick={handleIosDone}
                 className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold py-2.5 rounded-xl text-xs transition-colors flex items-center justify-center space-x-1.5 shadow-md"
               >
@@ -171,6 +164,7 @@ export default function InstallAppArea({
                 <span>Entendi</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowIosManual(false)}
                 className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-2 rounded-xl text-xs transition-colors"
               >
