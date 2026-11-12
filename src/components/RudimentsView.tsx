@@ -1540,7 +1540,7 @@ export default function RudimentsView({
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">ESTUDOS Paradiddles Singles</option>
-              <option value="inward-paradiddles">{userPlan === 'pro' ? 'ESTUDOS Inward Paradiddles' : '🔒 ESTUDOS Inward Paradiddles (Plano Completo)'}</option>
+              <option value="inward-paradiddles" className="text-yellow-400 font-bold">{userPlan === 'pro' ? '👑 ESTUDOS Inward Paradiddles' : '👑 ESTUDOS Inward Paradiddles (Plano Completo)'}</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="bonus" className="text-yellow-400 font-bold">🎁 BÔNUS</option>
@@ -1597,8 +1597,8 @@ export default function RudimentsView({
               <span>Conteúdo Exclusivo • Plano Completo</span>
             </div>
 
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-yellow-500/10 border border-yellow-500/30 flex items-center justify-center text-yellow-400 mb-5 shadow-lg">
-              <Lock size={34} />
+            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-yellow-500/25 to-amber-500/10 border border-yellow-500/40 flex items-center justify-center text-yellow-400 mb-5 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
+              <Crown size={36} className="drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
             </div>
 
             <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-3">
@@ -1620,7 +1620,7 @@ export default function RudimentsView({
                   className="bg-black/70 hover:bg-yellow-500/15 border border-zinc-700/90 hover:border-yellow-500/70 rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition-all transform hover:scale-[1.02] active:scale-95 cursor-pointer shadow-md group"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <Lock size={14} className="text-yellow-500 shrink-0 group-hover:scale-110 transition-transform" />
+                    <Crown size={14} className="text-yellow-400 shrink-0 group-hover:scale-110 transition-transform" />
                     <span className="text-white group-hover:text-yellow-400 text-xs font-bold truncate transition-colors">{item.name}</span>
                   </div>
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-black bg-yellow-500 group-hover:bg-yellow-400 px-2 py-0.5 rounded transition-colors shrink-0">
