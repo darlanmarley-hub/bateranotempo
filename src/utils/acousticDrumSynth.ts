@@ -1,0 +1,699 @@
+export type CellValue = 0 | 1 | 2 | 3 | 4 | 5;
+export type DrumInstrumentId = 'kick' | 'hihat' | 'snare' | 'rim' | 'crash' | 'ride' | 'tom1' | 'tom2' | 'floortom' | 'hhfoot';
+export type GridState = Record<DrumInstrumentId, CellValue[]>;
+
+interface DrumBus {
+  input: GainNode;
+  roomSend: GainNode;
+  noiseBuffer: AudioBuffer;
+  softClipCurve: Float32Array<ArrayBuffer>;
+}
+
+const busMap = new WeakMap<AudioContext, DrumBus>();
+
+function createSoftClipCurve(amount = 2.2): Float32Array<ArrayBuffer> {
+  const samples = 1024;
+  const buffer = new ArrayBuffer(samples * 4);
+  const curve = new Float32Array(buffer);
+  for (let i = 0; i < samples; i++) {
+    const x = (i * 2) / samples - 1;
+    curve[i] = Math.tanh(x * amount) / Math.tanh(amount);
+  }
+  return curve;
+}
+
+function createRoomImpulse(ctx: AudioContext): AudioBuffer {
+  const duration = 0.34;
+  const length = Math.floor(ctx.sampleRate * duration);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    const t = i / length;
+    // Fast initial reflection + natural exponential room decay
+    const env = Math.pow(1 - t, 2.8);
+    data[i] = (Math.random() * 2 - 1) * env;
+  }
+  return buffer;
+}
+
+function createNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  const length = Math.floor(ctx.sampleRate * 1.8);
+  const buffer = ctx.createBuffer(1, length, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < length; i++) {
+    data[i] = Math.random() * 2 - 1;
+  }
+  return buffer;
+}
+
+function getDrumBus(ctx: AudioContext): DrumBus {
+  const existing = busMap.get(ctx);
+  if (existing) return existing;
+
+  const input = ctx.createGain();
+  input.gain.value = 0.92;
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.value = -14;
+  compressor.knee.value = 12;
+  compressor.ratio.value = 3.5;
+  compressor.attack.value = 0.003;
+  compressor.release.value = 0.14;
+
+  // Warmth / room send
+  const roomSend = ctx.createGain();
+  roomSend.gain.value = 0.14;
+
+  const convolver = ctx.createConvolver();
+  convolver.buffer = createRoomImpulse(ctx);
+
+  const roomFilter = ctx.createBiquadFilter();
+  roomFilter.type = 'lowpass';
+  roomFilter.frequency.value = 3800;
+
+  input.connect(compressor);
+  roomSend.connect(convolver);
+  convolver.connect(roomFilter);
+  roomFilter.connect(compressor);
+  compressor.connect(ctx.destination);
+
+  const bus: DrumBus = {
+    input,
+    roomSend,
+    noiseBuffer: createNoiseBuffer(ctx),
+    softClipCurve: createSoftClipCurve(2.0),
+  };
+  busMap.set(ctx, bus);
+  return bus;
+}
+
+function playMetallicBank(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  freqs: number[],
+  filterFreq: number,
+  filterType: BiquadFilterType,
+  q: number,
+  duration: number,
+  gainVal: number
+) {
+  const sum = ctx.createGain();
+  const filter = ctx.createBiquadFilter();
+  filter.type = filterType;
+  filter.frequency.setValueAtTime(filterFreq, now);
+  filter.Q.setValueAtTime(q, now);
+
+  const env = ctx.createGain();
+  env.gain.setValueAtTime(0.0001, now);
+  env.gain.linearRampToValueAtTime(gainVal, now + 0.003);
+  env.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+  sum.connect(filter);
+  filter.connect(env);
+  env.connect(bus.input);
+  env.connect(bus.roomSend);
+
+  freqs.forEach((f) => {
+    const osc = ctx.createOscillator();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(f, now);
+    const oscGain = ctx.createGain();
+    oscGain.gain.value = 1 / freqs.length;
+    osc.connect(oscGain);
+    oscGain.connect(sum);
+    osc.start(now);
+    osc.stop(now + duration + 0.02);
+  });
+}
+
+function playAcousticKick(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
+  const vol = val === 2 ? 1.05 : 0.88;
+
+  // 1. Sub/shell body with punchy pitch envelope + soft saturation
+  const bodyOsc = ctx.createOscillator();
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = bus.softClipCurve;
+  const bodyGain = ctx.createGain();
+
+  bodyOsc.type = 'sine';
+  bodyOsc.frequency.setValueAtTime(125, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(52, now + 0.038);
+  bodyOsc.frequency.exponentialRampToValueAtTime(38, now + 0.24);
+
+  bodyGain.gain.setValueAtTime(0.001, now);
+  bodyGain.gain.linearRampToValueAtTime(vol * 0.95, now + 0.004);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+
+  bodyOsc.connect(shaper);
+  shaper.connect(bodyGain);
+  bodyGain.connect(bus.input);
+  bodyGain.connect(bus.roomSend);
+  bodyOsc.start(now);
+  bodyOsc.stop(now + 0.28);
+
+  // 2. Beater-on-head transient (felt click)
+  const clickNoise = ctx.createBufferSource();
+  clickNoise.buffer = bus.noiseBuffer;
+  const clickFilter = ctx.createBiquadFilter();
+  clickFilter.type = 'bandpass';
+  clickFilter.frequency.setValueAtTime(2100, now);
+  clickFilter.Q.setValueAtTime(1.3, now);
+  const clickGain = ctx.createGain();
+  clickGain.gain.setValueAtTime(vol * 0.42, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+  clickNoise.connect(clickFilter);
+  clickFilter.connect(clickGain);
+  clickGain.connect(bus.input);
+  clickNoise.start(now);
+  clickNoise.stop(now + 0.025);
+}
+
+function playAcousticSnare(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  val: CellValue,
+  snareForteBuffer: AudioBuffer | null,
+  snareLeveBuffer: AudioBuffer | null
+) {
+  const sampleBuffer = val === 3 ? snareLeveBuffer || snareForteBuffer : snareForteBuffer;
+  if (sampleBuffer) {
+    const src = ctx.createBufferSource();
+    const gain = ctx.createGain();
+    src.buffer = sampleBuffer;
+    if (val === 2) {
+      src.playbackRate.setValueAtTime(1.04, now);
+    }
+    gain.gain.setValueAtTime(val === 2 ? 1.38 : val === 3 ? 0.28 : 0.54, now);
+    src.connect(gain);
+    gain.connect(bus.input);
+    gain.connect(bus.roomSend);
+    src.start(now);
+
+    // Extra crisp stick-crack transient on accented hits so they cut through clearly
+    if (val === 2) {
+      const crack = ctx.createBufferSource();
+      crack.buffer = bus.noiseBuffer;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.setValueAtTime(2400, now);
+      const cGain = ctx.createGain();
+      cGain.gain.setValueAtTime(0.32, now);
+      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+      crack.connect(hp);
+      hp.connect(cGain);
+      cGain.connect(bus.input);
+      crack.start(now);
+      crack.stop(now + 0.05);
+    }
+    return;
+  }
+
+  // Fallback acoustic snare synthesis (punchy studio maple snare + crisp wires)
+  const vol = val === 2 ? 1.15 : val === 3 ? 0.22 : 0.46;
+  const body = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  body.type = 'sine';
+  body.frequency.setValueAtTime(198, now);
+  body.frequency.exponentialRampToValueAtTime(126, now + 0.075);
+  bodyGain.gain.setValueAtTime(vol * 0.65, now);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
+  body.connect(bodyGain);
+  bodyGain.connect(bus.input);
+  bodyGain.connect(bus.roomSend);
+  body.start(now);
+  body.stop(now + 0.12);
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.setValueAtTime(1800, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(vol * 0.78, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  noise.connect(hp);
+  hp.connect(nGain);
+  nGain.connect(bus.input);
+  nGain.connect(bus.roomSend);
+  noise.start(now);
+  noise.stop(now + 0.17);
+}
+
+function playAcousticRim(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
+  const vol = val === 2 ? 0.95 : val === 3 ? 0.3 : 0.72;
+
+  // Maple/steel hoop woody resonance
+  [445, 890].forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    osc.frequency.exponentialRampToValueAtTime(freq * 0.85, now + 0.032);
+    gain.gain.setValueAtTime(vol * (idx === 0 ? 0.45 : 0.22), now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
+    osc.connect(gain);
+    gain.connect(bus.input);
+    gain.connect(bus.roomSend);
+    osc.start(now);
+    osc.stop(now + 0.042);
+  });
+
+  // Dry stick click
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(2400, now);
+  bp.Q.setValueAtTime(2.6, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(vol * 0.8, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
+  noise.connect(bp);
+  bp.connect(nGain);
+  nGain.connect(bus.input);
+  nGain.connect(bus.roomSend);
+  noise.start(now);
+  noise.stop(now + 0.03);
+}
+
+function playAcousticHiHat(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  hhVal: CellValue,
+  hhFootVal: CellValue
+) {
+  const isOpen = hhVal === 2;
+  const isFootOnly = hhVal === 0 && hhFootVal > 0;
+  const duration = isOpen ? 0.38 : isFootOnly ? 0.075 : 0.052;
+  const vol = isOpen ? 0.34 : isFootOnly ? 0.22 : 0.26;
+
+  // Bronze metallic partials
+  playMetallicBank(
+    ctx,
+    bus,
+    now,
+    [296, 412, 543, 678, 815, 1020],
+    isFootOnly ? 4800 : 6800,
+    'highpass',
+    0.9,
+    duration,
+    vol * 0.48
+  );
+
+  // Air / sizzle noise
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.setValueAtTime(isFootOnly ? 4600 : 7800, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(vol * 0.65, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  noise.connect(hp);
+  hp.connect(nGain);
+  nGain.connect(bus.input);
+  nGain.connect(bus.roomSend);
+  noise.start(now);
+  noise.stop(now + duration + 0.015);
+}
+
+function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
+  const vol = val === 2 ? 0.52 : 0.42;
+  const duration = 1.3;
+
+  playMetallicBank(
+    ctx,
+    bus,
+    now,
+    [242, 348, 488, 614, 792, 996],
+    4200,
+    'highpass',
+    0.7,
+    duration,
+    vol * 0.38
+  );
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(5400, now);
+  bp.Q.setValueAtTime(0.55, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(0.001, now);
+  nGain.gain.linearRampToValueAtTime(vol * 0.85, now + 0.008);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+  noise.connect(bp);
+  bp.connect(nGain);
+  nGain.connect(bus.input);
+  nGain.connect(bus.roomSend);
+  noise.start(now);
+  noise.stop(now + duration + 0.02);
+}
+
+function playAcousticRide(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
+  const isAccent = val === 2;
+  const vol = isAccent ? 0.38 : 0.28;
+
+  // Defined stick ping on bronze bow/bell
+  [2760, 4180].forEach((freq, idx) => {
+    const ping = ctx.createOscillator();
+    const pingGain = ctx.createGain();
+    ping.type = 'sine';
+    ping.frequency.setValueAtTime(freq, now);
+    pingGain.gain.setValueAtTime(vol * (isAccent ? 0.45 : 0.3) * (idx === 0 ? 1 : 0.6), now);
+    pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
+    ping.connect(pingGain);
+    pingGain.connect(bus.input);
+    pingGain.connect(bus.roomSend);
+    ping.start(now);
+    ping.stop(now + 0.2);
+  });
+
+  // Shimmer wash
+  playMetallicBank(
+    ctx,
+    bus,
+    now,
+    [320, 465, 620, 810, 1040],
+    5600,
+    'highpass',
+    0.8,
+    0.52,
+    vol * 0.28
+  );
+
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const hp = ctx.createBiquadFilter();
+  hp.type = 'highpass';
+  hp.frequency.setValueAtTime(6400, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(vol * 0.48, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+  noise.connect(hp);
+  hp.connect(nGain);
+  nGain.connect(bus.input);
+  nGain.connect(bus.roomSend);
+  noise.start(now);
+  noise.stop(now + 0.47);
+}
+
+function playAcousticTom(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  startFreq: number,
+  endFreq: number,
+  decay: number,
+  attackFreq: number,
+  val: CellValue
+) {
+  if (val === 0) return;
+  const vol = val === 2 ? 0.92 : val === 3 ? 0.28 : 0.72;
+
+  // Fundamental drumhead
+  const osc1 = ctx.createOscillator();
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = bus.softClipCurve;
+  const gain1 = ctx.createGain();
+  osc1.type = 'sine';
+  osc1.frequency.setValueAtTime(startFreq, now);
+  osc1.frequency.exponentialRampToValueAtTime(endFreq, now + decay * 0.75);
+  gain1.gain.setValueAtTime(0.001, now);
+  gain1.gain.linearRampToValueAtTime(vol * 0.85, now + 0.004);
+  gain1.gain.exponentialRampToValueAtTime(0.001, now + decay);
+  osc1.connect(shaper);
+  shaper.connect(gain1);
+  gain1.connect(bus.input);
+  gain1.connect(bus.roomSend);
+  osc1.start(now);
+  osc1.stop(now + decay + 0.02);
+
+  // Circular membrane 1st overtone (1.58x) for acoustic shell character
+  const osc2 = ctx.createOscillator();
+  const gain2 = ctx.createGain();
+  osc2.type = 'triangle';
+  osc2.frequency.setValueAtTime(startFreq * 1.58, now);
+  osc2.frequency.exponentialRampToValueAtTime(endFreq * 1.58, now + decay * 0.5);
+  gain2.gain.setValueAtTime(vol * 0.24, now);
+  gain2.gain.exponentialRampToValueAtTime(0.001, now + decay * 0.45);
+  osc2.connect(gain2);
+  gain2.connect(bus.input);
+  osc2.start(now);
+  osc2.stop(now + decay * 0.5);
+
+  // Stick-on-head attack transient
+  const noise = ctx.createBufferSource();
+  noise.buffer = bus.noiseBuffer;
+  const bp = ctx.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(attackFreq, now);
+  bp.Q.setValueAtTime(1.5, now);
+  const nGain = ctx.createGain();
+  nGain.gain.setValueAtTime(vol * 0.34, now);
+  nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+  noise.connect(bp);
+  bp.connect(nGain);
+  nGain.connect(bus.input);
+  noise.start(now);
+  noise.stop(now + 0.025);
+}
+
+function getRudimentHits(
+  val: CellValue,
+  accented?: boolean
+): Array<{ offset: number; hitVal: CellValue }> {
+  const mainVal: CellValue = accented ? 2 : 1;
+  if (val === 4) {
+    // Flam: soft grace note followed closely by main hit
+    return [
+      { offset: 0, hitVal: 3 },
+      { offset: 0.022, hitVal: mainVal },
+    ];
+  }
+  if (val === 5) {
+    // Drag (ruff): two rapid soft grace notes before main hit
+    return [
+      { offset: 0, hitVal: 3 },
+      { offset: 0.024, hitVal: 3 },
+      { offset: 0.048, hitVal: mainVal },
+    ];
+  }
+  return [{ offset: 0, hitVal: accented ? 2 : val === 2 ? 1 : val }];
+}
+
+export interface TriggerDrumParams {
+  ctx: AudioContext;
+  grid: GridState;
+  stepIdx: number;
+  clickEnabled: boolean;
+  isBeatStart: boolean;
+  snareForteBuffer: AudioBuffer | null;
+  snareLeveBuffer: AudioBuffer | null;
+}
+
+export function playMetronomeClick(ctx: AudioContext, now: number, isDownbeat: boolean) {
+  // Studio woodblock / drumstick click: warm woody resonance + crisp transient snap
+  const bus = getDrumBus(ctx);
+
+  // 1. Resonant woodblock body (no harsh high-frequency whistle)
+  const osc = ctx.createOscillator();
+  const bp = ctx.createBiquadFilter();
+  const bodyGain = ctx.createGain();
+
+  const centerFreq = isDownbeat ? 1180 : 820;
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(centerFreq * 1.12, now);
+  osc.frequency.exponentialRampToValueAtTime(centerFreq, now + 0.012);
+
+  bp.type = 'bandpass';
+  bp.frequency.setValueAtTime(centerFreq, now);
+  bp.Q.setValueAtTime(5.5, now);
+
+  bodyGain.gain.setValueAtTime(0.001, now);
+  bodyGain.gain.linearRampToValueAtTime(isDownbeat ? 0.72 : 0.48, now + 0.002);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.032);
+
+  osc.connect(bp);
+  bp.connect(bodyGain);
+  bodyGain.connect(ctx.destination);
+  osc.start(now);
+  osc.stop(now + 0.036);
+
+  // 2. Crisp wooden stick transient (cuts through snare cleanly)
+  const snap = ctx.createBufferSource();
+  snap.buffer = bus.noiseBuffer;
+  const snapFilter = ctx.createBiquadFilter();
+  snapFilter.type = 'bandpass';
+  snapFilter.frequency.setValueAtTime(isDownbeat ? 3400 : 2500, now);
+  snapFilter.Q.setValueAtTime(2.0, now);
+
+  const snapGain = ctx.createGain();
+  snapGain.gain.setValueAtTime(isDownbeat ? 0.55 : 0.36, now);
+  snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+
+  snap.connect(snapFilter);
+  snapFilter.connect(snapGain);
+  snapGain.connect(ctx.destination);
+  snap.start(now);
+  snap.stop(now + 0.018);
+}
+
+export function triggerAcousticDrumStep({
+  ctx,
+  grid,
+  stepIdx,
+  clickEnabled,
+  isBeatStart,
+  snareForteBuffer,
+  snareLeveBuffer,
+}: TriggerDrumParams) {
+  const now = ctx.currentTime;
+  const bus = getDrumBus(ctx);
+
+  // 1. Metronome Click (woodblock-style)
+  if (clickEnabled && isBeatStart) {
+    playMetronomeClick(ctx, now, stepIdx === 0);
+  }
+
+  const kickVal = grid.kick?.[stepIdx] || 0;
+  if (kickVal > 0) playAcousticKick(ctx, bus, now, kickVal);
+
+  const snareVal = grid.snare?.[stepIdx] || 0;
+  if (snareVal > 0) {
+    for (const { offset, hitVal } of getRudimentHits(snareVal)) {
+      playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer);
+    }
+  }
+
+  const rimVal = grid.rim?.[stepIdx] || 0;
+  if (rimVal > 0) {
+    for (const { offset, hitVal } of getRudimentHits(rimVal)) {
+      playAcousticRim(ctx, bus, now + offset, hitVal);
+    }
+  }
+
+  const hhVal = grid.hihat?.[stepIdx] || 0;
+  const hhFootVal = grid.hhfoot?.[stepIdx] || 0;
+  if (hhVal > 0 || hhFootVal > 0) playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal);
+
+  const crashVal = grid.crash?.[stepIdx] || 0;
+  if (crashVal > 0) playAcousticCrash(ctx, bus, now, crashVal);
+
+  const rideVal = grid.ride?.[stepIdx] || 0;
+  if (rideVal > 0) playAcousticRide(ctx, bus, now, rideVal);
+
+  const tomConfigs: Array<{
+    id: 'tom1' | 'tom2' | 'floortom';
+    startFreq: number;
+    endFreq: number;
+    decay: number;
+    attackFreq: number;
+  }> = [
+    { id: 'tom1', startFreq: 195, endFreq: 138, decay: 0.23, attackFreq: 1400 },
+    { id: 'tom2', startFreq: 145, endFreq: 98, decay: 0.26, attackFreq: 1050 },
+    { id: 'floortom', startFreq: 98, endFreq: 64, decay: 0.32, attackFreq: 760 },
+  ];
+
+  for (const tom of tomConfigs) {
+    const tomVal = grid[tom.id]?.[stepIdx] || 0;
+    if (tomVal > 0) {
+      for (const { offset, hitVal } of getRudimentHits(tomVal)) {
+        playAcousticTom(
+          ctx,
+          bus,
+          now + offset,
+          tom.startFreq,
+          tom.endFreq,
+          tom.decay,
+          tom.attackFreq,
+          hitVal
+        );
+      }
+    }
+  }
+}
+
+export interface TriggerRudimentParams {
+  ctx: AudioContext;
+  val: CellValue;
+  diddle?: 1 | 2;
+  accented?: boolean;
+  stepDurationSec: number;
+  clickEnabled: boolean;
+  isBeatStart: boolean;
+  isDownbeat: boolean;
+  snareForteBuffer: AudioBuffer | null;
+  snareLeveBuffer: AudioBuffer | null;
+}
+
+export function triggerRudimentAudioStep({
+  ctx,
+  val,
+  diddle,
+  accented,
+  stepDurationSec,
+  clickEnabled,
+  isBeatStart,
+  isDownbeat,
+  snareForteBuffer,
+  snareLeveBuffer,
+}: TriggerRudimentParams) {
+  const now = ctx.currentTime;
+  const bus = getDrumBus(ctx);
+
+  if (clickEnabled && isBeatStart) {
+    playMetronomeClick(ctx, now, isDownbeat);
+  }
+
+  if (val === 0) return;
+
+  const isAcc = accented ?? val === 2;
+  const effectiveVal: CellValue = isAcc ? 2 : val === 2 ? 1 : val;
+
+  if (diddle === 1) {
+    // Double stroke (diddle): 2 crisp hits evenly split across the step
+    const secondOffset = Math.max(0.03, Math.min(0.16, stepDurationSec * 0.5));
+    playAcousticSnare(ctx, bus, now, effectiveVal, snareForteBuffer, snareLeveBuffer);
+    playAcousticSnare(ctx, bus, now + secondOffset, effectiveVal, snareForteBuffer, snareLeveBuffer);
+    return;
+  }
+
+  if (diddle === 2) {
+    // Multiple bounce / buzz roll: 4 rapid decaying bounces
+    const bounceGap = Math.max(0.02, Math.min(0.045, stepDurationSec / 4.2));
+    [0, 1, 2, 3].forEach((b) => {
+      playAcousticSnare(
+        ctx,
+        bus,
+        now + b * bounceGap,
+        b === 0 ? (isAcc ? 2 : 1) : 3,
+        snareForteBuffer,
+        snareLeveBuffer
+      );
+    });
+    return;
+  }
+
+  for (const { offset, hitVal } of getRudimentHits(val, isAcc)) {
+    playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer);
+  }
+}
+
+export const DRUM_INSTRUMENTS_LIST: DrumInstrumentId[] = [
+  'kick',
+  'hihat',
+  'snare',
+  'rim',
+  'crash',
+  'ride',
+  'tom1',
+  'tom2',
+  'floortom',
+  'hhfoot',
+];
+

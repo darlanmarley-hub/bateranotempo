@@ -8,6 +8,8 @@ import { safeStorage } from '../utils/safeStorage';
 import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
+import Rudiments40ScoreView from './Rudiments40ScoreView';
+import { PARADIDDLES_SINGLES_STUDIES } from '../data/pas40Rudiments';
 
 export interface Rudiment {
   id: string;
@@ -1553,10 +1555,10 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'bonus' && !(activeCategory === 'inward-paradiddles' && userPlan !== 'pro') && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'bonus' && activeCategory !== 'rudiments' && activeCategory !== 'paradiddles' && !(activeCategory === 'inward-paradiddles' && userPlan !== 'pro') && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
-              Selecione o {activeCategory === 'rudiments' ? 'Rudimento' : 'Estudo'}
+              Selecione o Estudo
             </label>
             <div className="relative">
               <select
@@ -1568,7 +1570,7 @@ export default function RudimentsView({
                 {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
                   <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
                 )}
-                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING).map(study => (
+                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1582,7 +1584,16 @@ export default function RudimentsView({
         )}
       </div>
 
-      {activeCategory === 'bonus' ? (
+      {activeCategory === 'rudiments' ? (
+        <Rudiments40ScoreView />
+      ) : activeCategory === 'paradiddles' ? (
+        <Rudiments40ScoreView
+          items={PARADIDDLES_SINGLES_STUDIES}
+          badge="15 ESTUDOS"
+          title="Paradiddles Singles na Partitura"
+          subtitle="Permutações de acentos em R L R R L R L L com caixa acústica e contagem."
+        />
+      ) : activeCategory === 'bonus' ? (
         <BonusView mode="bonus" onNavigateToStudies={() => setActiveCategory('rudiments')} />
       ) : activeCategory === 'goals' ? (
         <BonusView mode="goals" onNavigateToStudies={() => setActiveCategory('rudiments')} />
@@ -1665,7 +1676,7 @@ export default function RudimentsView({
                 </p>
               </div>
             )}
-            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'rudiments' ? RUDIMENTS : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'paradiddles' ? PARADIDDLES : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING)
+            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               if (rudiment.mxlUrl) {
