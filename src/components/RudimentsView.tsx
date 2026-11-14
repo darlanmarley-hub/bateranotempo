@@ -850,7 +850,7 @@ const INWARD_PARADIDDLES: Rudiment[] = [
   }
 ];
 
-const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES, ...INWARD_PARADIDDLES];
+const ALL_STUDIES = [...RUDIMENTS, ...POLYRHYTHMS, ...READING, ...PARADIDDLES];
 
 interface RudimentsViewProps {
   engine?: MetronomeEngine | null;
@@ -860,6 +860,7 @@ interface RudimentsViewProps {
   setIsMetronomePlaying?: (playing: boolean) => void;
   onNavigateToMetronome?: () => void;
   userPlan?: 'standard' | 'pro';
+  unlockedFeatures?: string[];
   userEmail?: string;
 }
 
@@ -870,14 +871,8 @@ export default function RudimentsView({
   isMetronomePlaying = false,
   setIsMetronomePlaying,
   onNavigateToMetronome,
-  userPlan = 'standard',
-  userEmail
 }: RudimentsViewProps = {}) {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'inward-paradiddles' | 'favorites' | 'schedules' | 'goals' | 'bonus'>('rudiments');
-  const rawUpgradeUrl = (import.meta as any).env?.VITE_UPGRADE_URL || 'https://link.syncpayments.com.br/33XD1r';
-  const upgradeCheckoutUrl = rawUpgradeUrl
-    ? (userEmail ? `${rawUpgradeUrl}${rawUpgradeUrl.includes('?') ? '&' : '?'}email=${encodeURIComponent(userEmail)}` : rawUpgradeUrl)
-    : 'https://link.syncpayments.com.br/33XD1r';
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals'>('rudiments');
   
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -1522,11 +1517,9 @@ export default function RudimentsView({
                   { id: 'polyrhythms', data: POLYRHYTHMS },
                   { id: 'reading', data: READING },
                   { id: 'paradiddles', data: PARADIDDLES },
-                  { id: 'inward-paradiddles', data: INWARD_PARADIDDLES },
                   { id: 'favorites', data: currentFavs },
                   { id: 'schedules', data: [] },
-                  { id: 'goals', data: [] },
-                  { id: 'bonus', data: [] }
+                  { id: 'goals', data: [] }
                 ].find(c => c.id === newCategory)?.data;
                 
                 if (categoryData && categoryData.length > 0) {
@@ -1542,10 +1535,8 @@ export default function RudimentsView({
               <option value="polyrhythms">Aquecimento e Polirritmia</option>
               <option value="reading">Leitura</option>
               <option value="paradiddles">ESTUDOS Paradiddles Singles</option>
-              <option value="inward-paradiddles" className="text-yellow-400 font-bold">{userPlan === 'pro' ? '👑 ESTUDOS Inward Paradiddles' : '👑 ESTUDOS Inward Paradiddles (Plano Completo)'}</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
-              <option value="bonus" className="text-yellow-400 font-bold">🎁 BÔNUS</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
@@ -1555,7 +1546,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'bonus' && activeCategory !== 'rudiments' && activeCategory !== 'paradiddles' && !(activeCategory === 'inward-paradiddles' && userPlan !== 'pro') && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'paradiddles' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1570,7 +1561,7 @@ export default function RudimentsView({
                 {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
                   <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
                 )}
-                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING).map(study => (
+                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1593,77 +1584,8 @@ export default function RudimentsView({
           title="Paradiddles Singles na Partitura"
           subtitle="Permutações de acentos em R L R R L R L L com caixa acústica e contagem."
         />
-      ) : activeCategory === 'bonus' ? (
-        <BonusView mode="bonus" onNavigateToStudies={() => setActiveCategory('rudiments')} />
       ) : activeCategory === 'goals' ? (
         <BonusView mode="goals" onNavigateToStudies={() => setActiveCategory('rudiments')} />
-      ) : activeCategory === 'inward-paradiddles' && userPlan !== 'pro' ? (
-        <div className="bg-gradient-to-b from-zinc-900 via-zinc-900/95 to-black border-2 border-yellow-500/40 rounded-3xl p-6 sm:p-10 shadow-[0_0_40px_rgba(234,179,8,0.12)] relative overflow-hidden">
-          <div className="absolute -top-24 -right-24 w-64 h-64 bg-yellow-500/15 rounded-full blur-3xl pointer-events-none"></div>
-          <div className="absolute -bottom-24 -left-24 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
-
-          <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center text-center">
-            <div className="inline-flex items-center gap-2 bg-yellow-500/15 border border-yellow-500/40 text-yellow-400 px-4 py-1.5 rounded-full text-xs font-extrabold uppercase tracking-widest mb-5">
-              <Crown size={15} />
-              <span>Conteúdo Exclusivo • Plano Completo</span>
-            </div>
-
-            <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-gradient-to-br from-yellow-500/25 to-amber-500/10 border border-yellow-500/40 flex items-center justify-center text-yellow-400 mb-5 shadow-[0_0_25px_rgba(234,179,8,0.2)]">
-              <Crown size={36} className="drop-shadow-[0_0_8px_rgba(234,179,8,0.5)]" />
-            </div>
-
-            <h3 className="text-2xl sm:text-3xl font-black text-white tracking-tight mb-3">
-              Desbloqueie os Estudos de Inward Paradiddles
-            </h3>
-
-            <p className="text-zinc-300 text-sm sm:text-base leading-relaxed mb-6 max-w-xl">
-              Você está no <strong className="text-white">Plano Standard (R$ 67)</strong>. Faça o upgrade para o <strong className="text-yellow-400">Plano Completo Vitalício</strong> e libere imediatamente os <strong className="text-white">9 Estudos de Inward Paradiddles (01 ao 09)</strong> com partitura interativa, cursor em tempo real, baquetamento <span className="font-mono text-yellow-400">R L L R L R R L</span> e controle de acentos e BPM.
-            </p>
-
-            {/* Preview list of the 9 locked exercises as active checkout buttons */}
-            <div className="w-full grid grid-cols-1 sm:grid-cols-3 gap-2.5 mb-7 text-left">
-              {INWARD_PARADIDDLES.map((item) => (
-                <a
-                  key={item.id}
-                  href={upgradeCheckoutUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="bg-black/70 hover:bg-yellow-500/15 border border-zinc-700/90 hover:border-yellow-500/70 rounded-xl px-3.5 py-3 flex items-center justify-between gap-2 transition-all transform hover:scale-[1.02] active:scale-95 cursor-pointer shadow-md group"
-                >
-                  <div className="flex items-center gap-2 min-w-0">
-                    <Crown size={14} className="text-yellow-400 shrink-0 group-hover:scale-110 transition-transform" />
-                    <span className="text-white group-hover:text-yellow-400 text-xs font-bold truncate transition-colors">{item.name}</span>
-                  </div>
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-black bg-yellow-500 group-hover:bg-yellow-400 px-2 py-0.5 rounded transition-colors shrink-0">
-                    PRO
-                  </span>
-                </a>
-              ))}
-            </div>
-
-            {rawUpgradeUrl ? (
-              <a
-                href={upgradeCheckoutUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-yellow-500 to-amber-400 hover:from-yellow-400 hover:to-amber-300 text-black font-black text-base sm:text-lg px-8 py-4 rounded-2xl transition-all transform hover:scale-[1.02] active:scale-95 shadow-[0_0_25px_rgba(234,179,8,0.35)]"
-              >
-                <Sparkles size={20} />
-                <span>Fazer Upgrade Agora (R$ 20,00)</span>
-                <ArrowUpRight size={20} />
-              </a>
-            ) : (
-              <div className="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 bg-gradient-to-r from-yellow-500 to-amber-400 text-black font-black text-base sm:text-lg px-8 py-4 rounded-2xl shadow-[0_0_25px_rgba(234,179,8,0.35)]">
-                <Sparkles size={20} />
-                <span>Disponível no Upgrade para o Plano Completo</span>
-              </div>
-            )}
-
-            <p className="text-zinc-500 text-xs mt-4">
-              Acesso vitalício • Liberação automática na sua conta atual após a confirmação do pagamento.
-            </p>
-          </div>
-        </div>
       ) : activeCategory !== 'schedules' ? (
         <>
           <div className="space-y-6">
@@ -1676,7 +1598,7 @@ export default function RudimentsView({
                 </p>
               </div>
             )}
-            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id) && (userPlan === 'pro' || !INWARD_PARADIDDLES.some(ip => ip.id === s.id))) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : activeCategory === 'inward-paradiddles' ? INWARD_PARADIDDLES : READING)
+            {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
               if (rudiment.mxlUrl) {

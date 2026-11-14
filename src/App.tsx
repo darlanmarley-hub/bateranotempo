@@ -17,17 +17,13 @@ import { getDeviceId } from './utils/deviceId';
 import { safeStorage } from './utils/safeStorage';
 
 export default function App() {
-  const isChangePasswordRoute = window.location.pathname === '/change-password';
-
-  if (isChangePasswordRoute) {
-    return <ChangePasswordScreen />;
-  }
-
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [requirePasswordSetup, setRequirePasswordSetup] = useState(false);
   const [isApproved, setIsApproved] = useState<boolean | null>(null);
   const [userPlan, setUserPlan] = useState<'standard' | 'pro'>('standard');
+  const [proExpiresAt, setProExpiresAt] = useState<string | null>(null);
+  const [unlockedFeatures, setUnlockedFeatures] = useState<string[]>([]);
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
@@ -111,6 +107,8 @@ export default function App() {
     setUser(null);
     setIsApproved(null);
     setUserPlan('standard');
+    setProExpiresAt(null);
+    setUnlockedFeatures([]);
     setDeviceBlocked(false);
 
     try {
@@ -138,7 +136,21 @@ export default function App() {
     setUser(offlineUser);
     setIsApproved(true);
     setDeviceBlocked(false);
-    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false, userPlan: 'standard' }));
+    safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: offlineUser, isApproved: true, deviceBlocked: false, userPlan: 'standard', proExpiresAt: null, unlockedFeatures: [] }));
+  }, []);
+
+  // Helper to restore cached plan/features and validate pro_expires_at
+  const applyCachedPlanAndFeatures = useCallback((parsed: any) => {
+    const expiry: string | null = parsed?.proExpiresAt || null;
+    const isExpired = expiry ? new Date(expiry).getTime() <= Date.now() : false;
+    const activePlan: 'standard' | 'pro' = parsed?.userPlan === 'pro' && !isExpired ? 'pro' : 'standard';
+    const features: string[] = Array.isArray(parsed?.unlockedFeatures)
+      ? (isExpired ? parsed.unlockedFeatures.filter((f: string) => f !== 'inward' && f !== 'score_creator') : parsed.unlockedFeatures)
+      : [];
+    setUserPlan(activePlan);
+    setProExpiresAt(isExpired ? null : expiry);
+    setUnlockedFeatures(features);
+    return { activePlan, proExpiresAt: isExpired ? null : expiry, features };
   }, []);
 
   // Authentication check
@@ -168,15 +180,25 @@ export default function App() {
         setIsApproved(true);
         setDeviceBlocked(false);
         const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
-        let cachedPlan: 'standard' | 'pro' = 'standard';
+        let cachedState = { activePlan: 'standard' as 'standard' | 'pro', proExpiresAt: null as string | null, features: [] as string[] };
         if (cachedAuthStr) {
           try {
             const parsed = JSON.parse(cachedAuthStr);
-            if (parsed?.userPlan === 'pro') cachedPlan = 'pro';
+            cachedState = applyCachedPlanAndFeatures(parsed);
           } catch (e) { }
+        } else {
+          setUserPlan('standard');
+          setProExpiresAt(null);
+          setUnlockedFeatures([]);
         }
-        setUserPlan(cachedPlan);
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false, userPlan: cachedPlan }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({
+          user: session.user,
+          isApproved: true,
+          deviceBlocked: false,
+          userPlan: cachedState.activePlan,
+          proExpiresAt: cachedState.proExpiresAt,
+          unlockedFeatures: cachedState.features
+        }));
       } else {
         // Always check cached offline session before logging user out
         const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
@@ -188,7 +210,7 @@ export default function App() {
               setUser(cached.user);
               setIsApproved(cached.isApproved ?? true);
               setDeviceBlocked(cached.deviceBlocked ?? false);
-              if (cached.userPlan === 'pro') setUserPlan('pro');
+              applyCachedPlanAndFeatures(cached);
             } else {
               setUser(null);
             }
@@ -210,7 +232,7 @@ export default function App() {
             setUser(cached.user);
             setIsApproved(true);
             setDeviceBlocked(false);
-            if (cached.userPlan === 'pro') setUserPlan('pro');
+            applyCachedPlanAndFeatures(cached);
           }
         } catch (e) { }
       }
@@ -223,14 +245,21 @@ export default function App() {
         setIsApproved(true);
         setDeviceBlocked(false);
         const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
-        let cachedPlan: 'standard' | 'pro' = 'standard';
+        let cachedState = { activePlan: 'standard' as 'standard' | 'pro', proExpiresAt: null as string | null, features: [] as string[] };
         if (cachedAuthStr) {
           try {
             const parsed = JSON.parse(cachedAuthStr);
-            if (parsed?.userPlan === 'pro') cachedPlan = 'pro';
+            cachedState = applyCachedPlanAndFeatures(parsed);
           } catch (e) { }
         }
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user: session.user, isApproved: true, deviceBlocked: false, userPlan: cachedPlan }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({
+          user: session.user,
+          isApproved: true,
+          deviceBlocked: false,
+          userPlan: cachedState.activePlan,
+          proExpiresAt: cachedState.proExpiresAt,
+          unlockedFeatures: cachedState.features
+        }));
       } else if (event === 'SIGNED_OUT') {
         if (!navigator.onLine) {
           // Device is offline - do NOT disconnect user or remove cached offline auth
@@ -242,7 +271,7 @@ export default function App() {
                 setUser(cached.user);
                 setIsApproved(true);
                 setDeviceBlocked(false);
-                if (cached.userPlan === 'pro') setUserPlan('pro');
+                applyCachedPlanAndFeatures(cached);
               }
             } catch (e) { }
           }
@@ -250,6 +279,8 @@ export default function App() {
           safeStorage.removeItem('batera_offline_auth');
           setUser(null);
           setUserPlan('standard');
+          setProExpiresAt(null);
+          setUnlockedFeatures([]);
         }
       } else {
         // Network or token refresh drop while offline: preserve cached user
@@ -261,7 +292,7 @@ export default function App() {
               setUser(cached.user);
               setIsApproved(true);
               setDeviceBlocked(false);
-              if (cached.userPlan === 'pro') setUserPlan('pro');
+              applyCachedPlanAndFeatures(cached);
             }
           } catch (e) { }
         }
@@ -275,7 +306,7 @@ export default function App() {
       clearTimeout(authTimeout);
       subscription.unsubscribe();
     };
-  }, []);
+  }, [applyCachedPlanAndFeatures]);
 
   // Reusable callback to check user and device status
   const checkAccess = useCallback(async () => {
@@ -290,35 +321,106 @@ export default function App() {
     try {
       const cleanEmail = user.email.trim().toLowerCase();
       let detectedPlan: 'standard' | 'pro' = 'standard';
+      let detectedExpiry: string | null = null;
+      let detectedFeatures: string[] = [];
 
-      // Query customers table with case-insensitive email match
-      const { data, error } = await supabase
-        .from("customers")
-        .select("*")
-        .ilike("email", cleanEmail);
+      // Query customers table and users_plano table in parallel
+      const [{ data, error }, { data: userPlanoData }] = await Promise.all([
+        supabase.from("customers").select("*").ilike("email", cleanEmail),
+        supabase
+          .from("users_plano")
+          .select("*, planos(id, nome, duracao_dias, syncpay_plano)")
+          .eq("id", user.id)
+          .maybeSingle(),
+      ]);
+
+      const nowMs = Date.now();
+      let hasProFromUsersPlano = false;
+      let expiryFromUsersPlano: string | null = null;
+
+      if (userPlanoData) {
+        const planoInfo = Array.isArray(userPlanoData.planos)
+          ? userPlanoData.planos[0]
+          : userPlanoData.planos;
+        const pNome = `${planoInfo?.nome || ''} ${planoInfo?.syncpay_plano || ''}`.toLowerCase();
+        const isAnnualPlano =
+          (planoInfo?.duracao_dias && planoInfo.duracao_dias > 0 && planoInfo.duracao_dias <= 366) ||
+          pNome.includes('anual') ||
+          pNome.includes('annual') ||
+          pNome.includes('premium') ||
+          pNome.includes('pro');
+
+        const dfMs = userPlanoData.data_final ? new Date(userPlanoData.data_final).getTime() : null;
+        if (dfMs && dfMs <= nowMs) {
+          setIsApproved(false);
+          return;
+        }
+        if (isAnnualPlano && (!dfMs || dfMs > nowMs)) {
+          hasProFromUsersPlano = true;
+          expiryFromUsersPlano = userPlanoData.data_final || null;
+        }
+      }
 
       if (error) {
         console.error('Error verifying customer record:', error.message);
+        if (hasProFromUsersPlano) {
+          detectedPlan = 'pro';
+          detectedExpiry = expiryFromUsersPlano;
+          detectedFeatures = ['inward', 'score_creator'];
+          setUserPlan('pro');
+          setProExpiresAt(detectedExpiry);
+          setUnlockedFeatures(detectedFeatures);
+        }
         // Under database/RLS error, default to allowed so authentic users aren't locked out
         setIsApproved(true);
         setDeviceBlocked(false);
-      } else if (data && data.length > 0) {
-        // Check if any record for this customer has the 'pro' plan
-        const hasPro = data.some((c: any) => {
+      } else if ((data && data.length > 0) || hasProFromUsersPlano) {
+        const customerRows = data || [];
+        // Check if any record for this customer has an active 'pro' (Anual) plan
+        const activeProRecords = customerRows.filter((c: any) => {
           const p = (c.plan || '').toLowerCase().trim();
-          return p === 'pro' || p === 'completo' || p === '87';
+          const isProRecord = p === 'pro' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
+          if (!isProRecord) return false;
+          if (c.pro_expires_at && new Date(c.pro_expires_at).getTime() <= nowMs) return false;
+          return true;
         });
+        const hasPro = activeProRecords.length > 0 || hasProFromUsersPlano;
+        detectedExpiry =
+          activeProRecords
+            .map((c: any) => c.pro_expires_at)
+            .filter(Boolean)
+            .sort((a: string, b: string) => new Date(b).getTime() - new Date(a).getTime())[0] ||
+          expiryFromUsersPlano ||
+          null;
+        setProExpiresAt(detectedExpiry);
         detectedPlan = hasPro ? 'pro' : 'standard';
+        const featSet = new Set<string>();
+        customerRows.forEach((c: any) => {
+          const p = (c.plan || '').toLowerCase().trim();
+          const isProRecord = p === 'pro' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
+          const isExpiredPro = isProRecord && c.pro_expires_at && new Date(c.pro_expires_at).getTime() <= nowMs;
+          if (!isExpiredPro && Array.isArray(c.unlocked_features)) {
+            c.unlocked_features.forEach((f: string) => featSet.add(f));
+          }
+        });
+        if (hasPro) {
+          featSet.add('inward');
+          featSet.add('score_creator');
+        }
+        detectedFeatures = Array.from(featSet);
         setUserPlan(detectedPlan);
+        setUnlockedFeatures(detectedFeatures);
 
         // If customer record exists, block ONLY if explicitly canceled or refunded
-        const customer = data[0];
-        const status = (customer.status || '').toLowerCase().trim();
-        const blockedStatuses = ['canceled', 'cancelado', 'refunded', 'reembolsado', 'refused', 'recusado', 'charged_back', 'chargeback', 'blocked', 'bloqueado'];
+        if (customerRows.length > 0) {
+          const customer = customerRows[0];
+          const status = (customer.status || '').toLowerCase().trim();
+          const blockedStatuses = ['canceled', 'cancelado', 'refunded', 'reembolsado', 'refused', 'recusado', 'charged_back', 'chargeback', 'blocked', 'bloqueado'];
 
-        if (blockedStatuses.includes(status)) {
-          setIsApproved(false);
-          return;
+          if (blockedStatuses.includes(status)) {
+            setIsApproved(false);
+            return;
+          }
         }
       }
 
@@ -347,7 +449,7 @@ export default function App() {
         }, { onConflict: 'user_id' });
         setIsApproved(true);
         setDeviceBlocked(false);
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan }));
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan, proExpiresAt: detectedExpiry, unlockedFeatures: detectedFeatures }));
       } else {
         if (dbSession.device_id !== deviceId || dbSession.revoked === true) {
           setDeviceBlocked(true);
@@ -355,7 +457,7 @@ export default function App() {
         } else {
           setDeviceBlocked(false);
           setIsApproved(true);
-          safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan }));
+          safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan, proExpiresAt: detectedExpiry, unlockedFeatures: detectedFeatures }));
         }
       }
     } catch (e) {
@@ -681,6 +783,10 @@ export default function App() {
   const activeSong = setlists.flatMap(s => s.songs).find(s => s.id === activeSongId);
   const activeSongName = activeSong ? activeSong.name : null;
 
+  if (typeof window !== 'undefined' && window.location.pathname === '/change-password') {
+    return <ChangePasswordScreen />;
+  }
+
   if (authLoading || (user && isApproved === null)) {
     return (
       <div className="min-h-[100dvh] bg-black flex items-center justify-center">
@@ -840,13 +946,14 @@ export default function App() {
               isMetronomePlaying={isPlaying}
               setIsMetronomePlaying={setIsPlaying}
               userPlan={userPlan}
+              unlockedFeatures={unlockedFeatures}
               userEmail={user.email}
             />
           </ErrorBoundary>
         )}
 
         {activeTab === 'profile' && (
-          <ProfileView onLogout={handleLogout} userPlan={userPlan} userEmail={user.email} />
+          <ProfileView onLogout={handleLogout} userPlan={userPlan} proExpiresAt={proExpiresAt} userEmail={user.email} />
         )}
       </div>
 

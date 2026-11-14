@@ -5,9 +5,44 @@ import dotenv from 'dotenv';
 
 dotenv.config();
 
+
+function detectUnlockedFeature(payload: any, queryFeature?: string): string | null {
+  const qf = (queryFeature || '').toLowerCase().trim();
+  if (qf === 'inward' || qf === 'inward-paradiddles' || qf === 'paradiddles') return 'inward';
+  if (qf === 'score_creator' || qf === 'score-creator' || qf === 'partitura' || qf === 'criador') return 'score_creator';
+
+  const textFields = [
+    payload?.product?.name,
+    payload?.product_name,
+    payload?.offer?.name,
+    payload?.offer_name,
+    payload?.plan?.name,
+    payload?.plan_name,
+    payload?.item?.title,
+    payload?.item?.name,
+    payload?.data?.product?.name,
+    payload?.data?.offer?.name,
+    payload?.data?.plan?.name,
+    payload?.description,
+    payload?.checkout_url,
+    payload?.url,
+  ]
+    .filter(Boolean)
+    .join(' ')
+    .toLowerCase();
+
+  if (textFields.includes('partitura') || textFields.includes('criador') || textFields.includes('score')) {
+    return 'score_creator';
+  }
+  if (textFields.includes('inward') || textFields.includes('33xd1r')) {
+    return 'inward';
+  }
+  return null;
+}
+
 function detectCustomerPlan(payload: any, queryPlan?: string): 'standard' | 'pro' {
   const qp = (queryPlan || '').toLowerCase().trim();
-  if (qp === 'pro' || qp === '87' || qp === 'completo' || qp === 'upgrade') {
+  if (qp === 'pro' || qp === '87' || qp === 'completo' || qp === 'premium' || qp === 'upgrade' || qp === 'anual' || qp === 'annual') {
     return 'pro';
   }
   if (qp === 'standard' || qp === '67' || qp === 'essencial') {
@@ -37,8 +72,13 @@ function detectCustomerPlan(payload: any, queryPlan?: string): 'standard' | 'pro
     textFields.includes('87') ||
     textFields.includes('pro') ||
     textFields.includes('completo') ||
-    textFields.includes('upgrade') ||
-    textFields.includes('inward')
+    textFields.includes('premium') ||
+    textFields.includes('anual') ||
+    textFields.includes('annual') ||
+    textFields.includes('desbloqueio') ||
+    textFields.includes('mhxlok') ||
+    textFields.includes('a33610e8') ||
+    textFields.includes('a3375782')
   ) {
     return 'pro';
   }
@@ -153,6 +193,7 @@ export default async function handler(req: IncomingMessage & { query?: any; head
     const urlObj = new URL(req.url || '', 'http://localhost');
     const queryToken = urlObj.searchParams.get('token') || req.query?.token;
     const queryPlan = urlObj.searchParams.get('plan') || req.query?.plan;
+    const queryFeature = urlObj.searchParams.get('feature') || req.query?.feature;
     const headerToken = (req.headers['x-syncpay-token'] || req.headers['x-webhook-token']) as string;
     const authHeader = req.headers.authorization;
     const bearerToken = authHeader?.startsWith('Bearer ') ? authHeader.substring(7) : undefined;
@@ -243,13 +284,34 @@ export default async function handler(req: IncomingMessage & { query?: any; head
 
         const purchasedAt = existingCust?.purchased_at || new Date().toISOString();
         const detectedPlan = detectCustomerPlan(payload, queryPlan);
-        const finalPlan = existingCust?.plan === 'pro' ? 'pro' : detectedPlan;
+        const existingProActive =
+          existingCust?.plan === 'pro' &&
+          (!existingCust?.pro_expires_at || new Date(existingCust.pro_expires_at).getTime() > Date.now());
+        const finalPlan = existingProActive ? 'pro' : detectedPlan;
+        const detectedFeature = detectUnlockedFeature(payload, queryFeature);
+        const existingFeatures: string[] = Array.isArray(existingCust?.unlocked_features) ? existingCust.unlocked_features : [];
+        const mergedFeatures = Array.from(new Set([
+          ...existingFeatures,
+          ...(detectedFeature ? [detectedFeature] : []),
+          ...(finalPlan === 'pro' ? ['inward', 'score_creator'] : [])
+        ]));
+
+        const baseExpiryMs =
+          existingCust?.pro_expires_at && new Date(existingCust.pro_expires_at).getTime() > Date.now()
+            ? new Date(existingCust.pro_expires_at).getTime()
+            : Date.now();
+        const proExpiresAt =
+          detectedPlan === 'pro'
+            ? new Date(baseExpiryMs + 365 * 24 * 60 * 60 * 1000).toISOString()
+            : existingCust?.pro_expires_at ?? null;
 
         const upsertData: Record<string, any> = {
           email: email,
           name: name || undefined,
           status: 'approved',
           plan: finalPlan,
+          pro_expires_at: proExpiresAt,
+          unlocked_features: mergedFeatures,
           purchased_at: purchasedAt,
           updated_at: new Date().toISOString()
         };
@@ -258,8 +320,10 @@ export default async function handler(req: IncomingMessage & { query?: any; head
           .from('customers')
           .upsert(upsertData, { onConflict: 'email' });
 
-        if (dbErr && dbErr.message?.includes('plan')) {
-          delete upsertData.plan;
+        if (dbErr && (dbErr.message?.includes('plan') || dbErr.message?.includes('unlocked_features') || dbErr.message?.includes('pro_expires_at'))) {
+          if (dbErr.message?.includes('pro_expires_at')) delete upsertData.pro_expires_at;
+          if (dbErr.message?.includes('unlocked_features')) delete upsertData.unlocked_features;
+          if (dbErr.message?.includes('plan')) delete upsertData.plan;
           const retry = await supabaseAdmin.from('customers').upsert(upsertData, { onConflict: 'email' });
           dbErr = retry.error;
         }

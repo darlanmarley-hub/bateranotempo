@@ -7,10 +7,11 @@ import { safeStorage } from '../utils/safeStorage';
 interface ProfileViewProps {
   onLogout?: () => void;
   userPlan?: 'standard' | 'pro';
+  proExpiresAt?: string | null;
   userEmail?: string;
 }
 
-export default function ProfileView({ onLogout, userPlan = 'standard', userEmail }: ProfileViewProps = {}) {
+export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -24,11 +25,6 @@ export default function ProfileView({ onLogout, userPlan = 'standard', userEmail
     }
     return 'android';
   });
-
-  const rawUpgradeUrl = (import.meta as any).env?.VITE_UPGRADE_URL || 'https://link.syncpayments.com.br/33XD1r';
-  const upgradeCheckoutUrl = rawUpgradeUrl
-    ? (userEmail ? `${rawUpgradeUrl}${rawUpgradeUrl.includes('?') ? '&' : '?'}email=${encodeURIComponent(userEmail)}` : rawUpgradeUrl)
-    : '';
 
   const handleRefresh = () => {
     safeStorage.setItem('batera_last_visit', Date.now().toString());
@@ -312,50 +308,15 @@ export default function ProfileView({ onLogout, userPlan = 'standard', userEmail
         {/* ACCOUNT STATUS CARD */}
         {user ? (
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 shadow-lg space-y-5">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
                 <h3 className="text-lg font-bold text-white">Conta Conectada</h3>
                 <p className="text-zinc-400 text-sm truncate">{user.email}</p>
-                <div className="mt-2.5 flex flex-wrap items-center gap-2">
-                  {userPlan === 'pro' ? (
-                    <span className="inline-flex items-center gap-1.5 bg-yellow-500/15 text-yellow-400 border border-yellow-500/30 px-3 py-1 rounded-full text-xs font-extrabold uppercase tracking-wider">
-                      <Crown size={14} />
-                      Plano Completo • Vitalício
-                    </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 bg-zinc-800 text-zinc-300 border border-zinc-700 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider">
-                      Plano Standard • Vitalício
-                    </span>
-                  )}
-                </div>
               </div>
               <div className="bg-green-500/10 text-green-500 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shrink-0">
                 Online
               </div>
             </div>
-
-            {userPlan !== 'pro' && upgradeCheckoutUrl && (
-              <div className="bg-gradient-to-r from-yellow-500/10 via-amber-500/10 to-yellow-500/5 border border-yellow-500/30 rounded-2xl p-4 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
-                <div>
-                  <p className="text-yellow-400 font-extrabold text-xs sm:text-sm flex items-center gap-1.5">
-                    <Crown size={16} />
-                    Upgrade para o Plano Completo
-                  </p>
-                  <p className="text-zinc-300 text-xs mt-0.5">
-                    Desbloqueie os 9 Estudos de Inward Paradiddles com partitura interativa.
-                  </p>
-                </div>
-                <a
-                  href={upgradeCheckoutUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="w-full sm:w-auto shrink-0 inline-flex items-center justify-center gap-1.5 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-xs px-4 py-2.5 rounded-xl transition-all shadow-md"
-                >
-                  <span>Upgrade (R$ 20)</span>
-                  <ArrowUpRight size={15} />
-                </a>
-              </div>
-            )}
             
             <button
               onClick={handleLogout}
