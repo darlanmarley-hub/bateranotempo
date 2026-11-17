@@ -466,8 +466,8 @@ export default function Rudiments40ScoreView({
           </div>
         </div>
 
-        {/* Study Timer & Offline Download below BPM */}
-        <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
+        {/* Study Timer & Offline Download below BPM (desktop/tablet only) */}
+        <div className="hidden sm:flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-800/80">
           {/* Study Time Marker */}
           <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs">
             <Clock size={14} className={isPlaying || timerRunning ? 'text-yellow-400 animate-pulse' : 'text-zinc-400'} />
@@ -921,6 +921,60 @@ export default function Rudiments40ScoreView({
             })}
           </svg>
         </div>
+      </div>
+
+      {/* Study Timer & Offline Download below sheet music (mobile only) */}
+      <div className="flex sm:hidden flex-wrap items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-3 shadow-lg">
+        <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs">
+          <Clock size={14} className={isPlaying || timerRunning ? 'text-yellow-400 animate-pulse' : 'text-zinc-400'} />
+          <span className="text-zinc-400 font-semibold">Estudo:</span>
+          <span className="font-mono font-black text-white tabular-nums">
+            {formatStudyTime(studySeconds)}
+          </span>
+          <button
+            type="button"
+            onClick={() => setTimerRunning((v) => !v)}
+            className="ml-1 px-1.5 py-0.5 rounded bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-zinc-200"
+            title={timerRunning || isPlaying ? 'Pausar cronômetro' : 'Iniciar cronômetro'}
+          >
+            {timerRunning || isPlaying ? 'Pausar' : 'Contar'}
+          </button>
+          {studySeconds > 0 && (
+            <button
+              type="button"
+              onClick={() => {
+                setTimerRunning(false);
+                setStudySeconds(0);
+              }}
+              className="p-0.5 rounded hover:bg-zinc-800 text-zinc-400 hover:text-white"
+              title="Zerar tempo de estudo"
+              aria-label="Zerar tempo de estudo"
+            >
+              <RotateCcw size={12} />
+            </button>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={handleToggleOfflineDownload}
+          disabled={isDownloadingOffline}
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
+            isOfflineReady
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
+              : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
+          }`}
+          title={isOfflineReady ? 'Salvo offline (Clique para remover)' : 'Baixar para offline'}
+        >
+          {isDownloadingOffline ? (
+            <Loader2 size={14} className="animate-spin text-yellow-400" />
+          ) : isOfflineReady ? (
+            <Check size={14} className="text-emerald-400" />
+          ) : (
+            <Download size={14} />
+          )}
+          <span>{isOfflineReady ? 'Offline' : 'Baixar para offline'}</span>
+        </button>
       </div>
 
       {/* Promotional Banner */}
