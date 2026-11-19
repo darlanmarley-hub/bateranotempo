@@ -4,6 +4,7 @@ import {
   Clock,
   Download,
   FlipHorizontal,
+  Heart,
   Loader2,
   Minus,
   Pause,
@@ -34,6 +35,9 @@ export interface RudimentsScoreViewProps {
   title?: string;
   subtitle?: string;
   planLabel?: string;
+  theme?: 'default' | 'paradiddles';
+  favoriteIds?: string[];
+  onToggleFavorite?: (id: string) => void;
 }
 
 export default function Rudiments40ScoreView({
@@ -42,6 +46,9 @@ export default function Rudiments40ScoreView({
   title = '40 Rudimentos na Partitura',
   subtitle = 'Leitura interativa com manulação R/L, diddles, flams, drags e caixa acústica.',
   planLabel = 'Incluído no Plano Standard',
+  theme = 'default',
+  favoriteIds = [],
+  onToggleFavorite,
 }: RudimentsScoreViewProps) {
   const [selectedNumber, setSelectedNumber] = useState<number>(items[0]?.number ?? 1);
   const [bpm, setBpm] = useState<number>(items[0]?.defaultBpm ?? 80);
@@ -358,33 +365,57 @@ export default function Rudiments40ScoreView({
   }, [rudiment]);
 
   const [tsTop, tsBottom] = rudiment.timeSignature.split('/');
+  const cardSurfaceClass =
+    theme === 'paradiddles'
+      ? 'bg-gradient-to-br from-slate-900 via-sky-950/40 to-zinc-900 border border-sky-500/30'
+      : 'bg-zinc-900 border border-zinc-800';
 
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* 1. CONTROLS BAR */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3">
-        {/* Rudiment selector */}
-        <div className="relative flex-1 min-w-0">
-          <select
-            value={rudiment.number}
-            onChange={(e) => {
-              const num = Number(e.target.value);
-              const found = items.find((r) => r.number === num);
-              if (found) selectRudiment(found);
-            }}
-            className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none truncate"
-          >
-            {items.map((r) => (
-              <option key={r.id} value={r.number}>
-                #{r.number.toString().padStart(2, '0')} — {r.name} ({r.ptName})
-              </option>
-            ))}
-          </select>
-          <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
-            <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
-              <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-            </svg>
+      <div className={`${cardSurfaceClass} rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3`}>
+        {/* Rudiment selector + Favorite button */}
+        <div className="flex items-center gap-2">
+          <div className="relative flex-1 min-w-0">
+            <select
+              value={rudiment.number}
+              onChange={(e) => {
+                const num = Number(e.target.value);
+                const found = items.find((r) => r.number === num);
+                if (found) selectRudiment(found);
+              }}
+              className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none truncate"
+            >
+              {items.map((r) => (
+                <option key={r.id} value={r.number}>
+                  #{r.number.toString().padStart(2, '0')} — {r.name} ({r.ptName}){favoriteIds.includes(r.id) ? ' ♥' : ''}
+                </option>
+              ))}
+            </select>
+            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
+              <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
+                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+              </svg>
+            </div>
           </div>
+          {onToggleFavorite && (
+            <button
+              type="button"
+              onClick={() => onToggleFavorite(rudiment.id)}
+              className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
+                favoriteIds.includes(rudiment.id)
+                  ? 'bg-red-500/15 border-red-500/40 text-red-500'
+                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
+              }`}
+              title={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+              aria-label={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+            >
+              <Heart
+                size={18}
+                className={favoriteIds.includes(rudiment.id) ? 'fill-red-500 text-red-500' : ''}
+              />
+            </button>
+          )}
         </div>
 
         {/* Transport & Controls */}
@@ -393,11 +424,10 @@ export default function Rudiments40ScoreView({
             <button
               type="button"
               onClick={handleTogglePlay}
-              className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${
-                isPlaying
+              className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${isPlaying
                   ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
                   : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_16px_rgba(234,179,8,0.35)]'
-              }`}
+                }`}
             >
               {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
               {isPlaying ? 'PARAR' : 'TOCAR'}
@@ -406,11 +436,10 @@ export default function Rudiments40ScoreView({
             <button
               type="button"
               onClick={() => setClickEnabled((v) => !v)}
-              className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${
-                clickEnabled
+              className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${clickEnabled
                   ? 'bg-zinc-800 border-yellow-500/40 text-yellow-400'
                   : 'bg-zinc-950 border-zinc-800 text-zinc-500'
-              }`}
+                }`}
               title="Metrônomo Click"
             >
               {clickEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
@@ -420,11 +449,10 @@ export default function Rudiments40ScoreView({
             <button
               type="button"
               onClick={() => setInvertHands((v) => !v)}
-              className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${
-                invertHands
+              className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${invertHands
                   ? 'bg-sky-500/20 border-sky-400/50 text-sky-300'
                   : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
-              }`}
+                }`}
               title="Inverter R ↔ L (Canhoto / Mão fraca)"
             >
               <FlipHorizontal size={15} />
@@ -504,11 +532,10 @@ export default function Rudiments40ScoreView({
             type="button"
             onClick={handleToggleOfflineDownload}
             disabled={isDownloadingOffline}
-            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
-              isOfflineReady
+            className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${isOfflineReady
                 ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
                 : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
-            }`}
+              }`}
             title={isOfflineReady ? 'Salvo offline (Clique para remover)' : 'Baixar para offline'}
           >
             {isDownloadingOffline ? (
@@ -530,7 +557,7 @@ export default function Rudiments40ScoreView({
       </div>
 
       {/* 2. SVG SHEET MUSIC STAFF */}
-      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg">
+      <div className={`${cardSurfaceClass} rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg`}>
         <div className="overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
@@ -924,7 +951,7 @@ export default function Rudiments40ScoreView({
       </div>
 
       {/* Study Timer & Offline Download below sheet music (mobile only) */}
-      <div className="flex sm:hidden flex-wrap items-center justify-between gap-2 bg-zinc-900 border border-zinc-800 rounded-2xl p-3 shadow-lg">
+      <div className={`flex sm:hidden flex-wrap items-center justify-between gap-2 ${cardSurfaceClass} rounded-2xl p-3 shadow-lg`}>
         <div className="flex items-center gap-1.5 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 text-xs">
           <Clock size={14} className={isPlaying || timerRunning ? 'text-yellow-400 animate-pulse' : 'text-zinc-400'} />
           <span className="text-zinc-400 font-semibold">Estudo:</span>
@@ -959,11 +986,10 @@ export default function Rudiments40ScoreView({
           type="button"
           onClick={handleToggleOfflineDownload}
           disabled={isDownloadingOffline}
-          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${
-            isOfflineReady
+          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${isOfflineReady
               ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
               : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
-          }`}
+            }`}
           title={isOfflineReady ? 'Salvo offline (Clique para remover)' : 'Baixar para offline'}
         >
           {isDownloadingOffline ? (

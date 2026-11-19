@@ -9,7 +9,7 @@ import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
 import Rudiments40ScoreView from './Rudiments40ScoreView';
-import { PARADIDDLES_SINGLES_STUDIES } from '../data/pas40Rudiments';
+import { PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
 
 export interface Rudiment {
   id: string;
@@ -1561,7 +1561,22 @@ export default function RudimentsView({
                 {activeCategory === 'favorites' && favoriteStudies.length === 0 && (
                   <option value="" disabled className="text-zinc-500">Nenhum favorito listado</option>
                 )}
-                {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING).map(study => (
+                {(activeCategory === 'favorites'
+                  ? [
+                      ...PAS_40_RUDIMENTS.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                        id: r.id,
+                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                      })),
+                      ...PARADIDDLES_SINGLES_STUDIES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                        id: r.id,
+                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                      })),
+                      ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
+                    ]
+                  : activeCategory === 'polyrhythms'
+                    ? POLYRHYTHMS
+                    : READING
+                ).map(study => (
                   <option key={study.id} value={study.id} className="text-white font-medium">
                     {study.name} {studiedExercises.includes(study.id) ? '✓' : ''}
                   </option>
@@ -1576,13 +1591,19 @@ export default function RudimentsView({
       </div>
 
       {activeCategory === 'rudiments' ? (
-        <Rudiments40ScoreView />
+        <Rudiments40ScoreView
+          favoriteIds={favoriteStudies}
+          onToggleFavorite={toggleFavorite}
+        />
       ) : activeCategory === 'paradiddles' ? (
         <Rudiments40ScoreView
           items={PARADIDDLES_SINGLES_STUDIES}
           badge="15 ESTUDOS"
           title="Paradiddles Singles na Partitura"
           subtitle="Permutações de acentos em R L R R L R L L com caixa acústica e contagem."
+          theme="paradiddles"
+          favoriteIds={favoriteStudies}
+          onToggleFavorite={toggleFavorite}
         />
       ) : activeCategory === 'goals' ? (
         <BonusView mode="goals" onNavigateToStudies={() => setActiveCategory('rudiments')} />
@@ -1598,6 +1619,24 @@ export default function RudimentsView({
                 </p>
               </div>
             )}
+            {activeCategory === 'favorites' && (() => {
+              const favScore =
+                PAS_40_RUDIMENTS.find(r => r.id === selectedRudimentId) ||
+                PARADIDDLES_SINGLES_STUDIES.find(r => r.id === selectedRudimentId);
+              if (favScore) {
+                const isParadiddleSingle = PARADIDDLES_SINGLES_STUDIES.some(r => r.id === favScore.id);
+                return (
+                  <Rudiments40ScoreView
+                    key={favScore.id}
+                    items={[favScore]}
+                    theme={isParadiddleSingle ? 'paradiddles' : 'default'}
+                    favoriteIds={favoriteStudies}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                );
+              }
+              return null;
+            })()}
             {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
