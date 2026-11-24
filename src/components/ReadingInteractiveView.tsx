@@ -282,7 +282,7 @@ export default function ReadingInteractiveView({
       lastScrolledLineRef.current = step.lineIdx;
       const svgEl = lineRefs.current[step.lineIdx];
       if (svgEl) {
-        svgEl.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        svgEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     }
 
@@ -333,11 +333,11 @@ export default function ReadingInteractiveView({
     return map;
   }, [flatSteps]);
 
-  // SVG Layout constants
-  const SVG_W = 860;
-  const SVG_H = 112;
-  const STAFF_Y = 68;
-  const STEM_TOP_Y = 28;
+  // SVG Layout constants (vertical-friendly for mobile without horizontal scroll)
+  const SVG_W = 460;
+  const SVG_H = 104;
+  const STAFF_Y = 66;
+  const STEM_TOP_Y = 24;
 
   const renderRestGlyph = (cx: number, fig: ReadingNote['fig'], dotted?: boolean) => {
     if (fig === 'q') {
@@ -736,14 +736,6 @@ export default function ReadingInteractiveView({
               {isPlaying ? 'PARAR' : 'TOCAR'}
             </button>
 
-            {countInBeat > 0 && (
-              <div className="h-10 px-3 rounded-xl bg-rose-500/20 border border-rose-500/50 text-rose-300 font-black text-xs sm:text-sm flex items-center gap-1.5 animate-pulse">
-                <span>Contagem:</span>
-                <span className="text-white text-sm sm:text-base tabular-nums">{countInBeat}</span>
-                <span className="text-rose-400/80">/ 4</span>
-              </div>
-            )}
-
             <button
               type="button"
               onClick={() => setClickEnabled((v) => !v)}
@@ -848,19 +840,22 @@ export default function ReadingInteractiveView({
         </div>
       </div>
 
-      {/* SHEET MUSIC CARD */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl border border-zinc-200 overflow-x-auto">
-        <div className="min-w-[540px] space-y-2">
-          <div className="flex items-center justify-between border-b border-zinc-200 pb-2 mb-2">
+      {/* SHEET MUSIC CARD (Vertical Mobile-Friendly — tap to play/stop) */}
+      <div
+        onClick={handleTogglePlay}
+        className="relative bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl border border-zinc-200 max-w-md sm:max-w-3xl mx-auto w-full cursor-pointer"
+      >
+        <div className="w-full space-y-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2 mb-2">
             <div>
-              <h4 className="text-base sm:text-lg font-black text-zinc-900">
+              <h4 className="text-sm sm:text-lg font-black text-zinc-900">
                 {exercise.name} — {exercise.ptName}
               </h4>
-              <p className="text-xs text-zinc-500 font-semibold">
+              <p className="text-[11px] sm:text-xs text-zinc-500 font-semibold">
                 Compasso {exercise.timeSignature} • Andamento sugerido: {exercise.defaultBpm} BPM
               </p>
             </div>
-            <span className="text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700">
+            <span className="text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 shrink-0">
               {exercise.lines.length} linhas
             </span>
           </div>
@@ -868,8 +863,8 @@ export default function ReadingInteractiveView({
           {exercise.lines.map((line, lineIdx) => {
             const isFirst = lineIdx === 0;
             const isLast = lineIdx === exercise.lines.length - 1;
-            const startX = isFirst ? 68 : 26;
-            const endX = SVG_W - 22;
+            const startX = isFirst ? 56 : 26;
+            const endX = SVG_W - 20;
             const beatW = (endX - startX) / 4;
             const [num, den] = exercise.timeSignature.split('/');
 
@@ -880,7 +875,8 @@ export default function ReadingInteractiveView({
                   lineRefs.current[lineIdx] = el;
                 }}
                 viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-                className="w-full h-auto block select-none"
+                preserveAspectRatio="xMidYMid meet"
+                className="w-full aspect-[460/104] block select-none"
               >
                 {/* Single percussion staff line */}
                 <line

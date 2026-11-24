@@ -10,8 +10,10 @@ import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
 import Rudiments40ScoreView from './Rudiments40ScoreView';
 import ReadingInteractiveView from './ReadingInteractiveView';
+import PolyrhythmInteractiveView from './PolyrhythmInteractiveView';
 import { PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
 import { READING_EXERCISES } from '../data/readingStudies';
+import { POLYRHYTHM_EXERCISES } from '../data/polyrhythmStudies';
 
 export interface Rudiment {
   id: string;
@@ -1535,7 +1537,7 @@ export default function RudimentsView({
             >
               <option value="rudiments" className="text-amber-400 font-bold">40 Rudimentos</option>
               <option value="polyrhythms" className="text-sky-400 font-bold">Aquecimento e Polirritmia</option>
-              <option value="reading" className="text-rose-400 font-bold">Leitura</option>
+              <option value="reading" className="text-rose-400 font-bold">Leitura Rítmica</option>
               <option value="paradiddles" className="text-blue-400 font-bold">ESTUDOS Paradiddles Singles</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
@@ -1548,7 +1550,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1577,6 +1579,10 @@ export default function RudimentsView({
                         id: r.id,
                         name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
                       })),
+                      ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
+                        id: p.id,
+                        name: `#${p.number.toString().padStart(2, '0')} — ${p.name} (${p.ptName})`,
+                      })),
                       ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
                     ]
                   : activeCategory === 'polyrhythms'
@@ -1599,6 +1605,11 @@ export default function RudimentsView({
       {activeCategory === 'rudiments' ? (
         <Rudiments40ScoreView
           theme="rudiments"
+          favoriteIds={favoriteStudies}
+          onToggleFavorite={toggleFavorite}
+        />
+      ) : activeCategory === 'polyrhythms' ? (
+        <PolyrhythmInteractiveView
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
@@ -1638,6 +1649,18 @@ export default function RudimentsView({
                   <ReadingInteractiveView
                     key={favReading.id}
                     items={[favReading]}
+                    badge="FAVORITO"
+                    favoriteIds={favoriteStudies}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                );
+              }
+              const favPoly = POLYRHYTHM_EXERCISES.find(p => p.id === selectedRudimentId);
+              if (favPoly) {
+                return (
+                  <PolyrhythmInteractiveView
+                    key={favPoly.id}
+                    items={[favPoly]}
                     badge="FAVORITO"
                     favoriteIds={favoriteStudies}
                     onToggleFavorite={toggleFavorite}
