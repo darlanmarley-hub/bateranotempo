@@ -36,9 +36,16 @@ export interface RudimentsScoreViewProps {
   title?: string;
   subtitle?: string;
   planLabel?: string;
-  theme?: 'default' | 'rudiments' | 'paradiddles' | 'inward' | 'reading';
+  theme?: 'default' | 'rudiments' | 'paradiddles' | 'inward' | 'reading' | 'endurance';
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
+  afterScoreSlot?: React.ReactNode;
+  externalTrigger?: {
+    seq: number;
+    studyNumber?: number;
+    targetBpm?: number;
+    play: boolean;
+  } | null;
 }
 
 export default function Rudiments40ScoreView({
@@ -50,6 +57,8 @@ export default function Rudiments40ScoreView({
   theme = 'default',
   favoriteIds = [],
   onToggleFavorite,
+  afterScoreSlot,
+  externalTrigger = null,
 }: RudimentsScoreViewProps) {
   const [selectedNumber, setSelectedNumber] = useState<number>(items[0]?.number ?? 1);
   const [bpm, setBpm] = useState<number>(items[0]?.defaultBpm ?? 80);
@@ -120,6 +129,28 @@ export default function Rudiments40ScoreView({
     setCurrentStep(-1);
     currentStepRef.current = 0;
   };
+
+  useEffect(() => {
+    if (!externalTrigger) return;
+    if (externalTrigger.studyNumber !== undefined) {
+      const target = items.find((r) => r.number === externalTrigger.studyNumber);
+      if (target) {
+        setSelectedNumber(target.number);
+        setBpm(externalTrigger.targetBpm ?? target.defaultBpm);
+      }
+    } else if (externalTrigger.targetBpm !== undefined) {
+      setBpm(externalTrigger.targetBpm);
+    }
+    setCurrentStep(-1);
+    currentStepRef.current = 0;
+    if (externalTrigger.play) {
+      ensureAudioContext().then(() => {
+        setIsPlaying(true);
+      });
+    } else {
+      setIsPlaying(false);
+    }
+  }, [externalTrigger]);
 
   // Load real acoustic snare buffers (using offline cache if available)
   useEffect(() => {
@@ -375,55 +406,64 @@ export default function Rudiments40ScoreView({
           ? 'bg-gradient-to-br from-zinc-900 via-purple-950/35 to-zinc-900 border border-purple-500/30'
           : theme === 'reading'
             ? 'bg-gradient-to-br from-zinc-900 via-rose-950/35 to-zinc-900 border border-rose-500/30'
-            : 'bg-zinc-900 border border-zinc-800';
+            : theme === 'endurance'
+              ? 'bg-gradient-to-br from-zinc-900 via-orange-950/35 to-zinc-900 border border-orange-500/30'
+              : 'bg-zinc-900 border border-zinc-800';
+
+  const selectorBlock = (
+    <div className="flex items-center gap-2">
+      <div className="relative flex-1 min-w-0">
+        <select
+          value={rudiment.number}
+          onChange={(e) => {
+            const num = Number(e.target.value);
+            const found = items.find((r) => r.number === num);
+            if (found) selectRudiment(found);
+          }}
+          className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none truncate"
+        >
+          {items.map((r) => (
+            <option key={r.id} value={r.number}>
+              #{r.number.toString().padStart(2, '0')} — {r.name}{favoriteIds.includes(r.id) ? ' ♥' : ''}
+            </option>
+          ))}
+        </select>
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
+          <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
+            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+          </svg>
+        </div>
+      </div>
+      {onToggleFavorite && (
+        <button
+          type="button"
+          onClick={() => onToggleFavorite(rudiment.id)}
+          className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
+            favoriteIds.includes(rudiment.id)
+              ? 'bg-red-500/15 border-red-500/40 text-red-500'
+              : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
+          }`}
+          title={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+          aria-label={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+        >
+          <Heart
+            size={18}
+            className={favoriteIds.includes(rudiment.id) ? 'fill-red-500 text-red-500' : ''}
+          />
+        </button>
+      )}
+    </div>
+  );
 
   return (
     <div className="space-y-3 sm:space-y-4">
+      {/* Mobile: Exercise selector directly below Category, outside controls card */}
+      <div className="sm:hidden">{selectorBlock}</div>
+
       {/* 1. CONTROLS BAR */}
       <div className={`${cardSurfaceClass} rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3`}>
-        {/* Rudiment selector + Favorite button */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <select
-              value={rudiment.number}
-              onChange={(e) => {
-                const num = Number(e.target.value);
-                const found = items.find((r) => r.number === num);
-                if (found) selectRudiment(found);
-              }}
-              className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none truncate"
-            >
-              {items.map((r) => (
-                <option key={r.id} value={r.number}>
-                  #{r.number.toString().padStart(2, '0')} — {r.name} ({r.ptName}){favoriteIds.includes(r.id) ? ' ♥' : ''}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
-              <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
-                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </div>
-          </div>
-          {onToggleFavorite && (
-            <button
-              type="button"
-              onClick={() => onToggleFavorite(rudiment.id)}
-              className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
-                favoriteIds.includes(rudiment.id)
-                  ? 'bg-red-500/15 border-red-500/40 text-red-500'
-                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
-              }`}
-              title={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
-              aria-label={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
-            >
-              <Heart
-                size={18}
-                className={favoriteIds.includes(rudiment.id) ? 'fill-red-500 text-red-500' : ''}
-              />
-            </button>
-          )}
-        </div>
+        {/* Desktop: Rudiment selector + Favorite button */}
+        <div className="hidden sm:block">{selectorBlock}</div>
 
         {/* Transport & Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
@@ -964,6 +1004,8 @@ export default function Rudiments40ScoreView({
           </svg>
         </div>
       </div>
+
+      {afterScoreSlot}
 
       {/* Study Timer & Offline Download below sheet music (mobile only) */}
       <div className={`flex sm:hidden flex-wrap items-center justify-between gap-2 ${cardSurfaceClass} rounded-2xl p-3 shadow-lg`}>

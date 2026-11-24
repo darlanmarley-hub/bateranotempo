@@ -1538,7 +1538,7 @@ export default function RudimentsView({
               <option value="rudiments" className="text-amber-400 font-bold">40 Rudimentos</option>
               <option value="polyrhythms" className="text-sky-400 font-bold">Aquecimento e Polirritmia</option>
               <option value="reading" className="text-rose-400 font-bold">Leitura Rítmica</option>
-              <option value="paradiddles" className="text-blue-400 font-bold">ESTUDOS Paradiddles Singles</option>
+              <option value="paradiddles" className="text-blue-400 font-bold">Paradiddles Singles</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
@@ -1569,11 +1569,11 @@ export default function RudimentsView({
                   ? [
                       ...PAS_40_RUDIMENTS.filter(r => favoriteStudies.includes(r.id)).map(r => ({
                         id: r.id,
-                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
                       })),
                       ...PARADIDDLES_SINGLES_STUDIES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
                         id: r.id,
-                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
                       })),
                       ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
                         id: r.id,

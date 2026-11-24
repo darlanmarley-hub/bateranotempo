@@ -611,8 +611,63 @@ export default function PolyrhythmInteractiveView({
     );
   };
 
+  const selectorBlock = (
+    <div className="flex items-center gap-2">
+      <div className="relative flex-1 min-w-0">
+        <select
+          value={exercise.id}
+          onChange={(e) => {
+            const found = items.find((ex) => ex.id === e.target.value);
+            if (found) {
+              setSelectedId(found.id);
+              setBpm(found.defaultBpm);
+            }
+          }}
+          className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-sky-500 appearance-none truncate"
+        >
+          {items.map((ex) => (
+            <option key={ex.id} value={ex.id}>
+              {ex.name}
+              {favoriteIds.includes(ex.id) ? ' ♥' : ''}
+            </option>
+          ))}
+        </select>
+        <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
+          <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
+            <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
+          </svg>
+        </div>
+      </div>
+
+      {onToggleFavorite && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleFavorite(exercise.id);
+          }}
+          className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
+            favoriteIds.includes(exercise.id)
+              ? 'bg-red-500/15 border-red-500/40 text-red-500'
+              : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
+          }`}
+          title={favoriteIds.includes(exercise.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+          aria-label={favoriteIds.includes(exercise.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
+        >
+          <Heart
+            size={18}
+            className={favoriteIds.includes(exercise.id) ? 'fill-red-500 text-red-500' : ''}
+          />
+        </button>
+      )}
+    </div>
+  );
+
   return (
     <div className="space-y-3 sm:space-y-4">
+      {/* Mobile: Exercise selector directly below Category */}
+      <div className="sm:hidden">{selectorBlock}</div>
+
       {/* CONTROLS BAR (Sky Theme) */}
       <div className="bg-gradient-to-br from-zinc-900 via-sky-950/35 to-zinc-900 border border-sky-500/30 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -627,56 +682,8 @@ export default function PolyrhythmInteractiveView({
           </div>
         </div>
 
-        {/* Selector + Favorite */}
-        <div className="flex items-center gap-2">
-          <div className="relative flex-1 min-w-0">
-            <select
-              value={exercise.id}
-              onChange={(e) => {
-                const found = items.find((ex) => ex.id === e.target.value);
-                if (found) {
-                  setSelectedId(found.id);
-                  setBpm(found.defaultBpm);
-                }
-              }}
-              className="w-full h-11 bg-zinc-950 border border-zinc-800 rounded-xl pl-3.5 pr-9 text-sm sm:text-base font-extrabold text-white focus:outline-none focus:ring-2 focus:ring-sky-500 appearance-none truncate"
-            >
-              {items.map((ex) => (
-                <option key={ex.id} value={ex.id}>
-                  {ex.name}
-                  {favoriteIds.includes(ex.id) ? ' ♥' : ''}
-                </option>
-              ))}
-            </select>
-            <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-zinc-400">
-              <svg className="fill-current h-4 w-4" viewBox="0 0 20 20">
-                <path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" />
-              </svg>
-            </div>
-          </div>
-
-          {onToggleFavorite && (
-            <button
-              type="button"
-              onClick={(e) => {
-                e.stopPropagation();
-                onToggleFavorite(exercise.id);
-              }}
-              className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
-                favoriteIds.includes(exercise.id)
-                  ? 'bg-red-500/15 border-red-500/40 text-red-500'
-                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
-              }`}
-              title={favoriteIds.includes(exercise.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
-              aria-label={favoriteIds.includes(exercise.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
-            >
-              <Heart
-                size={18}
-                className={favoriteIds.includes(exercise.id) ? 'fill-red-500 text-red-500' : ''}
-              />
-            </button>
-          )}
-        </div>
+        {/* Desktop: Selector + Favorite */}
+        <div className="hidden sm:block">{selectorBlock}</div>
 
         {/* Transport & BPM */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
