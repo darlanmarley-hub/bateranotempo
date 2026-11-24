@@ -9,7 +9,9 @@ import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
 import Rudiments40ScoreView from './Rudiments40ScoreView';
+import ReadingInteractiveView from './ReadingInteractiveView';
 import { PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
+import { READING_EXERCISES } from '../data/readingStudies';
 
 export interface Rudiment {
   id: string;
@@ -1531,10 +1533,10 @@ export default function RudimentsView({
               }}
               className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
             >
-              <option value="rudiments">40 Rudimentos</option>
-              <option value="polyrhythms">Aquecimento e Polirritmia</option>
-              <option value="reading">Leitura</option>
-              <option value="paradiddles">ESTUDOS Paradiddles Singles</option>
+              <option value="rudiments" className="text-amber-400 font-bold">40 Rudimentos</option>
+              <option value="polyrhythms" className="text-sky-400 font-bold">Aquecimento e Polirritmia</option>
+              <option value="reading" className="text-rose-400 font-bold">Leitura</option>
+              <option value="paradiddles" className="text-blue-400 font-bold">ESTUDOS Paradiddles Singles</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
               <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
               <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
@@ -1546,7 +1548,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'paradiddles' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1571,6 +1573,10 @@ export default function RudimentsView({
                         id: r.id,
                         name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
                       })),
+                      ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                        id: r.id,
+                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                      })),
                       ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
                     ]
                   : activeCategory === 'polyrhythms'
@@ -1592,6 +1598,12 @@ export default function RudimentsView({
 
       {activeCategory === 'rudiments' ? (
         <Rudiments40ScoreView
+          theme="rudiments"
+          favoriteIds={favoriteStudies}
+          onToggleFavorite={toggleFavorite}
+        />
+      ) : activeCategory === 'reading' ? (
+        <ReadingInteractiveView
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
@@ -1620,6 +1632,18 @@ export default function RudimentsView({
               </div>
             )}
             {activeCategory === 'favorites' && (() => {
+              const favReading = READING_EXERCISES.find(r => r.id === selectedRudimentId);
+              if (favReading) {
+                return (
+                  <ReadingInteractiveView
+                    key={favReading.id}
+                    items={[favReading]}
+                    badge="FAVORITO"
+                    favoriteIds={favoriteStudies}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                );
+              }
               const favScore =
                 PAS_40_RUDIMENTS.find(r => r.id === selectedRudimentId) ||
                 PARADIDDLES_SINGLES_STUDIES.find(r => r.id === selectedRudimentId);
@@ -1629,7 +1653,7 @@ export default function RudimentsView({
                   <Rudiments40ScoreView
                     key={favScore.id}
                     items={[favScore]}
-                    theme={isParadiddleSingle ? 'paradiddles' : 'default'}
+                    theme={isParadiddleSingle ? 'paradiddles' : 'rudiments'}
                     favoriteIds={favoriteStudies}
                     onToggleFavorite={toggleFavorite}
                   />

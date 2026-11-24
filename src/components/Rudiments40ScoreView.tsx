@@ -19,6 +19,7 @@ import {
   type PasRudiment,
 } from '../data/pas40Rudiments';
 import {
+  playBpmStepBeep,
   playMetronomeClick,
   triggerRudimentAudioStep,
 } from '../utils/acousticDrumSynth';
@@ -35,7 +36,7 @@ export interface RudimentsScoreViewProps {
   title?: string;
   subtitle?: string;
   planLabel?: string;
-  theme?: 'default' | 'paradiddles';
+  theme?: 'default' | 'rudiments' | 'paradiddles' | 'inward' | 'reading';
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
 }
@@ -366,9 +367,15 @@ export default function Rudiments40ScoreView({
 
   const [tsTop, tsBottom] = rudiment.timeSignature.split('/');
   const cardSurfaceClass =
-    theme === 'paradiddles'
-      ? 'bg-gradient-to-br from-slate-900 via-sky-950/40 to-zinc-900 border border-sky-500/30'
-      : 'bg-zinc-900 border border-zinc-800';
+    theme === 'rudiments'
+      ? 'bg-gradient-to-br from-zinc-900 via-amber-950/30 to-zinc-900 border border-amber-500/30'
+      : theme === 'paradiddles'
+        ? 'bg-gradient-to-br from-slate-900 via-sky-950/40 to-zinc-900 border border-sky-500/30'
+        : theme === 'inward'
+          ? 'bg-gradient-to-br from-zinc-900 via-purple-950/35 to-zinc-900 border border-purple-500/30'
+          : theme === 'reading'
+            ? 'bg-gradient-to-br from-zinc-900 via-rose-950/35 to-zinc-900 border border-rose-500/30'
+            : 'bg-zinc-900 border border-zinc-800';
 
   return (
     <div className="space-y-3 sm:space-y-4">
@@ -464,7 +471,11 @@ export default function Rudiments40ScoreView({
           <div className="flex items-center gap-2 bg-zinc-950 border border-zinc-800 rounded-xl px-2.5 py-1.5 flex-1 sm:flex-initial justify-between sm:justify-start">
             <button
               type="button"
-              onClick={() => setBpm((b) => Math.max(40, b - 5))}
+              onClick={async () => {
+                setBpm((b) => Math.max(20, b - 1));
+                const ctx = await ensureAudioContext();
+                playBpmStepBeep(ctx, false);
+              }}
               className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 flex items-center justify-center"
               aria-label="Diminuir BPM"
             >
@@ -473,7 +484,7 @@ export default function Rudiments40ScoreView({
             <div className="flex items-center gap-2 min-w-[115px] sm:min-w-[145px]">
               <input
                 type="range"
-                min={40}
+                min={20}
                 max={200}
                 value={bpm}
                 onChange={(e) => setBpm(Number(e.target.value))}
@@ -485,7 +496,11 @@ export default function Rudiments40ScoreView({
             </div>
             <button
               type="button"
-              onClick={() => setBpm((b) => Math.min(200, b + 5))}
+              onClick={async () => {
+                setBpm((b) => Math.min(200, b + 1));
+                const ctx = await ensureAudioContext();
+                playBpmStepBeep(ctx, true);
+              }}
               className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-zinc-200 flex items-center justify-center"
               aria-label="Aumentar BPM"
             >

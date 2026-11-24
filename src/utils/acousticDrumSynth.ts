@@ -697,3 +697,24 @@ export const DRUM_INSTRUMENTS_LIST: DrumInstrumentId[] = [
   'hhfoot',
 ];
 
+/**
+ * Play a short subtle feedback beep when stepping BPM up or down.
+ */
+export function playBpmStepBeep(ctx: AudioContext, isIncrease: boolean): void {
+  const now = ctx.currentTime;
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(isIncrease ? 880 : 620, now);
+
+  gain.gain.setValueAtTime(0.08, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+  osc.connect(gain);
+  gain.connect(ctx.destination);
+
+  osc.start(now);
+  osc.stop(now + 0.045);
+}
+
