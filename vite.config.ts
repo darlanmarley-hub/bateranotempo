@@ -68,19 +68,35 @@ function mediaProxyPlugin() {
   };
 }
 
+function versionJsonPlugin(buildId: string) {
+  return {
+    name: 'version-json-plugin',
+    generateBundle(this: any) {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ buildId }),
+      });
+    },
+  };
+}
+
 export default defineConfig(({mode}) => {
   const env = loadEnv(mode, '.', '');
+  const appBuildId = process.env.VERCEL_GIT_COMMIT_SHA || Date.now().toString();
   return {
     plugins: [
       react(), 
       tailwindcss(),
       mediaProxyPlugin(),
+      versionJsonPlugin(appBuildId),
       VitePWA({
         registerType: 'autoUpdate',
         injectRegister: 'auto',
         includeAssets: ['batera-icon-gold.png'],
         workbox: {
           maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+          globIgnores: ['**/version.json'],
         },
         devOptions: {
           enabled: false
@@ -111,6 +127,7 @@ export default defineConfig(({mode}) => {
     ],
     define: {
       'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY),
+      __APP_BUILD_ID__: JSON.stringify(appBuildId),
     },
     resolve: {
       alias: {

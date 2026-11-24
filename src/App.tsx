@@ -43,6 +43,43 @@ export default function App() {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentBeat, setCurrentBeat] = useState(0);
   const [showUpdateNotice, setShowUpdateNotice] = useState(false);
+  const [hasNewVersion, setHasNewVersion] = useState(false);
+
+  // Check for new Git/deploy version via /version.json (in production)
+  useEffect(() => {
+    if (!import.meta.env.PROD || typeof __APP_BUILD_ID__ === 'undefined') return;
+    let cancelled = false;
+
+    const checkForUpdates = async () => {
+      try {
+        const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+        if (!res.ok) return;
+        const data = await res.json();
+        if (!cancelled && data?.buildId && data.buildId !== __APP_BUILD_ID__) {
+          setHasNewVersion(true);
+          setShowUpdateNotice(true);
+        }
+      } catch {
+        // Ignore offline/network errors
+      }
+    };
+
+    checkForUpdates();
+    const intervalId = window.setInterval(checkForUpdates, 3 * 60 * 1000);
+    const onFocus = () => checkForUpdates();
+    const onVisibility = () => {
+      if (document.visibilityState === 'visible') checkForUpdates();
+    };
+    window.addEventListener('focus', onFocus);
+    document.addEventListener('visibilitychange', onVisibility);
+
+    return () => {
+      cancelled = true;
+      window.clearInterval(intervalId);
+      window.removeEventListener('focus', onFocus);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
 
   // Check 7 days since last Recarregar App / visit
   useEffect(() => {
@@ -73,9 +110,17 @@ export default function App() {
     setActiveTab('profile');
   };
 
-  const handleReloadNow = () => {
+  const handleReloadNow = async () => {
     try {
       safeStorage.setItem('batera_last_visit', Date.now().toString());
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map((k) => caches.delete(k)));
+      }
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) await reg.update();
+      }
     } catch (e) { }
     window.location.reload();
   };
@@ -1089,8 +1134,8 @@ export default function App() {
         </div>
       )}
 
-      {/* UPDATE REMINDER MODAL OVER METRONOME */}
-      {showUpdateNotice && activeTab === 'metronome' && (
+      {/* UPDATE REMINDER / NEW DEPLOY MODAL */}
+      {showUpdateNotice && (hasNewVersion || activeTab === 'metronome') && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-md animate-fade-in">
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full text-center shadow-2xl shadow-yellow-500/10 relative overflow-hidden flex flex-col items-center">
             <button
@@ -1105,10 +1150,20 @@ export default function App() {
               <RefreshCw size={28} />
             </div>
 
-            <h3 className="text-xl font-bold text-white mb-2">Aviso de Atualização</h3>
+            <h3 className="text-xl font-bold text-white mb-2">
+              {hasNewVersion ? 'Nova Atualização Disponível!' : 'Aviso de Atualização'}
+            </h3>
 
             <p className="text-zinc-300 text-sm leading-relaxed mb-6 font-medium">
-              Atualize sempre seu app, no menu <strong className="text-yellow-400">Perfil/Recarregar App</strong>
+              {hasNewVersion ? (
+                <>
+                  Uma nova versão do <strong className="text-yellow-400">Batera no Tempo</strong> acabou de ser lançada. Atualize agora para receber as novidades!
+                </>
+              ) : (
+                <>
+                  Atualize sempre seu app, no menu <strong className="text-yellow-400">Perfil/Recarregar App</strong>
+                </>
+              )}
             </p>
 
             <div className="w-full space-y-2.5">
