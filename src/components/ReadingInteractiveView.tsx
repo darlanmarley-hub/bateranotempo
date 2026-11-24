@@ -346,7 +346,7 @@ export default function ReadingInteractiveView({
           <path
             d="M2,0 L7,7 L2,13 L7,19 C3,21 2,24 5,27"
             fill="none"
-            stroke="#18181b"
+            stroke="#e4e4e7"
             strokeWidth="2.3"
             strokeLinecap="round"
             strokeLinejoin="round"
@@ -357,31 +357,31 @@ export default function ReadingInteractiveView({
     if (fig === '8') {
       return (
         <g>
-          <circle cx={cx - 2} cy={STAFF_Y - 5} r={2.8} fill="#18181b" />
+          <circle cx={cx - 2} cy={STAFF_Y - 5} r={2.8} fill="#e4e4e7" />
           <path
             d={`M${cx - 1},${STAFF_Y - 5} Q${cx + 4},${STAFF_Y - 6} ${cx + 5},${STAFF_Y - 10} L${cx - 1},${STAFF_Y + 9}`}
             fill="none"
-            stroke="#18181b"
+            stroke="#e4e4e7"
             strokeWidth="1.9"
             strokeLinecap="round"
           />
-          {dotted && <circle cx={cx + 8} cy={STAFF_Y - 5} r={2.2} fill="#18181b" />}
+          {dotted && <circle cx={cx + 8} cy={STAFF_Y - 5} r={2.2} fill="#e4e4e7" />}
         </g>
       );
     }
     // 16th or 32nd rest
     return (
       <g>
-        <circle cx={cx - 2} cy={STAFF_Y - 7} r={2.5} fill="#18181b" />
-        <circle cx={cx - 3.5} cy={STAFF_Y + 1} r={2.5} fill="#18181b" />
+        <circle cx={cx - 2} cy={STAFF_Y - 7} r={2.5} fill="#e4e4e7" />
+        <circle cx={cx - 3.5} cy={STAFF_Y + 1} r={2.5} fill="#e4e4e7" />
         <path
           d={`M${cx - 1},${STAFF_Y - 7} Q${cx + 3},${STAFF_Y - 8} ${cx + 4},${STAFF_Y - 11} L${cx - 2},${STAFF_Y + 11}`}
           fill="none"
-          stroke="#18181b"
+          stroke="#e4e4e7"
           strokeWidth="1.8"
           strokeLinecap="round"
         />
-        {dotted && <circle cx={cx + 8} cy={STAFF_Y - 5} r={2.2} fill="#18181b" />}
+        {dotted && <circle cx={cx + 8} cy={STAFF_Y - 5} r={2.2} fill="#e4e4e7" />}
       </g>
     );
   };
@@ -472,7 +472,7 @@ export default function ReadingInteractiveView({
                     rx={5.3}
                     ry={3.9}
                     transform={`rotate(-18 ${cx} ${STAFF_Y})`}
-                    fill={isActive ? '#e11d48' : '#18181b'}
+                    fill={isActive ? '#e11d48' : '#e4e4e7'}
                   />
                   {/* Augmentation dot */}
                   {nt.dotted && (
@@ -480,7 +480,7 @@ export default function ReadingInteractiveView({
                       cx={cx + 9.2}
                       cy={STAFF_Y - 3.5}
                       r={2.1}
-                      fill={isActive ? '#e11d48' : '#18181b'}
+                      fill={isActive ? '#e11d48' : '#e4e4e7'}
                     />
                   )}
                   {/* Stem */}
@@ -489,7 +489,7 @@ export default function ReadingInteractiveView({
                     y1={STAFF_Y - 1}
                     x2={stemX}
                     y2={STEM_TOP_Y}
-                    stroke={isActive ? '#e11d48' : '#18181b'}
+                    stroke={isActive ? '#e11d48' : '#e4e4e7'}
                     strokeWidth={1.7}
                   />
                   {/* Single flag if unbeamed 8th/16th/32nd */}
@@ -497,7 +497,7 @@ export default function ReadingInteractiveView({
                     <path
                       d={`M${stemX},${STEM_TOP_Y} Q${stemX + 8},${STEM_TOP_Y + 6} ${stemX + 6},${STEM_TOP_Y + 14}`}
                       fill="none"
-                      stroke={isActive ? '#e11d48' : '#18181b'}
+                      stroke={isActive ? '#e11d48' : '#e4e4e7'}
                       strokeWidth={1.9}
                       strokeLinecap="round"
                     />
@@ -507,7 +507,7 @@ export default function ReadingInteractiveView({
                     <path
                       d={`M${cx - 5},${STEM_TOP_Y - 14} L${cx + 5},${STEM_TOP_Y - 10} L${cx - 5},${STEM_TOP_Y - 6}`}
                       fill="none"
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={1.8}
                       strokeLinecap="round"
                       strokeLinejoin="round"
@@ -520,7 +520,7 @@ export default function ReadingInteractiveView({
                         noteIdx < notes.length - 1 ? positions[noteIdx + 1] - 3 : beatX + beatW + 10
                       },${STAFF_Y + 8}`}
                       fill="none"
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={1.5}
                     />
                   )}
@@ -545,7 +545,7 @@ export default function ReadingInteractiveView({
                 y={STEM_TOP_Y}
                 width={xEnd - xStart + 1.6}
                 height={3.6}
-                fill="#18181b"
+                fill="#e4e4e7"
               />
               {/* Secondary & tertiary beams (level 1 = 16th, level 2 = 32nd) */}
               {Array.from({ length: maxBeams - 1 }, (_, levelIdx) => {
@@ -575,7 +575,7 @@ export default function ReadingInteractiveView({
                           y={yBeam}
                           width={stubW}
                           height={3.2}
-                          fill="#18181b"
+                          fill="#e4e4e7"
                         />
                       );
                     } else {
@@ -586,7 +586,7 @@ export default function ReadingInteractiveView({
                           y={yBeam}
                           width={ex - sx + 1.6}
                           height={3.2}
-                          fill="#18181b"
+                          fill="#e4e4e7"
                         />
                       );
                     }
@@ -612,7 +612,7 @@ export default function ReadingInteractiveView({
                   positions[positions.length - 1] + 6
                 },${STEM_TOP_Y - 6}`}
                 fill="none"
-                stroke="#18181b"
+                stroke="#e4e4e7"
                 strokeWidth={1.3}
               />
             )}
@@ -623,7 +623,7 @@ export default function ReadingInteractiveView({
               fontSize="12"
               fontWeight="800"
               fontStyle="italic"
-              fill="#18181b"
+              fill="#e4e4e7"
             >
               {beatData.tuplet}
             </text>
@@ -643,7 +643,7 @@ export default function ReadingInteractiveView({
               fontSize="11"
               fontWeight="800"
               fontStyle="italic"
-              fill="#18181b"
+              fill="#e4e4e7"
             >
               {notes[indices[0]].subTuplet}
             </text>
@@ -685,7 +685,7 @@ export default function ReadingInteractiveView({
             >
               {items.map((ex) => (
                 <option key={ex.id} value={ex.id}>
-                  #{ex.number.toString().padStart(2, '0')} — {ex.name} ({ex.ptName})
+                  {ex.name}
                   {favoriteIds.includes(ex.id) ? ' ♥' : ''}
                 </option>
               ))}
@@ -840,22 +840,22 @@ export default function ReadingInteractiveView({
         </div>
       </div>
 
-      {/* SHEET MUSIC CARD (Vertical Mobile-Friendly — tap to play/stop) */}
+      {/* SHEET MUSIC CARD (Vertical Mobile-Friendly — sem background branco, integrado ao tema escuro) */}
       <div
         onClick={handleTogglePlay}
-        className="relative bg-white rounded-2xl sm:rounded-3xl p-3 sm:p-6 shadow-xl border border-zinc-200 max-w-md sm:max-w-3xl mx-auto w-full cursor-pointer"
+        className="relative rounded-2xl sm:rounded-3xl p-2 sm:p-4 max-w-md sm:max-w-3xl mx-auto w-full cursor-pointer"
       >
         <div className="w-full space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-2 mb-2">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2 mb-2">
             <div>
-              <h4 className="text-sm sm:text-lg font-black text-zinc-900">
-                {exercise.name} — {exercise.ptName}
+              <h4 className="text-sm sm:text-lg font-black text-white">
+                {exercise.name}
               </h4>
-              <p className="text-[11px] sm:text-xs text-zinc-500 font-semibold">
-                Compasso {exercise.timeSignature} • Andamento sugerido: {exercise.defaultBpm} BPM
+              <p className="text-[11px] sm:text-xs text-zinc-400 font-semibold">
+                Compasso {exercise.timeSignature} • {exercise.defaultBpm} BPM
               </p>
             </div>
-            <span className="text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-100 text-rose-700 shrink-0">
+            <span className="text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 shrink-0">
               {exercise.lines.length} linhas
             </span>
           </div>
@@ -884,7 +884,7 @@ export default function ReadingInteractiveView({
                   y1={STAFF_Y}
                   x2={SVG_W - 16}
                   y2={STAFF_Y}
-                  stroke="#52525b"
+                  stroke="#71717a"
                   strokeWidth={1.3}
                 />
 
@@ -894,7 +894,7 @@ export default function ReadingInteractiveView({
                   y1={STAFF_Y - 18}
                   x2={16}
                   y2={STAFF_Y + 18}
-                  stroke="#18181b"
+                  stroke="#e4e4e7"
                   strokeWidth={line.repeat ? 3 : 1.8}
                 />
                 {line.repeat && (
@@ -904,11 +904,11 @@ export default function ReadingInteractiveView({
                       y1={STAFF_Y - 18}
                       x2={21}
                       y2={STAFF_Y + 18}
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={1.3}
                     />
-                    <circle cx={27} cy={STAFF_Y - 7} r={2.2} fill="#18181b" />
-                    <circle cx={27} cy={STAFF_Y + 7} r={2.2} fill="#18181b" />
+                    <circle cx={27} cy={STAFF_Y - 7} r={2.2} fill="#e4e4e7" />
+                    <circle cx={27} cy={STAFF_Y + 7} r={2.2} fill="#e4e4e7" />
                   </>
                 )}
 
@@ -921,7 +921,7 @@ export default function ReadingInteractiveView({
                       textAnchor="middle"
                       fontSize="19"
                       fontWeight="900"
-                      fill="#18181b"
+                      fill="#e4e4e7"
                     >
                       {num}
                     </text>
@@ -931,7 +931,7 @@ export default function ReadingInteractiveView({
                       textAnchor="middle"
                       fontSize="19"
                       fontWeight="900"
-                      fill="#18181b"
+                      fill="#e4e4e7"
                     >
                       {den}
                     </text>
@@ -946,14 +946,14 @@ export default function ReadingInteractiveView({
                 {/* Right barline / repeat end / final double bar */}
                 {line.repeat ? (
                   <>
-                    <circle cx={SVG_W - 27} cy={STAFF_Y - 7} r={2.2} fill="#18181b" />
-                    <circle cx={SVG_W - 27} cy={STAFF_Y + 7} r={2.2} fill="#18181b" />
+                    <circle cx={SVG_W - 27} cy={STAFF_Y - 7} r={2.2} fill="#e4e4e7" />
+                    <circle cx={SVG_W - 27} cy={STAFF_Y + 7} r={2.2} fill="#e4e4e7" />
                     <line
                       x1={SVG_W - 21}
                       y1={STAFF_Y - 18}
                       x2={SVG_W - 21}
                       y2={STAFF_Y + 18}
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={1.3}
                     />
                     <line
@@ -961,7 +961,7 @@ export default function ReadingInteractiveView({
                       y1={STAFF_Y - 18}
                       x2={SVG_W - 16}
                       y2={STAFF_Y + 18}
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={3}
                     />
                   </>
@@ -972,7 +972,7 @@ export default function ReadingInteractiveView({
                       y1={STAFF_Y - 18}
                       x2={SVG_W - 22}
                       y2={STAFF_Y + 18}
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={1.4}
                     />
                     <line
@@ -980,7 +980,7 @@ export default function ReadingInteractiveView({
                       y1={STAFF_Y - 18}
                       x2={SVG_W - 16}
                       y2={STAFF_Y + 18}
-                      stroke="#18181b"
+                      stroke="#e4e4e7"
                       strokeWidth={3.5}
                     />
                   </>
@@ -990,7 +990,7 @@ export default function ReadingInteractiveView({
                     y1={STAFF_Y - 18}
                     x2={SVG_W - 16}
                     y2={STAFF_Y + 18}
-                    stroke="#18181b"
+                    stroke="#e4e4e7"
                     strokeWidth={1.8}
                   />
                 )}

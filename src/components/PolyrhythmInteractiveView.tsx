@@ -501,12 +501,12 @@ export default function PolyrhythmInteractiveView({
           if (nt.isRest) {
             return (
               <g key={idx}>
-                <circle cx={cx - 2} cy={staffY - 7} r={2.3} fill="#18181b" />
-                <circle cx={cx - 3.5} cy={staffY + 1} r={2.3} fill="#18181b" />
+                <circle cx={cx - 2} cy={staffY - 7} r={2.3} fill="#e4e4e7" />
+                <circle cx={cx - 3.5} cy={staffY + 1} r={2.3} fill="#e4e4e7" />
                 <path
                   d={`M${cx - 1},${staffY - 7} Q${cx + 3},${staffY - 8} ${cx + 4},${staffY - 11} L${cx - 2},${staffY + 11}`}
                   fill="none"
-                  stroke="#18181b"
+                  stroke="#e4e4e7"
                   strokeWidth="1.8"
                   strokeLinecap="round"
                 />
@@ -523,17 +523,17 @@ export default function PolyrhythmInteractiveView({
                 rx={5.3}
                 ry={3.9}
                 transform={`rotate(-18 ${cx} ${staffY})`}
-                fill={isActive ? dotColor : '#18181b'}
+                fill={isActive ? dotColor : '#e4e4e7'}
               />
               {nt.dotted && (
-                <circle cx={cx + 9.2} cy={staffY - 3.5} r={2.1} fill="#18181b" />
+                <circle cx={cx + 9.2} cy={staffY - 3.5} r={2.1} fill="#e4e4e7" />
               )}
               <line
                 x1={stemX}
                 y1={staffY - 1}
                 x2={stemX}
                 y2={stemTopY}
-                stroke={isActive ? dotColor : '#18181b'}
+                stroke={isActive ? dotColor : '#e4e4e7'}
                 strokeWidth={1.8}
               />
               {isActive && <circle cx={cx} cy={staffY + 14} r={4.4} fill={dotColor} />}
@@ -547,7 +547,7 @@ export default function PolyrhythmInteractiveView({
           const maxB = Math.max(...beamedIndices.map((i) => beamCount(notes[i].fig)));
           return (
             <g>
-              <rect x={sx - 0.8} y={stemTopY} width={ex - sx + 1.6} height={3.6} fill="#18181b" />
+              <rect x={sx - 0.8} y={stemTopY} width={ex - sx + 1.6} height={3.6} fill="#e4e4e7" />
               {maxB >= 2 &&
                 (() => {
                   const y2 = stemTopY + 5.6;
@@ -570,7 +570,7 @@ export default function PolyrhythmInteractiveView({
                             y={y2}
                             width={stubW}
                             height={3.2}
-                            fill="#18181b"
+                            fill="#e4e4e7"
                           />
                         );
                       } else {
@@ -581,7 +581,7 @@ export default function PolyrhythmInteractiveView({
                             y={y2}
                             width={rx2 - rx1 + 1.6}
                             height={3.2}
-                            fill="#18181b"
+                            fill="#e4e4e7"
                           />
                         );
                       }
@@ -602,7 +602,7 @@ export default function PolyrhythmInteractiveView({
             fontSize="12"
             fontWeight="800"
             fontStyle="italic"
-            fill="#18181b"
+            fill="#e4e4e7"
           >
             {beat.tuplet}
           </text>
@@ -643,7 +643,7 @@ export default function PolyrhythmInteractiveView({
             >
               {items.map((ex) => (
                 <option key={ex.id} value={ex.id}>
-                  #{ex.number.toString().padStart(2, '0')} — {ex.name} ({ex.ptName})
+                  {ex.name}
                   {favoriteIds.includes(ex.id) ? ' ♥' : ''}
                 </option>
               ))}
@@ -812,18 +812,18 @@ export default function PolyrhythmInteractiveView({
         </div>
       </div>
 
-      {/* SHEET MUSIC CARD (tap to play/stop) */}
+      {/* SHEET MUSIC CARD (sem background branco, integrado ao tema escuro) */}
       <div
         onClick={handleTogglePlay}
-        className="relative bg-white rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-xl border border-zinc-200 cursor-pointer"
+        className="relative rounded-2xl sm:rounded-3xl p-2 sm:p-4 cursor-pointer"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-200 pb-3 mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3 mb-4">
           <div>
-            <h4 className="text-base sm:text-lg font-black text-zinc-900">
-              {exercise.name} — {exercise.ptName}
+            <h4 className="text-base sm:text-lg font-black text-white">
+              {exercise.name}
             </h4>
-            <p className="text-xs text-zinc-500 font-semibold">
-              Andamento sugerido: {exercise.defaultBpm} BPM • Toque na partitura para tocar/parar
+            <p className="text-xs text-zinc-400 font-semibold">
+              {exercise.defaultBpm} BPM • Toque na partitura para tocar/parar
             </p>
           </div>
           {exercise.mode === 'dual' && lockedRowIdx !== null && (
@@ -833,7 +833,7 @@ export default function PolyrhythmInteractiveView({
                 e.stopPropagation();
                 setLockedRowIdx(null);
               }}
-              className="px-3 py-1 rounded-full bg-sky-100 text-sky-700 text-xs font-extrabold flex items-center gap-1 hover:bg-sky-200"
+              className="px-3 py-1 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-xs font-extrabold flex items-center gap-1 hover:bg-sky-500/30"
             >
               <Repeat size={12} />
               Loop Linha {lockedRowIdx + 1} (Desativar)
@@ -893,8 +893,8 @@ export default function PolyrhythmInteractiveView({
                           }}
                           className={`rounded-xl border p-1.5 sm:p-2 transition-colors ${
                             isGroupActive
-                              ? 'bg-sky-50 border-sky-400 shadow-sm'
-                              : 'bg-zinc-50 border-zinc-200'
+                              ? 'bg-sky-500/15 border-sky-400 shadow-sm'
+                              : 'bg-transparent border-zinc-800/80'
                           }`}
                         >
                           <svg viewBox="0 0 210 68" className="w-full h-14 sm:h-16 block select-none">
@@ -910,21 +910,21 @@ export default function PolyrhythmInteractiveView({
                                     rx={5.3}
                                     ry={3.8}
                                     transform={`rotate(-18 ${cx} 44)`}
-                                    fill={isActive ? '#0284c7' : '#18181b'}
+                                    fill={isActive ? '#0284c7' : '#e4e4e7'}
                                   />
                                   <line
                                     x1={cx + 4.8}
                                     y1={43}
                                     x2={cx + 4.8}
                                     y2={14}
-                                    stroke={isActive ? '#0284c7' : '#18181b'}
+                                    stroke={isActive ? '#0284c7' : '#e4e4e7'}
                                     strokeWidth={1.8}
                                   />
                                   {isQ && (
                                     <path
                                       d={`M${cx - 5},4 L${cx + 5},8 L${cx - 5},12`}
                                       fill="none"
-                                      stroke="#18181b"
+                                      stroke="#e4e4e7"
                                       strokeWidth={1.8}
                                       strokeLinecap="round"
                                     />
@@ -943,8 +943,8 @@ export default function PolyrhythmInteractiveView({
                               );
                             })}
                             {/* Double beam across first 4 notes */}
-                            <rect x={26} y={14} width={97.5} height={3.5} fill="#18181b" />
-                            <rect x={26} y={20} width={97.5} height={3.2} fill="#18181b" />
+                            <rect x={26} y={14} width={97.5} height={3.5} fill="#e4e4e7" />
+                            <rect x={26} y={20} width={97.5} height={3.2} fill="#e4e4e7" />
                           </svg>
                         </div>
                       );
@@ -960,12 +960,12 @@ export default function PolyrhythmInteractiveView({
         {exercise.mode === 'dual' && exercise.rows && (
           <div className="space-y-2">
             {/* Column headers */}
-            <div className="grid grid-cols-[1fr_2px_1fr] items-center pb-2 border-b border-zinc-200 text-center">
-              <span className="text-xs sm:text-sm font-black text-rose-600 uppercase tracking-wider">
+            <div className="grid grid-cols-[1fr_2px_1fr] items-center pb-2 border-b border-zinc-800 text-center">
+              <span className="text-xs sm:text-sm font-black text-rose-400 uppercase tracking-wider">
                 {invertHands ? 'Mão Direita' : 'Mão Esquerda'}
               </span>
-              <div className="h-4 bg-zinc-300" />
-              <span className="text-xs sm:text-sm font-black text-sky-600 uppercase tracking-wider">
+              <div className="h-4 bg-zinc-700" />
+              <span className="text-xs sm:text-sm font-black text-sky-400 uppercase tracking-wider">
                 {invertHands ? 'Mão Esquerda' : 'Mão Direita'}
               </span>
             </div>
@@ -983,12 +983,12 @@ export default function PolyrhythmInteractiveView({
               return (
                 <React.Fragment key={rowIdx}>
                   {showInvertHeader && (
-                    <div className="grid grid-cols-[1fr_2px_1fr] items-center pt-4 pb-1 border-t-2 border-dashed border-zinc-300 text-center">
-                      <span className="text-xs font-black text-rose-600 uppercase tracking-wider">
+                    <div className="grid grid-cols-[1fr_2px_1fr] items-center pt-4 pb-1 border-t-2 border-dashed border-zinc-700 text-center">
+                      <span className="text-xs font-black text-rose-400 uppercase tracking-wider">
                         {invertHands ? row.rightLabel : row.leftLabel} (Inversão)
                       </span>
-                      <div className="h-4 bg-zinc-300" />
-                      <span className="text-xs font-black text-sky-600 uppercase tracking-wider">
+                      <div className="h-4 bg-zinc-700" />
+                      <span className="text-xs font-black text-sky-400 uppercase tracking-wider">
                         {invertHands ? row.leftLabel : row.rightLabel} (Inversão)
                       </span>
                     </div>
@@ -1000,10 +1000,10 @@ export default function PolyrhythmInteractiveView({
                     }}
                     className={`relative w-full grid grid-cols-[1fr_2px_1fr] items-center rounded-xl border px-2 py-1 transition-all text-left ${
                       isRowActive
-                        ? 'bg-sky-50 border-sky-400 shadow-sm'
+                        ? 'bg-sky-500/15 border-sky-400 shadow-sm'
                         : isRowLocked
-                          ? 'bg-amber-50 border-amber-400'
-                          : 'bg-zinc-50/70 border-zinc-200 hover:border-sky-300'
+                          ? 'bg-amber-500/15 border-amber-400'
+                          : 'bg-transparent border-zinc-800/80 hover:border-sky-500/50'
                     }`}
                   >
                     <button
@@ -1030,7 +1030,7 @@ export default function PolyrhythmInteractiveView({
                         '#e11d48'
                       )}
                     </div>
-                    <div className="h-12 bg-zinc-300" />
+                    <div className="h-12 bg-zinc-700" />
                     <div className="px-1">
                       {renderBeatSvg(
                         rightBeat,

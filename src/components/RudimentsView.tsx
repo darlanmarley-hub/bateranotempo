@@ -1577,11 +1577,11 @@ export default function RudimentsView({
                       })),
                       ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
                         id: r.id,
-                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name} (${r.ptName})`,
+                        name: r.name,
                       })),
                       ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
                         id: p.id,
-                        name: `#${p.number.toString().padStart(2, '0')} — ${p.name} (${p.ptName})`,
+                        name: p.name,
                       })),
                       ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
                     ]
