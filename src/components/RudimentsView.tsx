@@ -14,6 +14,7 @@ import PolyrhythmInteractiveView from './PolyrhythmInteractiveView';
 import { PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
 import { READING_EXERCISES } from '../data/readingStudies';
 import { POLYRHYTHM_EXERCISES } from '../data/polyrhythmStudies';
+import { WARMUP_EXERCISES } from '../data/warmupStudies';
 
 export interface Rudiment {
   id: string;
@@ -876,7 +877,7 @@ export default function RudimentsView({
   setIsMetronomePlaying,
   onNavigateToMetronome,
 }: RudimentsViewProps = {}) {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals'>('rudiments');
   
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -1536,7 +1537,8 @@ export default function RudimentsView({
               className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
             >
               <option value="rudiments" className="text-amber-400 font-bold">40 Rudimentos</option>
-              <option value="polyrhythms" className="text-sky-400 font-bold">Aquecimento e Polirritmia</option>
+              <option value="warmup" className="text-sky-400 font-bold">Aquecimento</option>
+              <option value="polyrhythms" className="text-teal-400 font-bold">Polirritmia</option>
               <option value="reading" className="text-rose-400 font-bold">Leitura Rítmica</option>
               <option value="paradiddles" className="text-blue-400 font-bold">Paradiddles Singles</option>
               <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
@@ -1550,7 +1552,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1578,6 +1580,10 @@ export default function RudimentsView({
                       ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
                         id: r.id,
                         name: r.name,
+                      })),
+                      ...WARMUP_EXERCISES.filter(w => favoriteStudies.includes(w.id)).map(w => ({
+                        id: w.id,
+                        name: w.name,
                       })),
                       ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
                         id: p.id,
@@ -1608,8 +1614,21 @@ export default function RudimentsView({
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
+      ) : activeCategory === 'warmup' ? (
+        <PolyrhythmInteractiveView
+          items={WARMUP_EXERCISES}
+          badge="10 ESTUDOS"
+          title="Aquecimento"
+          subtitle="10 exercícios progressivos para aquecimento de mãos com metrônomo e caixa acústica."
+          favoriteIds={favoriteStudies}
+          onToggleFavorite={toggleFavorite}
+        />
       ) : activeCategory === 'polyrhythms' ? (
         <PolyrhythmInteractiveView
+          items={POLYRHYTHM_EXERCISES}
+          badge="7 ESTUDOS"
+          title="Polirritmia"
+          subtitle="7 estudos interativos de independência e polirritmia com duas vozes e loop por linha."
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
@@ -1655,7 +1674,9 @@ export default function RudimentsView({
                   />
                 );
               }
-              const favPoly = POLYRHYTHM_EXERCISES.find(p => p.id === selectedRudimentId);
+              const favPoly =
+                WARMUP_EXERCISES.find(w => w.id === selectedRudimentId) ||
+                POLYRHYTHM_EXERCISES.find(p => p.id === selectedRudimentId);
               if (favPoly) {
                 return (
                   <PolyrhythmInteractiveView

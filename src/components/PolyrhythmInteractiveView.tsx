@@ -127,10 +127,16 @@ export default function PolyrhythmInteractiveView({
     }
   }, [items, selectedId]);
 
-  // Flatten warmup steps: 4 rows * 2 side-by-side columns (R left, L right) * 5 notes = 40 steps
+  // Flatten warmup steps dynamically from exercise.warmupPattern
+  const warmupNotesPerCell = useMemo(() => {
+    if (exercise.mode !== 'warmup' || !exercise.warmupPattern) return 0;
+    return exercise.warmupPattern.reduce((sum, bt) => sum + bt.notes.length, 0);
+  }, [exercise]);
+
   const warmupSteps = useMemo(() => {
-    if (exercise.mode !== 'warmup' || !exercise.warmupBlocks) return [];
-    const rowsCount = exercise.warmupBlocks[0]?.rows || 4;
+    if (exercise.mode !== 'warmup' || !exercise.warmupPattern) return [];
+    const rowsCount = exercise.warmupRows || 4;
+    const pattern = exercise.warmupPattern;
     const list: Array<{
       globalIdx: number;
       blockIdx: number;
@@ -147,22 +153,22 @@ export default function PolyrhythmInteractiveView({
     for (let rowIdx = 0; rowIdx < rowsCount; rowIdx++) {
       for (let colIdx = 0; colIdx < 2; colIdx++) {
         const hand: 'R' | 'L' = colIdx === 0 ? 'R' : 'L';
-        // 4 sixteenth notes + 1 accented quarter note (2 beats total)
-        for (let noteIdx = 0; noteIdx < 5; noteIdx++) {
-          const isQuarter = noteIdx === 4;
-          list.push({
-            globalIdx: gIdx++,
-            blockIdx: 0,
-            rowIdx,
-            groupIdx: colIdx,
-            noteIdx,
-            hand,
-            dur: isQuarter ? 1 : 0.25,
-            accent: isQuarter,
-            isBeatStart: noteIdx === 0 || isQuarter,
-            isDownbeat: colIdx === 0 && noteIdx === 0,
+        pattern.forEach((bt, btIdx) => {
+          bt.notes.forEach((nt, nIdx) => {
+            list.push({
+              globalIdx: gIdx++,
+              blockIdx: 0,
+              rowIdx,
+              groupIdx: colIdx,
+              noteIdx: nIdx,
+              hand,
+              dur: nt.dur,
+              accent: Boolean(nt.accent),
+              isBeatStart: nIdx === 0,
+              isDownbeat: colIdx === 0 && btIdx === 0 && nIdx === 0,
+            });
           });
-        }
+        });
       }
     }
     return list;
@@ -849,13 +855,16 @@ export default function PolyrhythmInteractiveView({
         </div>
 
         {/* WARMUP MODE */}
-        {/* WARMUP MODE (Mão Direita | Mão Esquerda lado a lado como no vídeo) */}
-        {exercise.mode === 'warmup' && exercise.warmupBlocks && (() => {
-          const rowsCount = exercise.warmupBlocks[0]?.rows || 4;
+        {/* WARMUP MODE (Mão Direita | Mão Esquerda lado a lado) */}
+        {exercise.mode === 'warmup' && exercise.warmupPattern && (() => {
+          const rowsCount = exercise.warmupRows || 4;
+          const pattern = exercise.warmupPattern;
           const leftHand: 'R' | 'L' = invertHands ? 'L' : 'R';
           const rightHand: 'R' | 'L' = invertHands ? 'R' : 'L';
           const leftColor = leftHand === 'R' ? '#dc2626' : '#15803d';
           const rightColor = rightHand === 'R' ? '#dc2626' : '#15803d';
+          const cellW = pattern.length * 105;
+          const beatW = cellW / pattern.length;
 
           return (
             <div className="space-y-2.5">
@@ -879,18 +888,21 @@ export default function PolyrhythmInteractiveView({
                 </div>
               </div>
 
-              {/* 4 rows x 2 side-by-side columns */}
+              {/* Rows x 2 side-by-side columns */}
               <div className="space-y-2">
                 {Array.from({ length: rowsCount }).map((_, rowIdx) => (
                   <div key={rowIdx} className="grid grid-cols-2 gap-2 sm:gap-3">
                     {[0, 1].map((colIdx) => {
                       const displayHand = colIdx === 0 ? leftHand : rightHand;
                       const handColor = colIdx === 0 ? leftColor : rightColor;
-                      const baseGlobalIdx = rowIdx * 10 + colIdx * 5;
+                      const baseGlobalIdx = (rowIdx * 2 + colIdx) * warmupNotesPerCell;
                       const isGroupActive =
-                        activeWarmupIdx >= baseGlobalIdx && activeWarmupIdx < baseGlobalIdx + 5;
+                        activeWarmupIdx >= baseGlobalIdx &&
+                        activeWarmupIdx < baseGlobalIdx + warmupNotesPerCell;
                       const activeLocalNote = isGroupActive ? activeWarmupIdx - baseGlobalIdx : -1;
                       const flatGroupIdx = rowIdx * 2 + colIdx;
+
+                      let runningNoteOffset = 0;
 
                       return (
                         <div
@@ -904,54 +916,151 @@ export default function PolyrhythmInteractiveView({
                               : 'bg-transparent border-zinc-800/80'
                           }`}
                         >
-                          <svg viewBox="0 0 210 68" className="w-full h-14 sm:h-16 block select-none">
-                            {/* 4 sixteenth notes + 1 accented quarter note */}
-                            {[22, 54, 86, 118, 168].map((cx, nIdx) => {
-                              const isActive = activeLocalNote === nIdx;
-                              const isQ = nIdx === 4;
+                          <svg
+                            viewBox={`0 0 ${cellW} 74`}
+                            className="w-full h-14 sm:h-16 block select-none"
+                          >
+                            {pattern.map((bt, btIdx) => {
+                              const bx = btIdx * beatW;
+                              const startOffset = runningNoteOffset;
+                              runningNoteOffset += bt.notes.length;
+                              const pad = Math.min(16, beatW * 0.14);
+                              const usableW = Math.max(20, beatW - pad * 2);
+                              const totalDur = bt.notes.reduce((s, n) => s + n.dur, 0) || 1;
+                              const positions: number[] = [];
+                              let acc = 0;
+                              bt.notes.forEach((nt) => {
+                                if (bt.notes.length === 1) {
+                                  positions.push(bx + beatW / 2);
+                                } else {
+                                  positions.push(bx + pad + ((acc + nt.dur * 0.35) / totalDur) * usableW);
+                                }
+                                acc += nt.dur;
+                              });
+
+                              const beamedIndices = bt.notes
+                                .map((nt, i) => (!nt.isRest && nt.beam !== undefined ? i : -1))
+                                .filter((i) => i >= 0);
+
                               return (
-                                <g key={nIdx}>
-                                  <ellipse
-                                    cx={cx}
-                                    cy={44}
-                                    rx={5.3}
-                                    ry={3.8}
-                                    transform={`rotate(-18 ${cx} 44)`}
-                                    fill={isActive ? '#0284c7' : '#e4e4e7'}
-                                  />
-                                  <line
-                                    x1={cx + 4.8}
-                                    y1={43}
-                                    x2={cx + 4.8}
-                                    y2={14}
-                                    stroke={isActive ? '#0284c7' : '#e4e4e7'}
-                                    strokeWidth={1.8}
-                                  />
-                                  {isQ && (
-                                    <path
-                                      d={`M${cx - 5},4 L${cx + 5},8 L${cx - 5},12`}
-                                      fill="none"
-                                      stroke="#e4e4e7"
-                                      strokeWidth={1.8}
-                                      strokeLinecap="round"
-                                    />
+                                <g key={btIdx}>
+                                  {bt.notes.map((nt, nIdx) => {
+                                    const cx = positions[nIdx];
+                                    const stemX = cx + 4.8;
+                                    const isActive = activeLocalNote === startOffset + nIdx;
+                                    return (
+                                      <g key={nIdx}>
+                                        <ellipse
+                                          cx={cx}
+                                          cy={46}
+                                          rx={5.2}
+                                          ry={3.8}
+                                          transform={`rotate(-18 ${cx} 46)`}
+                                          fill={isActive ? '#0284c7' : '#e4e4e7'}
+                                        />
+                                        {nt.dotted && (
+                                          <circle cx={cx + 9} cy={42.5} r={2.1} fill="#e4e4e7" />
+                                        )}
+                                        <line
+                                          x1={stemX}
+                                          y1={45}
+                                          x2={stemX}
+                                          y2={17}
+                                          stroke={isActive ? '#0284c7' : '#e4e4e7'}
+                                          strokeWidth={1.8}
+                                        />
+                                        {nt.accent && (
+                                          <path
+                                            d={`M${cx - 5},6 L${cx + 5},10 L${cx - 5},14`}
+                                            fill="none"
+                                            stroke="#e4e4e7"
+                                            strokeWidth={1.8}
+                                            strokeLinecap="round"
+                                          />
+                                        )}
+                                        <text
+                                          x={cx}
+                                          y={64}
+                                          textAnchor="middle"
+                                          fontSize="12"
+                                          fontWeight="900"
+                                          fill={handColor}
+                                        >
+                                          {displayHand}
+                                        </text>
+                                      </g>
+                                    );
+                                  })}
+
+                                  {beamedIndices.length >= 2 && (() => {
+                                    const sx = positions[beamedIndices[0]] + 4.8;
+                                    const ex = positions[beamedIndices[beamedIndices.length - 1]] + 4.8;
+                                    const has16 = beamedIndices.some((i) => bt.notes[i].fig === '16');
+                                    return (
+                                      <g>
+                                        <rect x={sx - 0.8} y={17} width={ex - sx + 1.6} height={3.4} fill="#e4e4e7" />
+                                        {has16 &&
+                                          (() => {
+                                            const y2 = 22.5;
+                                            const segs: React.ReactNode[] = [];
+                                            let runStart: number | null = null;
+                                            beamedIndices.forEach((idx, p) => {
+                                              const is16 = bt.notes[idx].fig === '16';
+                                              if (is16 && runStart === null) runStart = p;
+                                              const isLast = p === beamedIndices.length - 1;
+                                              if ((!is16 || isLast) && runStart !== null) {
+                                                const runEnd = is16 && isLast ? p : p - 1;
+                                                const rx1 = positions[beamedIndices[runStart]] + 4.8;
+                                                const rx2 = positions[beamedIndices[runEnd]] + 4.8;
+                                                if (runStart === runEnd) {
+                                                  const stubW = 9;
+                                                  segs.push(
+                                                    <rect
+                                                      key={`ws-${p}`}
+                                                      x={runStart === 0 ? rx1 : rx1 - stubW}
+                                                      y={y2}
+                                                      width={stubW}
+                                                      height={3}
+                                                      fill="#e4e4e7"
+                                                    />
+                                                  );
+                                                } else {
+                                                  segs.push(
+                                                    <rect
+                                                      key={`ws-${p}`}
+                                                      x={rx1 - 0.8}
+                                                      y={y2}
+                                                      width={rx2 - rx1 + 1.6}
+                                                      height={3}
+                                                      fill="#e4e4e7"
+                                                    />
+                                                  );
+                                                }
+                                                runStart = null;
+                                              }
+                                            });
+                                            return segs;
+                                          })()}
+                                      </g>
+                                    );
+                                  })()}
+
+                                  {bt.tuplet && (
+                                    <text
+                                      x={(positions[0] + positions[positions.length - 1]) / 2 + 4}
+                                      y={12}
+                                      textAnchor="middle"
+                                      fontSize="11"
+                                      fontWeight="800"
+                                      fontStyle="italic"
+                                      fill="#e4e4e7"
+                                    >
+                                      {bt.tuplet}
+                                    </text>
                                   )}
-                                  <text
-                                    x={cx}
-                                    y={61}
-                                    textAnchor="middle"
-                                    fontSize="12"
-                                    fontWeight="900"
-                                    fill={handColor}
-                                  >
-                                    {displayHand}
-                                  </text>
                                 </g>
                               );
                             })}
-                            {/* Double beam across first 4 notes */}
-                            <rect x={26} y={14} width={97.5} height={3.5} fill="#e4e4e7" />
-                            <rect x={26} y={20} width={97.5} height={3.2} fill="#e4e4e7" />
                           </svg>
                         </div>
                       );

@@ -16,12 +16,9 @@ export interface PolyrhythmExercise {
   ptName: string;
   mode: 'warmup' | 'dual';
   defaultBpm: number;
-  /** For 'warmup', each group is 16-16-16-16 + q(>) = 2 beats */
-  warmupBlocks?: Array<{
-    hand: 'R' | 'L';
-    label: string;
-    rows: number; // e.g. 4 rows x 2 groups
-  }>;
+  /** For 'warmup', beats repeated in Left (R) and Right (L) side-by-side columns */
+  warmupPattern?: ReadingBeat[];
+  warmupRows?: number;
   /** For 'dual', each row has simultaneous Left & Right beats */
   rows?: PolyrhythmRow[];
 }
@@ -51,6 +48,11 @@ const S4 = (): ReadingBeat =>
     { dur: 0.25, fig: '16', beam: 1 },
     { dur: 0.25, fig: '16', beam: 1 },
   ]);
+const QUINT5 = (): ReadingBeat =>
+  b(
+    Array.from({ length: 5 }, () => ({ dur: 0.2, fig: '16' as const, beam: 1 })),
+    5
+  );
 const SEXT6 = (): ReadingBeat =>
   b(
     Array.from({ length: 6 }, () => ({ dur: 1 / 6, fig: '16' as const, beam: 1 })),
@@ -59,30 +61,14 @@ const SEXT6 = (): ReadingBeat =>
 
 export const POLYRHYTHM_EXERCISES: PolyrhythmExercise[] = [
   {
-    id: 'poly-warmup',
-    number: 1,
-    name: 'Aquecimento / Warm-up',
-    ptName: '4 Semicolcheias + Semínima Acentuada (Mão Direita e Esquerda)',
-    mode: 'warmup',
-    defaultBpm: 80,
-    warmupBlocks: [
-      { hand: 'R', label: 'Bloco 1 — Mão Direita (R)', rows: 4 },
-      { hand: 'L', label: 'Bloco 2 — Mão Esquerda (L)', rows: 4 },
-    ],
-  },
-  {
     id: 'poly-1',
-    number: 2,
+    number: 1,
     name: 'Polirritmia 01',
-    ptName: 'Pulso na Mão Esquerda × Subdivisões de Semicolcheia na Direita',
+    ptName: 'Pulso × Semicolcheias',
     mode: 'dual',
     defaultBpm: 60,
     rows: [
-      {
-        repeats: 4,
-        left: Q(),
-        right: S4(),
-      },
+      { repeats: 4, left: Q(), right: S4() },
       {
         repeats: 4,
         left: Q(),
@@ -132,9 +118,9 @@ export const POLYRHYTHM_EXERCISES: PolyrhythmExercise[] = [
   },
   {
     id: 'poly-1-b',
-    number: 3,
+    number: 2,
     name: 'Polirritmia 02',
-    ptName: '1, 2, 3, 4 × Sextinas (6) — Com Inversão de Mãos',
+    ptName: '1, 2, 3, 4 × Sextinas',
     mode: 'dual',
     defaultBpm: 153,
     rows: [
@@ -142,7 +128,6 @@ export const POLYRHYTHM_EXERCISES: PolyrhythmExercise[] = [
       { repeats: 4, leftLabel: 'Mão esquerda', rightLabel: 'Mão direita', left: E2(), right: SEXT6() },
       { repeats: 4, leftLabel: 'Mão esquerda', rightLabel: 'Mão direita', left: TRIP3(), right: SEXT6() },
       { repeats: 4, leftLabel: 'Mão esquerda', rightLabel: 'Mão direita', left: S4(), right: SEXT6() },
-      // Parte 2: inversão de mãos (como aos 10s do vídeo)
       { repeats: 4, leftLabel: 'Mão direita', rightLabel: 'Mão esquerda', left: SEXT6(), right: Q() },
       { repeats: 4, leftLabel: 'Mão direita', rightLabel: 'Mão esquerda', left: SEXT6(), right: E2() },
       { repeats: 4, leftLabel: 'Mão direita', rightLabel: 'Mão esquerda', left: SEXT6(), right: TRIP3() },
@@ -151,9 +136,9 @@ export const POLYRHYTHM_EXERCISES: PolyrhythmExercise[] = [
   },
   {
     id: 'poly-4',
-    number: 4,
+    number: 3,
     name: 'Polirritmia 03',
-    ptName: '1×2, 2×1, 3×2 e 2×3 (Polirritmia Fundamental)',
+    ptName: '1×2, 2×1, 3×2 e 2×3',
     mode: 'dual',
     defaultBpm: 120,
     rows: [
@@ -161,6 +146,63 @@ export const POLYRHYTHM_EXERCISES: PolyrhythmExercise[] = [
       { repeats: 4, left: E2(), right: Q() },
       { repeats: 4, left: TRIP3(), right: E2() },
       { repeats: 4, left: E2(), right: TRIP3() },
+    ],
+  },
+  {
+    id: 'poly-04',
+    number: 4,
+    name: 'Polirritmia 04',
+    ptName: '3×4 e 4×3',
+    mode: 'dual',
+    defaultBpm: 90,
+    rows: [
+      { repeats: 4, leftLabel: 'Mão esquerda', rightLabel: 'Mão direita', left: TRIP3(), right: S4() },
+      { repeats: 4, leftLabel: 'Mão esquerda', rightLabel: 'Mão direita', left: S4(), right: TRIP3() },
+      { repeats: 4, leftLabel: 'Mão direita', rightLabel: 'Mão esquerda', left: S4(), right: TRIP3() },
+      { repeats: 4, leftLabel: 'Mão direita', rightLabel: 'Mão esquerda', left: TRIP3(), right: S4() },
+    ],
+  },
+  {
+    id: 'poly-05',
+    number: 5,
+    name: 'Polirritmia 05',
+    ptName: '2×5 e 3×5',
+    mode: 'dual',
+    defaultBpm: 80,
+    rows: [
+      { repeats: 4, left: E2(), right: QUINT5() },
+      { repeats: 4, left: QUINT5(), right: E2() },
+      { repeats: 4, left: TRIP3(), right: QUINT5() },
+      { repeats: 4, left: QUINT5(), right: TRIP3() },
+    ],
+  },
+  {
+    id: 'poly-06',
+    number: 6,
+    name: 'Polirritmia 06',
+    ptName: '4×5 e 4×6',
+    mode: 'dual',
+    defaultBpm: 75,
+    rows: [
+      { repeats: 4, left: S4(), right: QUINT5() },
+      { repeats: 4, left: QUINT5(), right: S4() },
+      { repeats: 4, left: S4(), right: SEXT6() },
+      { repeats: 4, left: SEXT6(), right: S4() },
+    ],
+  },
+  {
+    id: 'poly-07',
+    number: 7,
+    name: 'Polirritmia 07',
+    ptName: 'Escala 2, 3, 4, 5, 6',
+    mode: 'dual',
+    defaultBpm: 80,
+    rows: [
+      { repeats: 4, left: Q(), right: TRIP3() },
+      { repeats: 4, left: E2(), right: TRIP3() },
+      { repeats: 4, left: TRIP3(), right: S4() },
+      { repeats: 4, left: S4(), right: QUINT5() },
+      { repeats: 4, left: TRIP3(), right: SEXT6() },
     ],
   },
 ];
