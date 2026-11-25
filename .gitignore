@@ -23,3 +23,5 @@ coverage/
 # Temporary scratch folder
 scratch/
 supabase/.temp/
+
+.demucs-venv/

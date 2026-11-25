@@ -37,6 +37,7 @@ export interface PolyrhythmInteractiveViewProps {
   badge?: string;
   title?: string;
   subtitle?: string;
+  theme?: 'warmup' | 'polyrhythms';
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
 }
@@ -58,9 +59,10 @@ function playLeftHandTone(ctx: AudioContext, time: number, accent = false) {
 
 export default function PolyrhythmInteractiveView({
   items = POLYRHYTHM_EXERCISES,
-  badge = '4 ESTUDOS',
-  title = 'Aquecimento e Polirritmia',
-  subtitle = 'Exercícios originais interativos com duas vozes, loop por linha e contagem prévia.',
+  badge = '7 ESTUDOS',
+  title = 'Polirritmia',
+  subtitle = 'Estudos interativos de independência e polirritmia com duas vozes e contagem prévia.',
+  theme,
   favoriteIds = [],
   onToggleFavorite,
 }: PolyrhythmInteractiveViewProps) {
@@ -669,16 +671,31 @@ export default function PolyrhythmInteractiveView({
     </div>
   );
 
+  const resolvedTheme = theme || (exercise.mode === 'warmup' ? 'warmup' : 'polyrhythms');
+  const isWarmupTheme = resolvedTheme === 'warmup';
+
   return (
     <div className="space-y-3 sm:space-y-4">
       {/* Mobile: Exercise selector directly below Category */}
       <div className="sm:hidden">{selectorBlock}</div>
 
-      {/* CONTROLS BAR (Sky Theme) */}
-      <div className="bg-gradient-to-br from-zinc-900 via-sky-950/35 to-zinc-900 border border-sky-500/30 rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3">
+      {/* CONTROLS BAR */}
+      <div
+        className={`bg-gradient-to-br rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg space-y-3 ${
+          isWarmupTheme
+            ? 'from-zinc-900 via-sky-950/35 to-zinc-900 border border-sky-500/30'
+            : 'from-zinc-900 via-teal-950/35 to-zinc-900 border border-teal-500/30'
+        }`}
+      >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span className="px-2.5 py-1 rounded-lg bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[11px] font-black tracking-wider uppercase">
+            <span
+              className={`px-2.5 py-1 rounded-lg text-[11px] font-black tracking-wider uppercase border ${
+                isWarmupTheme
+                  ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                  : 'bg-teal-500/20 border-teal-500/40 text-teal-300'
+              }`}
+            >
               {badge}
             </span>
             <div>
@@ -700,7 +717,9 @@ export default function PolyrhythmInteractiveView({
               className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${
                 isPlaying
                   ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
-                  : 'bg-sky-500 hover:bg-sky-400 text-white shadow-[0_0_16px_rgba(14,165,233,0.35)]'
+                  : isWarmupTheme
+                    ? 'bg-sky-500 hover:bg-sky-400 text-white shadow-[0_0_16px_rgba(14,165,233,0.35)]'
+                    : 'bg-teal-500 hover:bg-teal-400 text-white shadow-[0_0_16px_rgba(20,184,166,0.35)]'
               }`}
             >
               {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
@@ -712,7 +731,9 @@ export default function PolyrhythmInteractiveView({
               onClick={() => setClickEnabled((v) => !v)}
               className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${
                 clickEnabled
-                  ? 'bg-zinc-800 border-sky-500/40 text-sky-300'
+                  ? isWarmupTheme
+                    ? 'bg-zinc-800 border-sky-500/40 text-sky-300'
+                    : 'bg-zinc-800 border-teal-500/40 text-teal-300'
                   : 'bg-zinc-950 border-zinc-800 text-zinc-500'
               }`}
             >
@@ -755,9 +776,15 @@ export default function PolyrhythmInteractiveView({
                 max={220}
                 value={bpm}
                 onChange={(e) => setBpm(Number(e.target.value))}
-                className="w-20 sm:w-28 accent-sky-500 cursor-pointer"
+                className={`w-20 sm:w-28 cursor-pointer ${
+                  isWarmupTheme ? 'accent-sky-500' : 'accent-teal-500'
+                }`}
               />
-              <span className="text-xs font-black text-sky-400 tabular-nums whitespace-nowrap">
+              <span
+                className={`text-xs font-black tabular-nums whitespace-nowrap ${
+                  isWarmupTheme ? 'text-sky-400' : 'text-teal-400'
+                }`}
+              >
                 {bpm} BPM
               </span>
             </div>

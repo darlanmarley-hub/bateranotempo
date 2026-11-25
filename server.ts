@@ -1,10 +1,13 @@
 import express from "express";
+import multer from "multer";
 import { Readable } from "stream";
 import { createServer as createViteServer } from "vite";
 import { createClient } from "@supabase/supabase-js";
 import path from "path";
 import dotenv from "dotenv";
 import { google } from "googleapis";
+import { separateDrumsWithReplicate, STEMS_BASE_DIR } from "./api/remove-drums";
+import fs from "fs";
 
 dotenv.config();
 
@@ -211,14 +214,14 @@ async function startServer() {
     try {
       const { token, plan } = req.query;
       const WEBHOOK_TOKEN = process.env.KIWIFY_WEBHOOK_TOKEN;
-      
+
       if (!WEBHOOK_TOKEN || token !== WEBHOOK_TOKEN) {
         return res.status(401).json({ error: "Unauthorized" });
       }
 
       const payload = req.body;
       console.log("Received Kiwify Webhook:", payload.order_status);
-      
+
       const orderStatus = (payload.order_status || "").toLowerCase();
       const email = (payload.Customer?.email || payload.email || "").trim().toLowerCase();
       const name = payload.Customer?.first_name || payload.first_name || "";
@@ -587,6 +590,48 @@ async function startServer() {
       console.error("Error granting Drive access:", error);
       res.status(500).json({ error: "Erro interno do servidor ao solicitar acesso ao Drive." });
     }
+  });
+
+  // Play-Along IA (Sem Bateria): AI drum removal endpoint
+  const uploadAudio = multer({
+    storage: multer.memoryStorage(),
+    limits: { fileSize: 40 * 1024 * 1024 },
+  });
+
+  app.post("/api/remove-drums", uploadAudio.single("audio"), async (req, res) => {
+    req.setTimeout(900_000);
+    res.setTimeout(900_000);
+    try {
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file) {
+        return res.status(400).json({ error: "Envie um arquivo de áudio (MP3, WAV, M4A, OGG ou FLAC)." });
+      }
+      const result = await separateDrumsWithReplicate(
+        file.buffer,
+        file.originalname,
+        file.mimetype
+      );
+      return res.json(result);
+    } catch (error: any) {
+      console.error("[remove-drums] Error:", error?.message || error);
+      return res.status(500).json({
+        error: error?.message || "Erro ao processar remoção da bateria.",
+      });
+    }
+  });
+
+  app.get("/api/remove-drums/stem/:jobId/:fileName", (req, res) => {
+    const jobId = path.basename(req.params.jobId || "");
+    const fileName = path.basename(req.params.fileName || "");
+    if (!jobId || (fileName !== "no_drums.wav" && fileName !== "drums.wav")) {
+      return res.status(400).json({ error: "Arquivo inválido." });
+    }
+    const filePath = path.join(STEMS_BASE_DIR, jobId, "out", "htdemucs", "input", fileName);
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ error: "Faixa separada não encontrada." });
+    }
+    res.setHeader("Content-Type", "audio/wav");
+    return res.sendFile(filePath);
   });
 
   // Vite middleware for development

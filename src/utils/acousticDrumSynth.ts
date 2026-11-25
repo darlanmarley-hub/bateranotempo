@@ -1,6 +1,65 @@
 export type CellValue = 0 | 1 | 2 | 3 | 4 | 5;
 export type DrumInstrumentId = 'kick' | 'hihat' | 'snare' | 'rim' | 'crash' | 'ride' | 'tom1' | 'tom2' | 'floortom' | 'hhfoot';
 export type GridState = Record<DrumInstrumentId, CellValue[]>;
+export type DrumTimbreId = 'rock' | 'jazz' | 'eletronica';
+
+export const DRUM_TIMBRES: Array<{ id: DrumTimbreId; label: string }> = [
+  { id: 'rock', label: 'Rock' },
+  { id: 'jazz', label: 'Jazz' },
+  { id: 'eletronica', label: 'Eletrônica' },
+];
+
+interface TimbreProfile {
+  kickPitchMult: number;
+  kickDecayMult: number;
+  kickClickGain: number;
+  snareRate: number;
+  useSynthSnare: boolean;
+  snarePitchMult: number;
+  tomPitchMult: number;
+  tomDecayMult: number;
+  cymbalFreqMult: number;
+  roomGain: number;
+}
+
+const TIMBRE_PROFILES: Record<DrumTimbreId, TimbreProfile> = {
+  rock: {
+    kickPitchMult: 1,
+    kickDecayMult: 1,
+    kickClickGain: 1,
+    snareRate: 1,
+    useSynthSnare: false,
+    snarePitchMult: 1,
+    tomPitchMult: 1,
+    tomDecayMult: 1,
+    cymbalFreqMult: 1,
+    roomGain: 0.14,
+  },
+  jazz: {
+    kickPitchMult: 1.24,
+    kickDecayMult: 1.25,
+    kickClickGain: 0.55,
+    snareRate: 1.15,
+    useSynthSnare: false,
+    snarePitchMult: 1.18,
+    tomPitchMult: 1.3,
+    tomDecayMult: 1.28,
+    cymbalFreqMult: 1.12,
+    roomGain: 0.26,
+  },
+  eletronica: {
+    kickPitchMult: 0.78,
+    kickDecayMult: 1.55,
+    kickClickGain: 1.15,
+    snareRate: 1,
+    useSynthSnare: true,
+    snarePitchMult: 0.92,
+    tomPitchMult: 0.84,
+    tomDecayMult: 0.85,
+    cymbalFreqMult: 1.22,
+    roomGain: 0.04,
+  },
+};
 
 interface DrumBus {
   input: GainNode;
@@ -127,8 +186,16 @@ function playMetallicBank(
   });
 }
 
-function playAcousticKick(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
+function playAcousticKick(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  val: CellValue,
+  profile: TimbreProfile = TIMBRE_PROFILES.rock
+) {
   const vol = val === 2 ? 1.05 : 0.88;
+  const kPitch = profile.kickPitchMult;
+  const kDecay = profile.kickDecayMult;
 
   // 1. Sub/shell body with punchy pitch envelope + soft saturation
   const bodyOsc = ctx.createOscillator();
@@ -137,30 +204,30 @@ function playAcousticKick(ctx: AudioContext, bus: DrumBus, now: number, val: Cel
   const bodyGain = ctx.createGain();
 
   bodyOsc.type = 'sine';
-  bodyOsc.frequency.setValueAtTime(125, now);
-  bodyOsc.frequency.exponentialRampToValueAtTime(52, now + 0.038);
-  bodyOsc.frequency.exponentialRampToValueAtTime(38, now + 0.24);
+  bodyOsc.frequency.setValueAtTime(125 * kPitch, now);
+  bodyOsc.frequency.exponentialRampToValueAtTime(52 * kPitch, now + 0.038 * kDecay);
+  bodyOsc.frequency.exponentialRampToValueAtTime(38 * kPitch, now + 0.24 * kDecay);
 
   bodyGain.gain.setValueAtTime(0.001, now);
   bodyGain.gain.linearRampToValueAtTime(vol * 0.95, now + 0.004);
-  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.27 * kDecay);
 
   bodyOsc.connect(shaper);
   shaper.connect(bodyGain);
   bodyGain.connect(bus.input);
   bodyGain.connect(bus.roomSend);
   bodyOsc.start(now);
-  bodyOsc.stop(now + 0.28);
+  bodyOsc.stop(now + 0.28 * kDecay);
 
   // 2. Beater-on-head transient (felt click)
   const clickNoise = ctx.createBufferSource();
   clickNoise.buffer = bus.noiseBuffer;
   const clickFilter = ctx.createBiquadFilter();
   clickFilter.type = 'bandpass';
-  clickFilter.frequency.setValueAtTime(2100, now);
+  clickFilter.frequency.setValueAtTime(2100 * kPitch, now);
   clickFilter.Q.setValueAtTime(1.3, now);
   const clickGain = ctx.createGain();
-  clickGain.gain.setValueAtTime(vol * 0.42, now);
+  clickGain.gain.setValueAtTime(vol * 0.42 * profile.kickClickGain, now);
   clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
   clickNoise.connect(clickFilter);
   clickFilter.connect(clickGain);
@@ -175,15 +242,17 @@ function playAcousticSnare(
   now: number,
   val: CellValue,
   snareForteBuffer: AudioBuffer | null,
-  snareLeveBuffer: AudioBuffer | null
+  snareLeveBuffer: AudioBuffer | null,
+  profile: TimbreProfile = TIMBRE_PROFILES.rock
 ) {
   const sampleBuffer = val === 3 ? snareLeveBuffer || snareForteBuffer : snareForteBuffer;
-  if (sampleBuffer) {
+  if (sampleBuffer && !profile.useSynthSnare) {
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();
     src.buffer = sampleBuffer;
-    if (val === 2) {
-      src.playbackRate.setValueAtTime(1.04, now);
+    const rate = (val === 2 ? 1.04 : 1) * profile.snareRate;
+    if (rate !== 1) {
+      src.playbackRate.setValueAtTime(rate, now);
     }
     gain.gain.setValueAtTime(val === 2 ? 1.38 : val === 3 ? 0.28 : 0.54, now);
     src.connect(gain);
@@ -210,13 +279,14 @@ function playAcousticSnare(
     return;
   }
 
-  // Fallback acoustic snare synthesis (punchy studio maple snare + crisp wires)
+  // Fallback / electronic snare synthesis
   const vol = val === 2 ? 1.15 : val === 3 ? 0.22 : 0.46;
+  const sPitch = profile.snarePitchMult;
   const body = ctx.createOscillator();
   const bodyGain = ctx.createGain();
-  body.type = 'sine';
-  body.frequency.setValueAtTime(198, now);
-  body.frequency.exponentialRampToValueAtTime(126, now + 0.075);
+  body.type = profile.useSynthSnare ? 'triangle' : 'sine';
+  body.frequency.setValueAtTime(198 * sPitch, now);
+  body.frequency.exponentialRampToValueAtTime(126 * sPitch, now + 0.075);
   bodyGain.gain.setValueAtTime(vol * 0.65, now);
   bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
   body.connect(bodyGain);
@@ -229,9 +299,9 @@ function playAcousticSnare(
   noise.buffer = bus.noiseBuffer;
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.setValueAtTime(1800, now);
+  hp.frequency.setValueAtTime(profile.useSynthSnare ? 2200 : 1800, now);
   const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(vol * 0.78, now);
+  nGain.gain.setValueAtTime(vol * (profile.useSynthSnare ? 0.92 : 0.78), now);
   nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
   noise.connect(hp);
   hp.connect(nGain);
@@ -283,7 +353,8 @@ function playAcousticHiHat(
   bus: DrumBus,
   now: number,
   hhVal: CellValue,
-  hhFootVal: CellValue
+  hhFootVal: CellValue,
+  freqMult = 1
 ) {
   const isOpen = hhVal === 2;
   const isFootOnly = hhVal === 0 && hhFootVal > 0;
@@ -295,8 +366,8 @@ function playAcousticHiHat(
     ctx,
     bus,
     now,
-    [296, 412, 543, 678, 815, 1020],
-    isFootOnly ? 4800 : 6800,
+    [296, 412, 543, 678, 815, 1020].map((f) => f * freqMult),
+    (isFootOnly ? 4800 : 6800) * freqMult,
     'highpass',
     0.9,
     duration,
@@ -308,7 +379,7 @@ function playAcousticHiHat(
   noise.buffer = bus.noiseBuffer;
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.setValueAtTime(isFootOnly ? 4600 : 7800, now);
+  hp.frequency.setValueAtTime((isFootOnly ? 4600 : 7800) * freqMult, now);
   const nGain = ctx.createGain();
   nGain.gain.setValueAtTime(vol * 0.65, now);
   nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
@@ -494,6 +565,7 @@ export interface TriggerDrumParams {
   isBeatStart: boolean;
   snareForteBuffer: AudioBuffer | null;
   snareLeveBuffer: AudioBuffer | null;
+  timbre?: DrumTimbreId;
 }
 
 export function playMetronomeClick(ctx: AudioContext, now: number, isDownbeat: boolean) {
@@ -551,9 +623,12 @@ export function triggerAcousticDrumStep({
   isBeatStart,
   snareForteBuffer,
   snareLeveBuffer,
+  timbre = 'rock',
 }: TriggerDrumParams) {
   const now = ctx.currentTime;
   const bus = getDrumBus(ctx);
+  const profile = TIMBRE_PROFILES[timbre] || TIMBRE_PROFILES.rock;
+  bus.roomSend.gain.setTargetAtTime(profile.roomGain, now, 0.01);
 
   // 1. Metronome Click (woodblock-style)
   if (clickEnabled && isBeatStart) {
@@ -561,12 +636,12 @@ export function triggerAcousticDrumStep({
   }
 
   const kickVal = grid.kick?.[stepIdx] || 0;
-  if (kickVal > 0) playAcousticKick(ctx, bus, now, kickVal);
+  if (kickVal > 0) playAcousticKick(ctx, bus, now, kickVal, profile);
 
   const snareVal = grid.snare?.[stepIdx] || 0;
   if (snareVal > 0) {
     for (const { offset, hitVal } of getRudimentHits(snareVal)) {
-      playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer);
+      playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer, profile);
     }
   }
 
@@ -579,7 +654,7 @@ export function triggerAcousticDrumStep({
 
   const hhVal = grid.hihat?.[stepIdx] || 0;
   const hhFootVal = grid.hhfoot?.[stepIdx] || 0;
-  if (hhVal > 0 || hhFootVal > 0) playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal);
+  if (hhVal > 0 || hhFootVal > 0) playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
 
   const crashVal = grid.crash?.[stepIdx] || 0;
   if (crashVal > 0) playAcousticCrash(ctx, bus, now, crashVal);
@@ -607,10 +682,10 @@ export function triggerAcousticDrumStep({
           ctx,
           bus,
           now + offset,
-          tom.startFreq,
-          tom.endFreq,
-          tom.decay,
-          tom.attackFreq,
+          tom.startFreq * profile.tomPitchMult,
+          tom.endFreq * profile.tomPitchMult,
+          tom.decay * profile.tomDecayMult,
+          tom.attackFreq * profile.tomPitchMult,
           hitVal
         );
       }
