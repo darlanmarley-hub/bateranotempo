@@ -1618,7 +1618,7 @@ export default function RudimentsView({
         <PolyrhythmInteractiveView
           items={WARMUP_EXERCISES}
           badge=""
-          title="Aquecimento"
+          title=""
           subtitle=""
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
@@ -1627,7 +1627,7 @@ export default function RudimentsView({
         <PolyrhythmInteractiveView
           items={POLYRHYTHM_EXERCISES}
           badge=""
-          title="Polirritmia"
+          title=""
           subtitle=""
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}

@@ -60,7 +60,7 @@ function playLeftHandTone(ctx: AudioContext, time: number, accent = false) {
 export default function PolyrhythmInteractiveView({
   items = POLYRHYTHM_EXERCISES,
   badge = '',
-  title = 'Polirritmia',
+  title = '',
   subtitle = '',
   theme,
   favoriteIds = [],
@@ -687,25 +687,29 @@ export default function PolyrhythmInteractiveView({
             : 'from-zinc-900 via-teal-950/35 to-zinc-900 border border-teal-500/30'
         }`}
       >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            {badge && (
-              <span
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-black tracking-wider uppercase border ${
-                  isWarmupTheme
-                    ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
-                    : 'bg-teal-500/20 border-teal-500/40 text-teal-300'
-                }`}
-              >
-                {badge}
-              </span>
-            )}
-            <div>
-              <h3 className="text-sm sm:text-base font-black text-white leading-tight">{title}</h3>
-              {subtitle && <p className="text-[11px] sm:text-xs text-zinc-400">{subtitle}</p>}
+        {(badge || title || subtitle) && (
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex items-center gap-2">
+              {badge && (
+                <span
+                  className={`px-2.5 py-1 rounded-lg text-[11px] font-black tracking-wider uppercase border ${
+                    isWarmupTheme
+                      ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                      : 'bg-teal-500/20 border-teal-500/40 text-teal-300'
+                  }`}
+                >
+                  {badge}
+                </span>
+              )}
+              {(title || subtitle) && (
+                <div>
+                  {title && <h3 className="text-sm sm:text-base font-black text-white leading-tight">{title}</h3>}
+                  {subtitle && <p className="text-[11px] sm:text-xs text-zinc-400">{subtitle}</p>}
+                </div>
+              )}
             </div>
           </div>
-        </div>
+        )}
 
         {/* Desktop: Selector + Favorite */}
         <div className="hidden sm:block">{selectorBlock}</div>
