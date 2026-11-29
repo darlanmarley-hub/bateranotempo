@@ -863,16 +863,8 @@ export default function PolyrhythmInteractiveView({
         onClick={handleTogglePlay}
         className="relative rounded-2xl sm:rounded-3xl p-2 sm:p-4 cursor-pointer"
       >
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-3 mb-4">
-          <div>
-            <h4 className="text-base sm:text-lg font-black text-white">
-              {exercise.name}
-            </h4>
-            <p className="text-xs text-zinc-400 font-semibold">
-              {exercise.defaultBpm} BPM • Toque na partitura para tocar/parar
-            </p>
-          </div>
-          {exercise.mode === 'dual' && lockedRowIdx !== null && (
+        {exercise.mode === 'dual' && lockedRowIdx !== null && (
+          <div className="flex flex-wrap items-center justify-end gap-2 border-b border-zinc-800 pb-3 mb-4">
             <button
               type="button"
               onClick={(e) => {
@@ -884,8 +876,8 @@ export default function PolyrhythmInteractiveView({
               <Repeat size={12} />
               Loop Linha {lockedRowIdx + 1} (Desativar)
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* WARMUP MODE */}
         {/* WARMUP MODE (Mão Direita | Mão Esquerda lado a lado) */}
