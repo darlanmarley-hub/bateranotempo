@@ -500,7 +500,7 @@ export default function PolyrhythmInteractiveView({
       fig === '32' ? 3 : fig === '16' ? 2 : fig === '8' ? 1 : 0;
 
     return (
-      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-14 sm:h-16 block select-none">
+      <svg viewBox={`0 0 ${width} ${height}`} className="w-full h-14 sm:h-20 md:h-24 block select-none">
         {notes.map((nt, idx) => {
           const cx = positions[idx];
           const stemX = cx + 4.8;
@@ -943,7 +943,7 @@ export default function PolyrhythmInteractiveView({
                         >
                           <svg
                             viewBox={`0 0 ${cellW} 74`}
-                            className="w-full h-14 sm:h-16 block select-none"
+                            className="w-full h-14 sm:h-20 md:h-24 block select-none"
                           >
                             {pattern.map((bt, btIdx) => {
                               const bx = btIdx * beatW;

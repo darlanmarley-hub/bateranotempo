@@ -623,7 +623,7 @@ export default function Rudiments40ScoreView({
 
       {/* 2. SVG SHEET MUSIC STAFF */}
       <div className={`${cardSurfaceClass} rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg`}>
-        <div className="overflow-x-auto pb-1">
+        <div className="w-full md:max-w-3xl lg:max-w-4xl mx-auto overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-auto select-none"
