@@ -859,20 +859,6 @@ export default function ReadingInteractiveView({
         className="relative rounded-2xl sm:rounded-3xl p-2 sm:p-4 max-w-md sm:max-w-3xl mx-auto w-full cursor-pointer"
       >
         <div className="w-full space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800 pb-2 mb-2">
-            <div>
-              <h4 className="text-sm sm:text-lg font-black text-white">
-                {exercise.name}
-              </h4>
-              <p className="text-[11px] sm:text-xs text-zinc-400 font-semibold">
-                Compasso {exercise.timeSignature} • {exercise.defaultBpm} BPM
-              </p>
-            </div>
-            <span className="text-[11px] sm:text-xs font-extrabold px-2.5 py-1 rounded-full bg-rose-500/20 border border-rose-500/40 text-rose-300 shrink-0">
-              {exercise.lines.length} linhas
-            </span>
-          </div>
-
           {exercise.lines.map((line, lineIdx) => {
             const isFirst = lineIdx === 0;
             const isLast = lineIdx === exercise.lines.length - 1;
