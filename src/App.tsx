@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw, WifiOff, Trophy, Target } from 'lucide-react';
+import { Activity, Zap, Settings, ListMusic, X, Repeat, BookOpen, User as UserIcon, AlertCircle, RefreshCw, WifiOff, Trophy, Target, Megaphone } from 'lucide-react';
 import { MetronomeEngine, MetronomeConfig, SmartFeatures } from './lib/MetronomeEngine';
 import MetronomeView from './components/MetronomeView';
 import SmartFeaturesView from './components/SmartFeaturesView';
 import SetlistView, { Setlist } from './components/SetlistView';
 import LoopsView from './components/LoopsView';
 import RudimentsView from './components/RudimentsView';
+import NewsView from './components/NewsView';
 import ErrorBoundary from './components/ErrorBoundary';
 import ProfileView from './components/ProfileView';
 import AuthScreen from './components/AuthScreen';
@@ -26,6 +27,7 @@ export default function App() {
   const [unlockedFeatures, setUnlockedFeatures] = useState<string[]>([]);
   const [deviceBlocked, setDeviceBlocked] = useState(false);
   const [activeTab, setActiveTab] = useState('metronome');
+  const [hideBottomNav, setHideBottomNav] = useState(false);
   const [isOnline, setIsOnline] = useState<boolean>(navigator.onLine);
 
   useEffect(() => {
@@ -822,6 +824,7 @@ export default function App() {
     { id: 'loops', icon: <Repeat size={24} />, label: 'Áudios' },
     { id: 'rudiments', icon: <BookOpen size={24} />, label: 'Estudos' },
     { id: 'smart', icon: <Zap size={24} />, label: 'Smart' },
+    { id: 'news', icon: <Megaphone size={24} />, label: 'News' },
     { id: 'profile', icon: <UserIcon size={24} />, label: 'Perfil' },
   ];
 
@@ -997,28 +1000,35 @@ export default function App() {
           </ErrorBoundary>
         )}
 
+        {activeTab === 'news' && (
+          <NewsView />
+        )}
+
         {activeTab === 'profile' && (
           <ProfileView onLogout={handleLogout} userPlan={userPlan} proExpiresAt={proExpiresAt} userEmail={user.email} />
         )}
       </div>
 
       {/* Bottom Navigation */}
-      <div className="fixed bottom-0 left-0 right-0 bg-zinc-950/80 backdrop-blur-xl border-t border-zinc-900 pb-safe z-40">
-        <div className="flex justify-around items-center h-20 px-2 sm:px-4">
-          {tabs.map((tab) => (
-            <button
-              key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
-              className={`flex flex-col items-center justify-center w-14 sm:w-16 h-16 rounded-2xl transition-all ${activeTab === tab.id
-                  ? 'text-yellow-500 bg-yellow-500/10'
-                  : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
-                }`}
-            >
-              {tab.icon}
-              <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1">{tab.label}</span>
-            </button>
-          ))}
-        </div>
+      <div className="fixed bottom-0 left-0 right-0 bg-zinc-950/85 backdrop-blur-xl border-t border-zinc-900 pb-safe z-40">
+        <div id="bottom-nav-slot" />
+        {!(activeTab === 'rudiments' && hideBottomNav) && (
+          <div className="flex justify-start sm:justify-around items-center h-20 px-2 sm:px-4 gap-1 overflow-x-auto">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`shrink-0 flex flex-col items-center justify-center w-16 sm:w-20 h-16 rounded-2xl transition-all ${activeTab === tab.id
+                    ? 'text-yellow-500 bg-yellow-500/10'
+                    : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
+                  }`}
+              >
+                {tab.icon}
+                <span className="text-[9px] sm:text-[10px] font-bold uppercase tracking-wider mt-1">{tab.label}</span>
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Save Modal */}

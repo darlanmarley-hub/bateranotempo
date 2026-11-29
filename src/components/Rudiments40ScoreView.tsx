@@ -73,6 +73,17 @@ export default function Rudiments40ScoreView({
   const [isDownloadingOffline, setIsDownloadingOffline] = useState(false);
   const [studySeconds, setStudySeconds] = useState(0);
   const [timerRunning, setTimerRunning] = useState(false);
+  const [isMobile, setIsMobile] = useState(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+
+  useEffect(() => {
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    setIsMobile(mq.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
 
   const audioCtxRef = useRef<AudioContext | null>(null);
   const snareForteRef = useRef<AudioBuffer | null>(null);
@@ -369,14 +380,14 @@ export default function Rudiments40ScoreView({
     return hand === 'R' ? 'L' : 'R';
   };
 
-  // --- SVG SHEET MUSIC GEOMETRY (compact 2-beat mobile-friendly layout) ---
+  // --- SVG SHEET MUSIC GEOMETRY (Stick Control mobile scale on <768px, 600px on desktop) ---
   const totalSteps = rudiment.steps.length;
-  const svgWidth = 600;
+  const svgWidth = isMobile ? (totalSteps > 16 ? 440 : 380) : 600;
   const svgHeight = 142;
-  const staffLeft = 24;
-  const staffRight = 584;
-  const firstNoteX = 100;
-  const lastNoteX = 560;
+  const staffLeft = isMobile ? 16 : 24;
+  const staffRight = isMobile ? svgWidth - 14 : 584;
+  const firstNoteX = isMobile ? 80 : 100;
+  const lastNoteX = isMobile ? svgWidth - 28 : 560;
   const stepSpacing = (lastNoteX - firstNoteX) / Math.max(1, totalSteps - 1);
   const getStepX = (idx: number) => firstNoteX + idx * stepSpacing;
   const staffLinesY = [35, 49, 63, 77, 91];
@@ -424,7 +435,7 @@ export default function Rudiments40ScoreView({
         >
           {items.map((r) => (
             <option key={r.id} value={r.number}>
-              #{r.number.toString().padStart(2, '0')} — {r.name}{favoriteIds.includes(r.id) ? ' ♥' : ''}
+              {r.name}{favoriteIds.includes(r.id) ? ' ♥' : ''}
             </option>
           ))}
         </select>
@@ -438,11 +449,10 @@ export default function Rudiments40ScoreView({
         <button
           type="button"
           onClick={() => onToggleFavorite(rudiment.id)}
-          className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${
-            favoriteIds.includes(rudiment.id)
+          className={`h-11 w-11 shrink-0 rounded-xl border flex items-center justify-center transition-all active:scale-95 ${favoriteIds.includes(rudiment.id)
               ? 'bg-red-500/15 border-red-500/40 text-red-500'
               : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-red-400 hover:border-red-500/30'
-          }`}
+            }`}
           title={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
           aria-label={favoriteIds.includes(rudiment.id) ? 'Remover dos Favoritos' : 'Adicionar aos Favoritos'}
         >
@@ -472,8 +482,8 @@ export default function Rudiments40ScoreView({
               type="button"
               onClick={handleTogglePlay}
               className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${isPlaying
-                  ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
-                  : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_16px_rgba(234,179,8,0.35)]'
+                ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
+                : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_16px_rgba(234,179,8,0.35)]'
                 }`}
             >
               {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
@@ -484,8 +494,8 @@ export default function Rudiments40ScoreView({
               type="button"
               onClick={() => setClickEnabled((v) => !v)}
               className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${clickEnabled
-                  ? 'bg-zinc-800 border-yellow-500/40 text-yellow-400'
-                  : 'bg-zinc-950 border-zinc-800 text-zinc-500'
+                ? 'bg-zinc-800 border-yellow-500/40 text-yellow-400'
+                : 'bg-zinc-950 border-zinc-800 text-zinc-500'
                 }`}
               title="Metrônomo Click"
             >
@@ -497,8 +507,8 @@ export default function Rudiments40ScoreView({
               type="button"
               onClick={() => setInvertHands((v) => !v)}
               className={`h-10 px-3 rounded-xl font-bold text-xs flex items-center gap-1.5 border transition-colors ${invertHands
-                  ? 'bg-sky-500/20 border-sky-400/50 text-sky-300'
-                  : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                ? 'bg-sky-500/20 border-sky-400/50 text-sky-300'
+                : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
                 }`}
               title="Inverter R ↔ L (Canhoto / Mão fraca)"
             >
@@ -588,8 +598,8 @@ export default function Rudiments40ScoreView({
             onClick={handleToggleOfflineDownload}
             disabled={isDownloadingOffline}
             className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${isOfflineReady
-                ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
-                : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
+              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
+              : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
               }`}
             title={isOfflineReady ? 'Salvo offline (Clique para remover)' : 'Baixar para offline'}
           >
@@ -632,12 +642,12 @@ export default function Rudiments40ScoreView({
             ))}
 
             {/* Drum Clef */}
-            <rect x={44} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
-            <rect x={52} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
+            <rect x={isMobile ? 24 : 44} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
+            <rect x={isMobile ? 31 : 52} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
 
             {/* Time Signature */}
             <text
-              x={74}
+              x={isMobile ? 52 : 74}
               y={58}
               textAnchor="middle"
               fontSize="22"
@@ -647,7 +657,7 @@ export default function Rudiments40ScoreView({
               {tsTop}
             </text>
             <text
-              x={74}
+              x={isMobile ? 52 : 74}
               y={84}
               textAnchor="middle"
               fontSize="22"
@@ -1044,8 +1054,8 @@ export default function Rudiments40ScoreView({
           onClick={handleToggleOfflineDownload}
           disabled={isDownloadingOffline}
           className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 border ${isOfflineReady
-              ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
-              : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
+            ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500/40 hover:bg-red-500/20 hover:text-red-300 hover:border-red-500/40'
+            : 'bg-zinc-950 text-zinc-300 border-zinc-800 hover:border-yellow-500/50 hover:text-yellow-400'
             }`}
           title={isOfflineReady ? 'Salvo offline (Clique para remover)' : 'Baixar para offline'}
         >
@@ -1058,32 +1068,6 @@ export default function Rudiments40ScoreView({
           )}
           <span>{isOfflineReady ? 'Offline' : 'Baixar para offline'}</span>
         </button>
-      </div>
-
-      {/* Promotional Banner */}
-      <div className="mt-3 mb-4 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5 relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-20 h-20 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
-
-        <div className="relative z-10 flex-1 text-center sm:text-left w-full">
-          <h3 className="text-sm sm:text-base font-black text-white leading-snug">
-            Quer aprender sobre: Baião, Samba, Maracatu, Frevo, Forró, Xote e muito mais?
-          </h3>
-          <p className="text-zinc-300 text-xs sm:text-sm max-w-xl mx-auto sm:mx-0 break-words mt-1.5">
-            Transforme sua forma de tocar bateria com metodologia comprovada e prática.
-          </p>
-        </div>
-
-        <div className="relative z-10 shrink-0">
-          <a
-            href="https://darlanmarley.com"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center bg-green-500 text-black font-bold px-4 py-2 text-xs sm:text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
-          >
-            Saiba Mais
-          </a>
-        </div>
       </div>
     </div>
   );

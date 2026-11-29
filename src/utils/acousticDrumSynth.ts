@@ -704,6 +704,7 @@ export interface TriggerRudimentParams {
   isDownbeat: boolean;
   snareForteBuffer: AudioBuffer | null;
   snareLeveBuffer: AudioBuffer | null;
+  scheduleTime?: number;
 }
 
 export function triggerRudimentAudioStep({
@@ -717,8 +718,9 @@ export function triggerRudimentAudioStep({
   isDownbeat,
   snareForteBuffer,
   snareLeveBuffer,
+  scheduleTime,
 }: TriggerRudimentParams) {
-  const now = ctx.currentTime;
+  const now = scheduleTime ?? ctx.currentTime;
   const bus = getDrumBus(ctx);
 
   if (clickEnabled && isBeatStart) {

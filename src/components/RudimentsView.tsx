@@ -1617,18 +1617,18 @@ export default function RudimentsView({
       ) : activeCategory === 'warmup' ? (
         <PolyrhythmInteractiveView
           items={WARMUP_EXERCISES}
-          badge="10 ESTUDOS"
+          badge=""
           title="Aquecimento"
-          subtitle="10 exercícios progressivos para aquecimento de mãos com metrônomo e caixa acústica."
+          subtitle=""
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
       ) : activeCategory === 'polyrhythms' ? (
         <PolyrhythmInteractiveView
           items={POLYRHYTHM_EXERCISES}
-          badge="7 ESTUDOS"
+          badge=""
           title="Polirritmia"
-          subtitle="7 estudos interativos de independência e polirritmia com duas vozes e loop por linha."
+          subtitle=""
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />

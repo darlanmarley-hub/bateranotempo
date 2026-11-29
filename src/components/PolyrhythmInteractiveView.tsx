@@ -59,9 +59,9 @@ function playLeftHandTone(ctx: AudioContext, time: number, accent = false) {
 
 export default function PolyrhythmInteractiveView({
   items = POLYRHYTHM_EXERCISES,
-  badge = '7 ESTUDOS',
+  badge = '',
   title = 'Polirritmia',
-  subtitle = 'Estudos interativos de independência e polirritmia com duas vozes e contagem prévia.',
+  subtitle = '',
   theme,
   favoriteIds = [],
   onToggleFavorite,
@@ -689,18 +689,20 @@ export default function PolyrhythmInteractiveView({
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2">
-            <span
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-black tracking-wider uppercase border ${
-                isWarmupTheme
-                  ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
-                  : 'bg-teal-500/20 border-teal-500/40 text-teal-300'
-              }`}
-            >
-              {badge}
-            </span>
+            {badge && (
+              <span
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-black tracking-wider uppercase border ${
+                  isWarmupTheme
+                    ? 'bg-sky-500/20 border-sky-500/40 text-sky-300'
+                    : 'bg-teal-500/20 border-teal-500/40 text-teal-300'
+                }`}
+              >
+                {badge}
+              </span>
+            )}
             <div>
               <h3 className="text-sm sm:text-base font-black text-white leading-tight">{title}</h3>
-              <p className="text-[11px] sm:text-xs text-zinc-400">{subtitle}</p>
+              {subtitle && <p className="text-[11px] sm:text-xs text-zinc-400">{subtitle}</p>}
             </div>
           </div>
         </div>
