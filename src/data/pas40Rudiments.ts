@@ -1,4 +1,4 @@
-import type { CellValue } from '../utils/acousticDrumSynth';
+import type { CellValue } from '../components/DrumScoreCreator';
 
 export type RudimentFamily = 'rolls' | 'diddles' | 'flams' | 'drags';
 

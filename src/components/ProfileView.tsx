@@ -11,7 +11,11 @@ interface ProfileViewProps {
   userEmail?: string;
 }
 
-export default function ProfileView({ onLogout }: ProfileViewProps = {}) {
+export default function ProfileView({
+  onLogout,
+  userPlan = 'standard',
+  proExpiresAt = null,
+}: ProfileViewProps = {}) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [user, setUser] = useState<User | null>(null);
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);

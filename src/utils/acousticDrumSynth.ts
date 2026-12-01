@@ -219,21 +219,39 @@ function playAcousticKick(
   bodyOsc.start(now);
   bodyOsc.stop(now + 0.28 * kDecay);
 
-  // 2. Beater-on-head transient (felt click)
+  // 2. Acoustic shell/beater slap (triangle 180Hz -> 62Hz through warm 420Hz lowpass)
+  const slapOsc = ctx.createOscillator();
+  slapOsc.type = 'triangle';
+  slapOsc.frequency.setValueAtTime(180 * kPitch, now);
+  slapOsc.frequency.exponentialRampToValueAtTime(62 * kPitch, now + 0.022 * kDecay);
+  const slapLp = ctx.createBiquadFilter();
+  slapLp.type = 'lowpass';
+  slapLp.frequency.setValueAtTime(420 * kPitch, now);
+  const slapGain = ctx.createGain();
+  slapGain.gain.setValueAtTime(vol * 0.28, now);
+  slapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042 * kDecay);
+  slapOsc.connect(slapLp);
+  slapLp.connect(slapGain);
+  slapGain.connect(bus.input);
+  slapGain.connect(bus.roomSend);
+  slapOsc.start(now);
+  slapOsc.stop(now + 0.045 * kDecay);
+
+  // 3. Beater-on-head transient (felt click)
   const clickNoise = ctx.createBufferSource();
   clickNoise.buffer = bus.noiseBuffer;
   const clickFilter = ctx.createBiquadFilter();
   clickFilter.type = 'bandpass';
-  clickFilter.frequency.setValueAtTime(2100 * kPitch, now);
-  clickFilter.Q.setValueAtTime(1.3, now);
+  clickFilter.frequency.setValueAtTime(1900 * kPitch, now);
+  clickFilter.Q.setValueAtTime(1.4, now);
   const clickGain = ctx.createGain();
-  clickGain.gain.setValueAtTime(vol * 0.42 * profile.kickClickGain, now);
-  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.022);
+  clickGain.gain.setValueAtTime(vol * 0.48 * profile.kickClickGain, now);
+  clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
   clickNoise.connect(clickFilter);
   clickFilter.connect(clickGain);
   clickGain.connect(bus.input);
   clickNoise.start(now);
-  clickNoise.stop(now + 0.025);
+  clickNoise.stop(now + 0.022);
 }
 
 function playAcousticSnare(
@@ -374,14 +392,32 @@ function playAcousticHiHat(
     vol * 0.48
   );
 
+  // Bronze body + wood-tip stick transient
+  if (!isFootOnly) {
+    const tip = ctx.createBufferSource();
+    tip.buffer = bus.noiseBuffer;
+    const tipBp = ctx.createBiquadFilter();
+    tipBp.type = 'bandpass';
+    tipBp.frequency.setValueAtTime(9200 * freqMult, now);
+    tipBp.Q.setValueAtTime(1.8, now);
+    const tipGain = ctx.createGain();
+    tipGain.gain.setValueAtTime(vol * 0.55, now);
+    tipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+    tip.connect(tipBp);
+    tipBp.connect(tipGain);
+    tipGain.connect(bus.input);
+    tip.start(now);
+    tip.stop(now + 0.018);
+  }
+
   // Air / sizzle noise
   const noise = ctx.createBufferSource();
   noise.buffer = bus.noiseBuffer;
   const hp = ctx.createBiquadFilter();
   hp.type = 'highpass';
-  hp.frequency.setValueAtTime((isFootOnly ? 4600 : 7800) * freqMult, now);
+  hp.frequency.setValueAtTime((isFootOnly ? 4400 : 6800) * freqMult, now);
   const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(vol * 0.65, now);
+  nGain.gain.setValueAtTime(vol * 0.68, now);
   nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   noise.connect(hp);
   hp.connect(nGain);
@@ -411,7 +447,7 @@ function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: Ce
   noise.buffer = bus.noiseBuffer;
   const bp = ctx.createBiquadFilter();
   bp.type = 'bandpass';
-  bp.frequency.setValueAtTime(5400, now);
+  bp.frequency.setValueAtTime(4800, now);
   bp.Q.setValueAtTime(0.55, now);
   const nGain = ctx.createGain();
   nGain.gain.setValueAtTime(0.001, now);
@@ -423,6 +459,24 @@ function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: Ce
   nGain.connect(bus.roomSend);
   noise.start(now);
   noise.stop(now + duration + 0.02);
+
+  // Warm low-mid bronze wash
+  const bodyNoise = ctx.createBufferSource();
+  bodyNoise.buffer = bus.noiseBuffer;
+  const bodyBp = ctx.createBiquadFilter();
+  bodyBp.type = 'bandpass';
+  bodyBp.frequency.setValueAtTime(2200, now);
+  bodyBp.Q.setValueAtTime(0.85, now);
+  const bodyGain = ctx.createGain();
+  bodyGain.gain.setValueAtTime(0.001, now);
+  bodyGain.gain.linearRampToValueAtTime(vol * 0.42, now + 0.012);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.85);
+  bodyNoise.connect(bodyBp);
+  bodyBp.connect(bodyGain);
+  bodyGain.connect(bus.input);
+  bodyGain.connect(bus.roomSend);
+  bodyNoise.start(now);
+  bodyNoise.stop(now + duration);
 }
 
 function playAcousticRide(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {

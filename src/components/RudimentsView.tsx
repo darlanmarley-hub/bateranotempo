@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity, Check, Loader2, Lock, Crown, ArrowUpRight, Sparkles } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity, Check, Loader2, Lock, Crown, ArrowUpRight, Sparkles, ArrowLeft } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
@@ -9,12 +9,18 @@ import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
 import Rudiments40ScoreView from './Rudiments40ScoreView';
+import DrumScoreCreator from './DrumScoreCreator';
+import WilcoxonSolosView from './WilcoxonSolosView';
 import ReadingInteractiveView from './ReadingInteractiveView';
 import PolyrhythmInteractiveView from './PolyrhythmInteractiveView';
-import { PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
+import EnduranceGoalsPanel from './EnduranceGoalsPanel';
+import PlayAlongNoDrumsView from './PlayAlongNoDrumsView';
+import { INWARD_PARADIDDLES_STUDIES, PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
 import { READING_EXERCISES } from '../data/readingStudies';
 import { POLYRHYTHM_EXERCISES } from '../data/polyrhythmStudies';
 import { WARMUP_EXERCISES } from '../data/warmupStudies';
+import { ENDURANCE_STUDIES } from '../data/enduranceStudies';
+import { WILCOXON_SOLOS } from '../data/wilcoxonSolos';
 
 export interface Rudiment {
   id: string;
@@ -36,8 +42,8 @@ export interface Rudiment {
   countInDuration?: number; // Duration of count-in in seconds
   loopStart?: number; // Time in seconds after initial count-in for loop repeating
   loopEnd?: number; // Time in seconds where loop ends and repeats back to loopStart
-  overlays?: { 
-    text: string; 
+  overlays?: {
+    text: string;
     positionClassName: string;
     showAfter?: number;
     hideAfter?: number;
@@ -867,6 +873,7 @@ interface RudimentsViewProps {
   userPlan?: 'standard' | 'pro';
   unlockedFeatures?: string[];
   userEmail?: string;
+  onHideBottomNavChange?: (hide: boolean) => void;
 }
 
 export default function RudimentsView({
@@ -876,9 +883,29 @@ export default function RudimentsView({
   isMetronomePlaying = false,
   setIsMetronomePlaying,
   onNavigateToMetronome,
+  userPlan = 'standard',
+  unlockedFeatures = [],
+  onHideBottomNavChange,
 }: RudimentsViewProps = {}) {
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'paradiddles' | 'favorites' | 'schedules' | 'goals'>('rudiments');
-  
+  const PRO_CHECKOUT_URL =
+    (import.meta as any).env?.VITE_PRO_CHECKOUT_URL ||
+    'https://link.syncpayments.com.br/8VQE23';
+  const isAnnualPro = userPlan === 'pro';
+  const hasAnnualAccess = (featureKey?: string) =>
+    isAnnualPro || (featureKey ? unlockedFeatures.includes(featureKey) : false);
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'favorites' | 'schedules' | 'goals'>('rudiments');
+
+  useEffect(() => {
+    onHideBottomNavChange?.(activeCategory === 'wilcoxon');
+    return () => onHideBottomNavChange?.(false);
+  }, [activeCategory, onHideBottomNavChange]);
+  const [enduranceTrigger, setEnduranceTrigger] = useState<{
+    seq: number;
+    studyNumber?: number;
+    targetBpm?: number;
+    play: boolean;
+  } | null>(null);
+
   const [countdown, setCountdown] = useState<number | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [selectedRudimentId, setSelectedRudimentId] = useState<string>(RUDIMENTS[0].id);
@@ -1030,9 +1057,9 @@ export default function RudimentsView({
 
   const toggleScheduleItemCompletion = (scheduleId: string, itemIndex: number) => {
     const itemKey = `${scheduleId}-${itemIndex}`;
-    setCompletedScheduleItems(prev => 
-      prev.includes(itemKey) 
-        ? prev.filter(key => key !== itemKey) 
+    setCompletedScheduleItems(prev =>
+      prev.includes(itemKey)
+        ? prev.filter(key => key !== itemKey)
         : [...prev, itemKey]
     );
   };
@@ -1078,12 +1105,12 @@ export default function RudimentsView({
       setPlaybackRates(prev => {
         const currentRate = prev[rudiment.id] || 1;
         const currentBpm = Math.round(currentBaseBpm * currentRate);
-        const newBpm = direction === 'increase' 
-           ? Math.min(240, currentBpm + 1) 
-           : Math.max(40, currentBpm - 1);
-        
+        const newBpm = direction === 'increase'
+          ? Math.min(240, currentBpm + 1)
+          : Math.max(40, currentBpm - 1);
+
         if (currentBpm === newBpm) return prev;
-        
+
         const newRate = newBpm / currentBaseBpm;
 
         if (engine) {
@@ -1315,16 +1342,16 @@ export default function RudimentsView({
   const handleDownloadPDF = (schedule: Schedule, e: React.MouseEvent) => {
     e.stopPropagation();
     const doc = new jsPDF();
-    
+
     // Title
     doc.setFontSize(20);
     doc.text(schedule.title, 14, 22);
-    
+
     // Subtitle (Level and Duration)
     doc.setFontSize(12);
     doc.setTextColor(100);
     doc.text(`Nível: ${schedule.level} | Duração Total: ${schedule.totalDuration}`, 14, 30);
-    
+
     // Table Data
     const tableData = schedule.items.map((item, index) => [
       (index + 1).toString(),
@@ -1332,7 +1359,7 @@ export default function RudimentsView({
       item.duration,
       item.description || '-'
     ]);
-    
+
     autoTable(doc, {
       startY: 40,
       head: [['#', 'Exercício', 'Duração', 'Descrição']],
@@ -1347,7 +1374,7 @@ export default function RudimentsView({
         3: { cellWidth: 'auto' }
       }
     });
-    
+
     doc.save(`cronograma-${schedule.title.toLowerCase().replace(/\s+/g, '-')}.pdf`);
   };
 
@@ -1390,7 +1417,7 @@ export default function RudimentsView({
       }
     } else {
       setActiveId(rudiment.id);
-      
+
       const needsCountdown = POLYRHYTHMS.some(p => p.id === rudiment.id) || READING.some(r => r.id === rudiment.id);
 
       if (needsCountdown) {
@@ -1398,19 +1425,19 @@ export default function RudimentsView({
           // Prime the video synchronously to bypass Safari auto-play restrictions
           const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
           if (videoEl) {
-            videoEl.play().then(() => { videoEl.pause(); }).catch(() => {});
+            videoEl.play().then(() => { videoEl.pause(); }).catch(() => { });
           }
         } else if (audioRef.current && rudiment.audioUrl) {
-          audioRef.current.play().then(() => { audioRef.current?.pause(); }).catch(() => {});
+          audioRef.current.play().then(() => { audioRef.current?.pause(); }).catch(() => { });
         }
       }
-      
+
       const startMedia = async () => {
         setIsPlaying(true);
         setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
         if (rudiment.videoUrl) {
           audioRef.current?.pause();
-          
+
           // Pause any playing videos
           document.querySelectorAll('video').forEach(v => {
             v.pause();
@@ -1420,7 +1447,7 @@ export default function RudimentsView({
           const videoEl = document.getElementById(`video-${rudiment.id}`) as HTMLVideoElement;
           if (videoEl) {
             const targetUrl = getActiveVideoSrc(rudiment);
-            
+
             if (!videoEl.src || videoEl.src !== targetUrl) {
               videoEl.src = targetUrl;
               videoEl.load();
@@ -1443,13 +1470,13 @@ export default function RudimentsView({
         } else if (audioRef.current && rudiment.audioUrl) {
           // Pause any playing videos
           document.querySelectorAll('video').forEach(v => v.pause());
-          
+
           const playableUrl = await getPlayableAudioUrl(rudiment.id, rudiment.audioUrl);
           audioRef.current.src = playableUrl;
           audioRef.current.playbackRate = playbackRates[rudiment.id] || 1;
           applyMediaPitchPreservation(audioRef.current);
           audioRef.current.load();
-          
+
           const playPromise = audioRef.current.play();
           if (playPromise !== undefined) {
             playPromise.catch(e => {
@@ -1490,22 +1517,34 @@ export default function RudimentsView({
         <BookOpen className="text-yellow-500" size={28} />
         <h2 className="text-2xl font-black text-white tracking-tight">Estudos</h2>
       </div>
-      
-        <audio 
-          ref={audioRef} 
-          loop={true}
-          onEnded={() => {
-            setIsPlaying(false);
-            setCurrentTime(0);
-          }}
-          onTimeUpdate={handleTimeUpdate}
-          playsInline 
-          preload="auto" 
-        />
+
+      <audio
+        ref={audioRef}
+        loop={true}
+        onEnded={() => {
+          setIsPlaying(false);
+          setCurrentTime(0);
+        }}
+        onTimeUpdate={handleTimeUpdate}
+        playsInline
+        preload="auto"
+      />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-6">
         {/* Category Select */}
         <div className="relative">
+          {activeCategory === 'wilcoxon' && (
+            <div className="mb-3">
+              <button
+                type="button"
+                onClick={() => setActiveCategory('rudiments')}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-emerald-500 to-green-500 hover:from-emerald-400 hover:to-green-400 text-zinc-950 text-xs sm:text-sm font-black shadow-[0_0_16px_rgba(16,185,129,0.35)] transition-all active:scale-95"
+              >
+                <ArrowLeft size={16} />
+                Voltar
+              </button>
+            </div>
+          )}
           <label htmlFor="category-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
             Categoria
           </label>
@@ -1526,7 +1565,7 @@ export default function RudimentsView({
                   { id: 'schedules', data: [] },
                   { id: 'goals', data: [] }
                 ].find(c => c.id === newCategory)?.data;
-                
+
                 if (categoryData && categoryData.length > 0) {
                   setSelectedRudimentId(categoryData[0].id);
                 } else {
@@ -1536,23 +1575,28 @@ export default function RudimentsView({
               }}
               className="w-full bg-zinc-900 border border-zinc-800 text-white text-lg font-bold rounded-xl p-4 pr-10 focus:outline-none focus:ring-2 focus:ring-yellow-500 appearance-none"
             >
-              <option value="rudiments" className="text-amber-400 font-bold">40 Rudimentos</option>
-              <option value="warmup" className="text-sky-400 font-bold">Aquecimento</option>
-              <option value="polyrhythms" className="text-teal-400 font-bold">Polirritmia</option>
-              <option value="reading" className="text-rose-400 font-bold">Leitura Rítmica</option>
-              <option value="paradiddles" className="text-blue-400 font-bold">Paradiddles Singles</option>
-              <option value="schedules" className="text-yellow-400 font-bold">📅 Cronogramas</option>
-              <option value="goals" className="text-yellow-400 font-bold">🎯 Metas de Treino</option>
-              <option value="favorites" className="text-yellow-500 font-bold">♥ Favoritos</option>
+              <option value="rudiments">40 Rudimentos</option>
+              <option value="warmup">Aquecimento</option>
+              <option value="polyrhythms">Polirritmia</option>
+              <option value="reading">Leitura Rítmica</option>
+              <option value="paradiddles">Paradiddles Singles</option>
+              <option value="endurance" className="text-yellow-400 font-bold">👑 Resistência</option>
+              <option value="inward-paradiddles" className="text-yellow-400 font-bold">👑 Inward Paradiddles</option>
+              <option value="wilcoxon" className="text-yellow-400 font-bold">👑 Stick Control</option>
+              <option value="score-creator" className="text-yellow-400 font-bold">👑 Criador de partitura (Para PC)</option>
+              <option value="play-along" className="text-yellow-400 font-bold">👑 Play-Along IA (Sᴇᴍ ʙᴀᴛᴇʀɪᴀ)</option>
+              <option value="schedules" className="text-white">📅 Cronogramas</option>
+              <option value="goals" className="text-white">🎯 Metas de Treino</option>
+              <option value="favorites" className="text-white">♥ Favoritos</option>
             </select>
             <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
-              <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+              <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
             </div>
           </div>
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'paradiddles' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'endurance' && activeCategory !== 'paradiddles' && activeCategory !== 'inward-paradiddles' && activeCategory !== 'wilcoxon' && activeCategory !== 'score-creator' && activeCategory !== 'play-along' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1569,28 +1613,40 @@ export default function RudimentsView({
                 )}
                 {(activeCategory === 'favorites'
                   ? [
-                      ...PAS_40_RUDIMENTS.filter(r => favoriteStudies.includes(r.id)).map(r => ({
-                        id: r.id,
-                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
-                      })),
-                      ...PARADIDDLES_SINGLES_STUDIES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
-                        id: r.id,
-                        name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
-                      })),
-                      ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
-                        id: r.id,
-                        name: r.name,
-                      })),
-                      ...WARMUP_EXERCISES.filter(w => favoriteStudies.includes(w.id)).map(w => ({
-                        id: w.id,
-                        name: w.name,
-                      })),
-                      ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
-                        id: p.id,
-                        name: p.name,
-                      })),
-                      ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
-                    ]
+                    ...PAS_40_RUDIMENTS.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                      id: r.id,
+                      name: r.name,
+                    })),
+                    ...PARADIDDLES_SINGLES_STUDIES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                      id: r.id,
+                      name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
+                    })),
+                    ...INWARD_PARADIDDLES_STUDIES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                      id: r.id,
+                      name: `#${r.number.toString().padStart(2, '0')} — ${r.name}`,
+                    })),
+                    ...READING_EXERCISES.filter(r => favoriteStudies.includes(r.id)).map(r => ({
+                      id: r.id,
+                      name: r.name,
+                    })),
+                    ...WARMUP_EXERCISES.filter(w => favoriteStudies.includes(w.id)).map(w => ({
+                      id: w.id,
+                      name: w.name,
+                    })),
+                    ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
+                      id: p.id,
+                      name: p.name,
+                    })),
+                    ...ENDURANCE_STUDIES.filter(e => favoriteStudies.includes(e.id)).map(e => ({
+                      id: e.id,
+                      name: `#${e.number.toString().padStart(2, '0')} — ${e.name}`,
+                    })),
+                    ...WILCOXON_SOLOS.filter(s => favoriteStudies.includes(s.id)).map(s => ({
+                      id: s.id,
+                      name: `${s.name} (${s.timeSignature})`,
+                    })),
+                    ...ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)),
+                  ]
                   : activeCategory === 'polyrhythms'
                     ? POLYRHYTHMS
                     : READING
@@ -1601,7 +1657,7 @@ export default function RudimentsView({
                 ))}
               </select>
               <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-zinc-400">
-                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z"/></svg>
+                <svg className="fill-current h-4 w-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20"><path d="M9.293 12.95l.707.707L15.657 8l-1.414-1.414L10 10.828 5.757 6.586 4.343 8z" /></svg>
               </div>
             </div>
           </div>
@@ -1620,6 +1676,7 @@ export default function RudimentsView({
           badge=""
           title=""
           subtitle=""
+          theme="warmup"
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
@@ -1629,6 +1686,7 @@ export default function RudimentsView({
           badge=""
           title=""
           subtitle=""
+          theme="polyrhythms"
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
@@ -1637,6 +1695,64 @@ export default function RudimentsView({
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
+      ) : activeCategory === 'endurance' ? (
+        !hasAnnualAccess('endurance') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <Rudiments40ScoreView
+            items={ENDURANCE_STUDIES}
+            badge="10 ESTUDOS"
+            title="Resistência na Partitura"
+            subtitle="10 estudos progressivos interativos para resistência, controle e velocidade."
+            planLabel="Assinatura Anual"
+            theme="endurance"
+            favoriteIds={favoriteStudies}
+            onToggleFavorite={toggleFavorite}
+            externalTrigger={enduranceTrigger}
+            afterScoreSlot={
+              <EnduranceGoalsPanel
+                onTriggerStudy={(opts) => {
+                  setEnduranceTrigger((prev) => ({
+                    seq: (prev?.seq ?? 0) + 1,
+                    ...opts,
+                  }));
+                }}
+              />
+            }
+          />
+        )
       ) : activeCategory === 'paradiddles' ? (
         <Rudiments40ScoreView
           items={PARADIDDLES_SINGLES_STUDIES}
@@ -1647,6 +1763,209 @@ export default function RudimentsView({
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
+      ) : activeCategory === 'inward-paradiddles' ? (
+        !hasAnnualAccess('inward-paradiddles') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <Rudiments40ScoreView
+            items={INWARD_PARADIDDLES_STUDIES}
+            badge="9 ESTUDOS"
+            title="Inward Paradiddles na Partitura"
+            subtitle="Permutações de acentos em R L L R L R R L com caixa acústica e contagem."
+            planLabel="Assinatura Anual"
+            theme="inward"
+            favoriteIds={favoriteStudies}
+            onToggleFavorite={toggleFavorite}
+          />
+        )
+      ) : activeCategory === 'wilcoxon' ? (
+        !hasAnnualAccess('wilcoxon') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <WilcoxonSolosView
+            favoriteIds={favoriteStudies}
+            onToggleFavorite={toggleFavorite}
+          />
+        )
+      ) : activeCategory === 'score-creator' ? (
+        !hasAnnualAccess('score-creator') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="sm:hidden bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/30 rounded-3xl p-6 text-center shadow-2xl space-y-4 max-w-md mx-auto">
+              <div className="w-12 h-12 rounded-2xl bg-yellow-500/15 border border-yellow-500/30 flex items-center justify-center mx-auto text-yellow-400">
+                <Smartphone size={24} />
+              </div>
+              <div className="space-y-1.5">
+                <h3 className="text-lg font-black text-white">
+                  Criador de Partitura
+                </h3>
+                <p className="text-sm text-zinc-300 font-medium leading-relaxed">
+                  Abra no <strong className="text-white">computador</strong> ou <strong className="text-white">tablet</strong> para aproveitar todos os recursos do Criador de Partitura.
+                </p>
+              </div>
+              <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-3.5 space-y-2">
+                <p className="text-[11px] uppercase tracking-wider font-bold text-zinc-400">
+                  Use sempre esse link
+                </p>
+                <a
+                  href="https://bateranotempo.vercel.app/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center justify-center gap-1.5 px-3 py-1.5 rounded-xl bg-yellow-500/10 border border-yellow-500/30 text-yellow-300 hover:text-yellow-200 font-bold text-xs break-all transition-colors"
+                >
+                  <span>https://bateranotempo.vercel.app/</span>
+                  <ArrowUpRight size={13} className="shrink-0" />
+                </a>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveCategory('rudiments')}
+                className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm transition-colors"
+              >
+                <ArrowLeft size={16} />
+                Voltar
+              </button>
+            </div>
+            <div className="hidden sm:block">
+              <DrumScoreCreator onClose={() => setActiveCategory('rudiments')} />
+            </div>
+          </>
+        )
+      ) : activeCategory === 'play-along' ? (
+        !hasAnnualAccess('play-along') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <PlayAlongNoDrumsView />
+        )
       ) : activeCategory === 'goals' ? (
         <BonusView mode="goals" onNavigateToStudies={() => setActiveCategory('rudiments')} />
       ) : activeCategory !== 'schedules' ? (
@@ -1690,14 +2009,28 @@ export default function RudimentsView({
               }
               const favScore =
                 PAS_40_RUDIMENTS.find(r => r.id === selectedRudimentId) ||
-                PARADIDDLES_SINGLES_STUDIES.find(r => r.id === selectedRudimentId);
+                PARADIDDLES_SINGLES_STUDIES.find(r => r.id === selectedRudimentId) ||
+                INWARD_PARADIDDLES_STUDIES.find(r => r.id === selectedRudimentId) ||
+                ENDURANCE_STUDIES.find(r => r.id === selectedRudimentId);
               if (favScore) {
                 const isParadiddleSingle = PARADIDDLES_SINGLES_STUDIES.some(r => r.id === favScore.id);
+                const isInward = INWARD_PARADIDDLES_STUDIES.some(r => r.id === favScore.id);
+                const isEndurance = ENDURANCE_STUDIES.some(r => r.id === favScore.id);
                 return (
                   <Rudiments40ScoreView
                     key={favScore.id}
                     items={[favScore]}
-                    theme={isParadiddleSingle ? 'paradiddles' : 'rudiments'}
+                    theme={isParadiddleSingle ? 'paradiddles' : isInward ? 'inward' : isEndurance ? 'endurance' : 'rudiments'}
+                    favoriteIds={favoriteStudies}
+                    onToggleFavorite={toggleFavorite}
+                  />
+                );
+              }
+              const favWilcoxon = WILCOXON_SOLOS.find(s => s.id === selectedRudimentId);
+              if (favWilcoxon) {
+                return (
+                  <WilcoxonSolosView
+                    key={favWilcoxon.id}
                     favoriteIds={favoriteStudies}
                     onToggleFavorite={toggleFavorite}
                   />
@@ -1708,45 +2041,48 @@ export default function RudimentsView({
             {(activeCategory === 'favorites' ? ALL_STUDIES.filter(s => favoriteStudies.includes(s.id)) : activeCategory === 'polyrhythms' ? POLYRHYTHMS : READING)
               .filter(r => r.id === selectedRudimentId)
               .map(rudiment => {
-              if (rudiment.mxlUrl) {
-                return (
-                  <SheetMusicViewer
-                    key={rudiment.id}
-                    scoreUrl={rudiment.mxlUrl}
-                    audioUrl={rudiment.audioUrl}
-                    currentBpm={playbackRates[rudiment.id] ? Math.round((rudiment.baseBpm || 60) * playbackRates[rudiment.id]) : (rudiment.baseBpm || 60)}
-                    baseBpm={rudiment.baseBpm || 60}
-                    sticking={rudiment.sticking}
-                    accents={rudiment.accents}
-                    isStudied={studiedExercises.includes(rudiment.id)}
-                    onToggleStudied={() => toggleStudied(rudiment.id)}
-                    isDownloaded={downloadedIds.has(rudiment.id)}
-                    downloadProgress={downloadProgress[rudiment.id]}
-                    onToggleDownload={() => handleToggleMediaDownload(rudiment)}
-                    isFavorite={favoriteStudies.includes(rudiment.id)}
-                    onToggleFavorite={() => toggleFavorite(rudiment.id)}
-                    onDecreaseBpm={() => handleAdjustBpm(rudiment, 'decrease', rudiment.baseBpm || 60)}
-                    onIncreaseBpm={() => handleAdjustBpm(rudiment, 'increase', rudiment.baseBpm || 60)}
-                    onResetBpm={() => {
-                      setPlaybackRates(prev => ({ ...prev, [rudiment.id]: 1 }));
-                    }}
-                  />
-                );
-              }
-
-              // Calculate which note should be highlighted
-              let activeNoteIndex = -1;
-
-              if (rudiment.visualizer && activeId === rudiment.id && isPlaying) {
-                const timePerNote = 60 / rudiment.visualizer.bpm / rudiment.visualizer.notesPerBeat;
-                const timeSinceStart = currentTime - rudiment.visualizer.offsetSeconds;
-                if (timeSinceStart >= 0) {
-                  activeNoteIndex = Math.floor(timeSinceStart / timePerNote);
+                if (rudiment.mxlUrl) {
+                  return (
+                    <SheetMusicViewer
+                      key={rudiment.id}
+                      scoreUrl={rudiment.mxlUrl}
+                      audioUrl={rudiment.audioUrl}
+                      currentBpm={playbackRates[rudiment.id] ? Math.round((rudiment.baseBpm || 60) * playbackRates[rudiment.id]) : (rudiment.baseBpm || 60)}
+                      baseBpm={rudiment.baseBpm || 60}
+                      sticking={rudiment.sticking}
+                      accents={rudiment.accents}
+                      isStudied={studiedExercises.includes(rudiment.id)}
+                      onToggleStudied={() => toggleStudied(rudiment.id)}
+                      isDownloaded={downloadedIds.has(rudiment.id)}
+                      downloadProgress={downloadProgress[rudiment.id]}
+                      onToggleDownload={() => handleToggleMediaDownload(rudiment)}
+                      isFavorite={favoriteStudies.includes(rudiment.id)}
+                      onToggleFavorite={() => toggleFavorite(rudiment.id)}
+                      onDecreaseBpm={() => handleAdjustBpm(rudiment, 'decrease', rudiment.baseBpm || 60)}
+                      onIncreaseBpm={() => handleAdjustBpm(rudiment, 'increase', rudiment.baseBpm || 60)}
+                      onResetBpm={() => {
+                        setPlaybackRates(prev => ({ ...prev, [rudiment.id]: 1 }));
+                      }}
+                    />
+                  );
                 }
-              }
 
-              return (
-                <div key={rudiment.id} className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg">
+                // Calculate which note should be highlighted
+                let activeNoteIndex = -1;
+
+                if (rudiment.visualizer && activeId === rudiment.id && isPlaying) {
+                  const timePerNote = 60 / rudiment.visualizer.bpm / rudiment.visualizer.notesPerBeat;
+                  const timeSinceStart = currentTime - rudiment.visualizer.offsetSeconds;
+                  if (timeSinceStart >= 0) {
+                    activeNoteIndex = Math.floor(timeSinceStart / timePerNote);
+                  }
+                }
+
+                return (
+                  <div
+                    key={rudiment.id}
+                    className="rounded-3xl p-5 sm:p-6 flex flex-col space-y-5 shadow-lg bg-zinc-900 border border-zinc-800"
+                  >
                     <div className="flex justify-between items-center gap-2">
                       <div className="flex items-center gap-2 sm:gap-3">
                         <button
@@ -1763,11 +2099,10 @@ export default function RudimentsView({
                           <button
                             onClick={() => handleToggleMediaDownload(rudiment)}
                             disabled={downloadProgress[rudiment.id] !== undefined}
-                            className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center space-x-1.5 ${
-                              downloadedIds.has(rudiment.id)
-                                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50'
-                                : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-yellow-400'
-                            }`}
+                            className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-all flex items-center space-x-1.5 ${downloadedIds.has(rudiment.id)
+                              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/50 hover:bg-red-500/20 hover:text-red-400 hover:border-red-500/50'
+                              : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-yellow-400'
+                              }`}
                             title={downloadedIds.has(rudiment.id) ? "Salvo offline (Clique para remover)" : "Baixar para offline"}
                           >
                             {downloadProgress[rudiment.id] !== undefined ? (
@@ -1791,300 +2126,297 @@ export default function RudimentsView({
 
                         <button
                           onClick={() => toggleStudied(rudiment.id)}
-                          className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${
-                            studiedExercises.includes(rudiment.id)
-                              ? 'bg-green-500/20 text-green-500 border border-green-500/50'
-                              : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
-                          }`}
+                          className={`px-3 py-1.5 rounded-lg text-sm font-bold transition-colors ${studiedExercises.includes(rudiment.id)
+                            ? 'bg-green-500/20 text-green-500 border border-green-500/50'
+                            : 'bg-zinc-800 text-zinc-400 border border-zinc-700 hover:text-white'
+                            }`}
                         >
                           {studiedExercises.includes(rudiment.id) ? 'Estudado ✓' : 'Estudado'}
                         </button>
                       </div>
                     </div>
-                  
-                  {/* Notice when video finishes */}
-                  {endedVideoIds[rudiment.id] && (
-                    <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_25px_rgba(239,68,68,0.4)] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
-                      <div className="flex items-center space-x-3 text-center sm:text-left">
-                        <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
-                          <Activity className="text-red-400 animate-pulse" size={22} />
+
+                    {/* Notice when video finishes */}
+                    {endedVideoIds[rudiment.id] && (
+                      <div className="w-full bg-gradient-to-r from-red-950/90 via-red-900/90 to-red-950/90 border-2 border-red-500/80 rounded-2xl p-4 sm:p-5 shadow-[0_0_25px_rgba(239,68,68,0.4)] flex flex-col sm:flex-row items-center justify-between gap-4 animate-in fade-in slide-in-from-top-4 duration-300">
+                        <div className="flex items-center space-x-3 text-center sm:text-left">
+                          <div className="w-10 h-10 rounded-full bg-red-500/20 border border-red-500/40 flex items-center justify-center shrink-0 mx-auto sm:mx-0">
+                            <Activity className="text-red-400 animate-pulse" size={22} />
+                          </div>
+                          <div>
+                            <p className="text-white font-extrabold text-sm sm:text-base tracking-tight leading-snug drop-shadow-md">
+                              Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
+                            </p>
+                          </div>
                         </div>
-                        <div>
-                          <p className="text-white font-extrabold text-sm sm:text-base tracking-tight leading-snug drop-shadow-md">
-                            Agora que você decorou o rudimento, clique no metrônomo e siga seus estudos!
-                          </p>
+
+                        <button
+                          onClick={() => {
+                            const currentRate = playbackRates[rudiment.id] || 1;
+                            const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
+                            const targetBpm = Math.round(baseBpm * currentRate);
+                            handleToggleMetronome(targetBpm);
+                          }}
+                          className="shrink-0 bg-green-500 hover:bg-green-400 text-black font-black px-5 py-3 rounded-xl flex items-center space-x-2 text-sm sm:text-base transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
+                        >
+                          {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
+                            <>
+                              <Square size={20} fill="currentColor" />
+                              <span>Parar Metrônomo</span>
+                            </>
+                          ) : (
+                            <>
+                              <Activity size={20} />
+                              <span>Tocar Metrônomo</span>
+                            </>
+                          )}
+                        </button>
+                      </div>
+                    )}
+
+                    {/* Media Container */}
+                    <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group p-0 sm:p-2">
+                      <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
+                        {rudiment.videoUrl ? (
+                          <>
+                            <video
+                              id={`video-${rudiment.id}`}
+                              src={getActiveVideoSrc(rudiment)}
+                              className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
+                              playsInline
+                              preload="auto"
+                              loop={false}
+                              onLoadStart={(e) => {
+                                if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
+                                  setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
+                                }
+                              }}
+                              onWaiting={(e) => {
+                                if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
+                                  setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
+                                }
+                              }}
+                              onCanPlay={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
+                              onPlaying={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
+                              onSeeked={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
+                              onTimeUpdate={(e) => {
+                                const video = e.currentTarget;
+                                if (activeId === rudiment.id) {
+                                  setCurrentTime(video.currentTime);
+                                }
+                                const isLoopEnabled = loopStates[rudiment.id] ?? false;
+                                const startPoint = getExerciseLoopStartTime(rudiment);
+
+                                if (video.currentTime >= startPoint && !hasPassedCountIn[rudiment.id]) {
+                                  setHasPassedCountIn(prev => ({ ...prev, [rudiment.id]: true }));
+                                }
+
+                                if (isLoopEnabled && video.duration > 0 && activeId === rudiment.id && !video.paused) {
+                                  const endPoint = getExerciseLoopEndTime(rudiment, video.duration);
+                                  if (video.currentTime >= endPoint) {
+                                    console.log(`[LOOP] timeupdate seek trigger at ${video.currentTime}s -> jumping to ${startPoint}s`);
+                                    video.currentTime = startPoint;
+                                    console.log(`[LOOP] SEEK TEST requested: ${startPoint} actual: ${video.currentTime}`);
+                                  }
+                                }
+                              }}
+                              onPlay={(e) => {
+                                setActiveId(rudiment.id);
+                                setIsPlaying(true);
+                                setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }));
+                                setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
+                                audioRef.current?.pause();
+                                const rate = playbackRates[rudiment.id] || 1;
+                                e.currentTarget.playbackRate = rate;
+                                applyMediaPitchPreservation(e.currentTarget);
+                              }}
+                              onPause={() => {
+                                if (activeId === rudiment.id) setIsPlaying(false);
+                              }}
+                              onEnded={(e) => {
+                                handleVideoEnded(e.currentTarget, rudiment);
+                              }}
+                            />
+                            {/* Loading Indicator Overlay */}
+                            {videoLoadingStates[rudiment.id] && (
+                              <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-3 animate-in fade-in duration-200">
+                                <div className="p-3 bg-yellow-500/10 rounded-full border border-yellow-500/30">
+                                  <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
+                                </div>
+                                <span className="text-xs sm:text-sm font-black text-yellow-300 tracking-widest uppercase">
+                                  Carregando...
+                                </span>
+                              </div>
+                            )}
+                            {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
+                              const effectiveTime = activeId === rudiment.id ? currentTime : 0;
+                              const shouldShow =
+                                (overlay.showAfter === undefined || effectiveTime >= overlay.showAfter) &&
+                                (overlay.hideAfter === undefined || effectiveTime < overlay.hideAfter);
+
+                              if (!shouldShow) return null;
+
+                              return (
+                                <div key={idx} className={overlay.positionClassName}>
+                                  {overlay.text}
+                                </div>
+                              );
+                            })}
+                          </>
+                        ) : rudiment.imageUrl ? (
+                          <>
+                            <img
+                              src={rudiment.imageUrl}
+                              alt={`Partitura de ${rudiment.name}`}
+                              className="w-full h-auto block rounded-xl"
+                              referrerPolicy="no-referrer"
+                            />
+                            {/* Visualizer Overlay */}
+                            {rudiment.visualizer && activeId === rudiment.id && isPlaying && (
+                              <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
+                                {rudiment.visualizer.notes.map((note, index) => {
+                                  const isActive = index === activeNoteIndex;
+                                  return (
+                                    <div
+                                      key={index}
+                                      className={`absolute w-4 h-4 sm:w-6 sm:h-6 rounded-full -ml-2 -mt-2 sm:-ml-3 sm:-mt-3 transition-all duration-75 shadow-lg ${isActive
+                                        ? 'bg-yellow-500 scale-100 opacity-90 shadow-yellow-500/50'
+                                        : 'bg-yellow-500/0 scale-50 opacity-0'
+                                        }`}
+                                      style={{ left: `${note.x}%`, top: `${note.y}%` }}
+                                    />
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </>
+                        ) : (
+                          <div className="min-h-[120px] flex items-center justify-center">
+                            <span className="text-zinc-500 text-sm font-medium uppercase tracking-wider">Imagem não disponível</span>
+                          </div>
+                        )}
+                      </div>
+                      {countdown !== null && activeId === rudiment.id && (
+                        <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl">
+                          <span className="text-white text-8xl font-black animate-pulse">{countdown}</span>
+                        </div>
+                      )}
+                    </div>
+
+
+
+                    {/* Controls */}
+                    <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
+                      {/* BPM Control */}
+                      <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+                        <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
+                          <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
+                          <button
+                            onPointerDown={(e) => {
+                              e.preventDefault();
+                              try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch (err) { }
+                              handleAdjustBpm(rudiment, 'decrease', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
+                            }}
+                            onPointerUp={(e) => {
+                              try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch (err) { }
+                              stopAdjusting();
+                            }}
+                            onPointerLeave={stopAdjusting}
+                            onPointerCancel={stopAdjusting}
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90"
+                            disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
+                            title="Diminuir BPM"
+                          >
+                            <Minus size={20} />
+                          </button>
+                          <span className="text-sm font-bold text-yellow-400 w-16 text-center select-none font-mono">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
+                          <button
+                            onPointerDown={(e) => {
+                              e.preventDefault();
+                              try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch (err) { }
+                              handleAdjustBpm(rudiment, 'increase', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
+                            }}
+                            onPointerUp={(e) => {
+                              try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch (err) { }
+                              stopAdjusting();
+                            }}
+                            onPointerLeave={stopAdjusting}
+                            onPointerCancel={stopAdjusting}
+                            onContextMenu={(e) => e.preventDefault()}
+                            className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90"
+                            disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
+                            title="Aumentar BPM"
+                          >
+                            <Plus size={20} />
+                          </button>
                         </div>
                       </div>
 
-                      <button
-                        onClick={() => {
-                          const currentRate = playbackRates[rudiment.id] || 1;
-                          const baseBpm = getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0);
-                          const targetBpm = Math.round(baseBpm * currentRate);
-                          handleToggleMetronome(targetBpm);
-                        }}
-                        className="shrink-0 bg-green-500 hover:bg-green-400 text-black font-black px-5 py-3 rounded-xl flex items-center space-x-2 text-sm sm:text-base transition-all transform hover:scale-105 active:scale-95 shadow-[0_0_20px_rgba(34,197,94,0.4)] uppercase tracking-wider cursor-pointer"
-                      >
-                        {(engine && (isMetronomePlaying || engine.getIsPlaying())) ? (
-                          <>
-                            <Square size={20} fill="currentColor" />
-                            <span>Parar Metrônomo</span>
-                          </>
-                        ) : (
-                          <>
-                            <Activity size={20} />
-                            <span>Tocar Metrônomo</span>
-                          </>
+                      {/* Play Button & Loop Control */}
+                      <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
+                        <button
+                          onClick={() => togglePlay(rudiment)}
+                          className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${activeId === rudiment.id && isPlaying
+                            ? 'bg-red-500 text-white shadow-red-500/20'
+                            : 'bg-yellow-500 text-black shadow-yellow-500/20'
+                            }`}
+                        >
+                          {activeId === rudiment.id && isPlaying ? (
+                            <>
+                              <Square size={20} fill="currentColor" />
+                              <span>Parar Áudio</span>
+                            </>
+                          ) : (
+                            <>
+                              <Play size={20} fill="currentColor" />
+                              <span>Ouvir Exemplo</span>
+                            </>
+                          )}
+                        </button>
+
+                        {rudiment.prolongedVideoUrl && (
+                          <button
+                            onClick={() => {
+                              stopAllPlayback();
+                              setSelectedProlongedRudiment(rudiment);
+                            }}
+                            className="px-5 py-3 rounded-full flex items-center space-x-2 font-bold bg-zinc-800 text-amber-400 border border-amber-500/50 hover:bg-amber-500/10 transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center cursor-pointer"
+                          >
+                            <Clock size={20} className="text-amber-400" />
+                            <span>Treino Guiado</span>
+                          </button>
                         )}
-                      </button>
+                      </div>
                     </div>
-                  )}
-
-                  {/* Media Container */}
-                  <div className="w-full bg-black rounded-2xl overflow-hidden flex items-center justify-center border border-zinc-800/50 relative group p-0 sm:p-2">
-                    <div id={`media-container-${rudiment.id}`} className={rudiment.containerClassName || "relative w-full max-w-4xl overflow-hidden rounded-xl bg-white flex items-center justify-center aspect-[16/6] sm:aspect-[16/4.5]"}>
-                      {rudiment.videoUrl ? (
-                        <>
-                          <video
-                            id={`video-${rudiment.id}`}
-                            src={getActiveVideoSrc(rudiment)}
-                            className={rudiment.videoClassName || "w-full h-full block pointer-events-none object-cover scale-[1.35] sm:scale-[1.25]"}
-                            playsInline
-                            preload="auto"
-                            loop={false}
-                            onLoadStart={(e) => {
-                              if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
-                                setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
-                              }
-                            }}
-                            onWaiting={(e) => {
-                              if (e.currentTarget.readyState < 2 && activeId !== rudiment.id) {
-                                setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: true }));
-                              }
-                            }}
-                            onCanPlay={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
-                            onPlaying={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
-                            onSeeked={() => setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }))}
-                            onTimeUpdate={(e) => {
-                              const video = e.currentTarget;
-                              if (activeId === rudiment.id) {
-                                setCurrentTime(video.currentTime);
-                              }
-                              const isLoopEnabled = loopStates[rudiment.id] ?? false;
-                              const startPoint = getExerciseLoopStartTime(rudiment);
-
-                              if (video.currentTime >= startPoint && !hasPassedCountIn[rudiment.id]) {
-                                setHasPassedCountIn(prev => ({ ...prev, [rudiment.id]: true }));
-                              }
-
-                              if (isLoopEnabled && video.duration > 0 && activeId === rudiment.id && !video.paused) {
-                                const endPoint = getExerciseLoopEndTime(rudiment, video.duration);
-                                if (video.currentTime >= endPoint) {
-                                  console.log(`[LOOP] timeupdate seek trigger at ${video.currentTime}s -> jumping to ${startPoint}s`);
-                                  video.currentTime = startPoint;
-                                  console.log(`[LOOP] SEEK TEST requested: ${startPoint} actual: ${video.currentTime}`);
-                                }
-                              }
-                            }}
-                            onPlay={(e) => {
-                              setActiveId(rudiment.id);
-                              setIsPlaying(true);
-                              setVideoLoadingStates(prev => ({ ...prev, [rudiment.id]: false }));
-                              setEndedVideoIds(prev => ({ ...prev, [rudiment.id]: false }));
-                              audioRef.current?.pause();
-                              const rate = playbackRates[rudiment.id] || 1;
-                              e.currentTarget.playbackRate = rate;
-                              applyMediaPitchPreservation(e.currentTarget);
-                            }}
-                            onPause={() => {
-                              if (activeId === rudiment.id) setIsPlaying(false);
-                            }}
-                            onEnded={(e) => {
-                              handleVideoEnded(e.currentTarget, rudiment);
-                            }}
-                          />
-                      {/* Loading Indicator Overlay */}
-                      {videoLoadingStates[rudiment.id] && (
-                        <div className="absolute inset-0 bg-black/80 backdrop-blur-sm z-30 flex flex-col items-center justify-center space-y-3 animate-in fade-in duration-200">
-                          <div className="p-3 bg-yellow-500/10 rounded-full border border-yellow-500/30">
-                            <Loader2 className="w-8 h-8 text-yellow-400 animate-spin" />
-                          </div>
-                          <span className="text-xs sm:text-sm font-black text-yellow-300 tracking-widest uppercase">
-                            Carregando...
-                          </span>
-                        </div>
-                      )}
-                      {rudiment.overlays && rudiment.overlays.map((overlay, idx) => {
-                        const effectiveTime = activeId === rudiment.id ? currentTime : 0;
-                        const shouldShow = 
-                          (overlay.showAfter === undefined || effectiveTime >= overlay.showAfter) &&
-                          (overlay.hideAfter === undefined || effectiveTime < overlay.hideAfter);
-
-                        if (!shouldShow) return null;
-
-                        return (
-                          <div key={idx} className={overlay.positionClassName}>
-                            {overlay.text}
-                          </div>
-                        );
-                      })}
-                    </>
-                  ) : rudiment.imageUrl ? (
-                    <>
-                      <img 
-                        src={rudiment.imageUrl} 
-                        alt={`Partitura de ${rudiment.name}`} 
-                        className="w-full h-auto block rounded-xl" 
-                        referrerPolicy="no-referrer" 
-                      />
-                      {/* Visualizer Overlay */}
-                      {rudiment.visualizer && activeId === rudiment.id && isPlaying && (
-                        <div className="absolute top-0 left-0 w-full h-full pointer-events-none">
-                          {rudiment.visualizer.notes.map((note, index) => {
-                            const isActive = index === activeNoteIndex;
-                            return (
-                              <div
-                                key={index}
-                                className={`absolute w-4 h-4 sm:w-6 sm:h-6 rounded-full -ml-2 -mt-2 sm:-ml-3 sm:-mt-3 transition-all duration-75 shadow-lg ${
-                                  isActive 
-                                    ? 'bg-yellow-500 scale-100 opacity-90 shadow-yellow-500/50' 
-                                    : 'bg-yellow-500/0 scale-50 opacity-0'
-                                }`}
-                                style={{ left: `${note.x}%`, top: `${note.y}%` }}
-                              />
-                            );
-                          })}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <div className="min-h-[120px] flex items-center justify-center">
-                      <span className="text-zinc-500 text-sm font-medium uppercase tracking-wider">Imagem não disponível</span>
-                    </div>
-                  )}
-                </div>
-                {countdown !== null && activeId === rudiment.id && (
-                  <div className="absolute inset-0 z-10 flex items-center justify-center bg-black/60 backdrop-blur-sm rounded-2xl">
-                    <span className="text-white text-8xl font-black animate-pulse">{countdown}</span>
                   </div>
-                )}
-              </div>
+                );
+              })}
+          </div>
 
+          {/* Promotional Banner */}
+          <div className="mt-8 mb-12 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
+            <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
+            <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
 
-
-              {/* Controls */}
-                <div className="flex flex-col sm:flex-row items-center justify-between gap-4 mt-4">
-                  {/* BPM Control */}
-                <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-                  <div className="flex items-center space-x-3 bg-zinc-800/50 rounded-full px-4 py-2 w-full sm:w-auto justify-center">
-                    <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider mr-2">Andamento</span>
-                    <button 
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
-                        handleAdjustBpm(rudiment, 'decrease', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
-                      }}
-                      onPointerUp={(e) => {
-                        try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
-                        stopAdjusting();
-                      }}
-                      onPointerLeave={stopAdjusting}
-                      onPointerCancel={stopAdjusting}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90" 
-                      disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) <= 40}
-                      title="Diminuir BPM"
-                    >
-                      <Minus size={20} />
-                    </button>
-                    <span className="text-sm font-bold text-yellow-400 w-16 text-center select-none font-mono">{Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1))} BPM</span>
-                    <button 
-                      onPointerDown={(e) => {
-                        e.preventDefault();
-                        try { (e.target as HTMLElement).setPointerCapture(e.pointerId); } catch(err) {}
-                        handleAdjustBpm(rudiment, 'increase', getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0));
-                      }}
-                      onPointerUp={(e) => {
-                        try { (e.target as HTMLElement).releasePointerCapture(e.pointerId); } catch(err) {}
-                        stopAdjusting();
-                      }}
-                      onPointerLeave={stopAdjusting}
-                      onPointerCancel={stopAdjusting}
-                      onContextMenu={(e) => e.preventDefault()}
-                      className="p-1 text-zinc-400 hover:text-white disabled:opacity-30 transition-all select-none touch-none touch-manipulation cursor-pointer active:scale-90" 
-                      disabled={Math.round(getCurrentBaseBpm(rudiment, activeId === rudiment.id ? currentTime : 0) * (playbackRates[rudiment.id] || 1)) >= 240}
-                      title="Aumentar BPM"
-                    >
-                      <Plus size={20} />
-                    </button>
-                  </div>
-                </div>
-
-                {/* Play Button & Loop Control */}
-                <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto justify-center sm:justify-end">
-                  <button 
-                    onClick={() => togglePlay(rudiment)}
-                    className={`px-6 py-3 rounded-full flex items-center space-x-2 font-bold transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center ${
-                      activeId === rudiment.id && isPlaying 
-                        ? 'bg-red-500 text-white shadow-red-500/20' 
-                        : 'bg-yellow-500 text-black shadow-yellow-500/20'
-                    }`}
-                  >
-                    {activeId === rudiment.id && isPlaying ? (
-                      <>
-                        <Square size={20} fill="currentColor" />
-                        <span>Parar Áudio</span>
-                      </>
-                    ) : (
-                      <>
-                        <Play size={20} fill="currentColor" />
-                        <span>Ouvir Exemplo</span>
-                      </>
-                    )}
-                  </button>
-
-                  {rudiment.prolongedVideoUrl && (
-                    <button
-                      onClick={() => {
-                        stopAllPlayback();
-                        setSelectedProlongedRudiment(rudiment);
-                      }}
-                      className="px-5 py-3 rounded-full flex items-center space-x-2 font-bold bg-zinc-800 text-amber-400 border border-amber-500/50 hover:bg-amber-500/10 transition-all transform hover:scale-105 active:scale-95 shadow-lg w-full sm:w-auto justify-center cursor-pointer"
-                    >
-                      <Clock size={20} className="text-amber-400" />
-                      <span>Treino Guiado</span>
-                    </button>
-                  )}
-                </div>
-              </div>
+            <div className="relative z-10 flex-1 text-center sm:text-left w-full">
+              <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Quer aprender sobre: Baião, Samba, Maracatu, Frevo, Forró, Xote e muito mais?</h3>
+              <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words mt-3">
+                Transforme sua forma de tocar bateria com metodologia comprovada e prática.
+              </p>
             </div>
-          );
-        })}
-      </div>
 
-      {/* Promotional Banner */}
-      <div className="mt-8 mb-12 shrink-0 bg-gradient-to-r from-yellow-500/10 to-yellow-600/10 border border-yellow-500/20 rounded-3xl p-6 sm:p-8 flex flex-col sm:flex-row items-center justify-between gap-6 relative overflow-hidden">
-        <div className="absolute top-0 right-0 -mt-4 -mr-4 w-32 h-32 bg-yellow-500/20 rounded-full blur-3xl pointer-events-none"></div>
-        <div className="absolute bottom-0 left-0 -mb-4 -ml-4 w-24 h-24 bg-yellow-500/20 rounded-full blur-2xl pointer-events-none"></div>
-        
-        <div className="relative z-10 flex-1 text-center sm:text-left w-full">
-          <h3 className="text-xl sm:text-2xl font-black text-white mb-2">Quer aprender sobre: Baião, Samba, Maracatu, Frevo, Forró, Xote e muito mais?</h3>
-          <p className="text-zinc-300 text-sm sm:text-base max-w-xl mx-auto sm:mx-0 break-words mt-3">
-            Transforme sua forma de tocar bateria com metodologia comprovada e prática.
-          </p>
-        </div>
-        
-        <div className="relative z-10 shrink-0">
-          <a 
-            href="https://darlanmarley.com" 
-            target="_blank" 
-            rel="noopener noreferrer"
-            className="inline-flex items-center justify-center bg-green-500 text-black font-bold px-6 py-2.5 text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
-          >
-            Saiba Mais
-          </a>
-        </div>
-      </div>
+            <div className="relative z-10 shrink-0">
+              <a
+                href="https://darlanmarley.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center justify-center bg-green-500 text-black font-bold px-6 py-2.5 text-sm rounded-lg hover:bg-green-400 transition-all hover:scale-105 active:scale-95 shadow-[0_0_15px_rgba(34,197,94,0.3)]"
+              >
+                Saiba Mais
+              </a>
+            </div>
+          </div>
         </>
       ) : isCreatingSchedule ? (
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-lg">
@@ -2104,30 +2436,30 @@ export default function RudimentsView({
           <div className="space-y-4 mb-8">
             <div>
               <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Título do Cronograma</label>
-              <input 
-                className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
-                placeholder="Ex: Treino de Velocidade" 
-                value={formData.title} 
-                onChange={e => setFormData({...formData, title: e.target.value})} 
+              <input
+                className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
+                placeholder="Ex: Treino de Velocidade"
+                value={formData.title}
+                onChange={e => setFormData({ ...formData, title: e.target.value })}
               />
             </div>
             <div className="flex flex-col sm:flex-row gap-4">
               <div className="flex-1">
                 <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Nível</label>
-                <input 
-                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
-                  placeholder="Ex: Iniciante" 
-                  value={formData.level} 
-                  onChange={e => setFormData({...formData, level: e.target.value})} 
+                <input
+                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
+                  placeholder="Ex: Iniciante"
+                  value={formData.level}
+                  onChange={e => setFormData({ ...formData, level: e.target.value })}
                 />
               </div>
               <div className="flex-1">
                 <label className="block text-xs font-bold text-zinc-400 uppercase tracking-wider mb-2">Duração Total</label>
-                <input 
-                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors" 
-                  placeholder="Ex: 30 min" 
-                  value={formData.totalDuration} 
-                  onChange={e => setFormData({...formData, totalDuration: e.target.value})} 
+                <input
+                  className="w-full bg-black border border-zinc-800 rounded-xl p-4 text-white focus:outline-none focus:border-yellow-500 transition-colors"
+                  placeholder="Ex: 30 min"
+                  value={formData.totalDuration}
+                  onChange={e => setFormData({ ...formData, totalDuration: e.target.value })}
                 />
               </div>
             </div>
@@ -2138,72 +2470,72 @@ export default function RudimentsView({
               <h4 className="text-white font-bold uppercase tracking-wider text-sm">Exercícios</h4>
               <span className="text-zinc-500 text-xs font-bold">{formData.items.length} itens</span>
             </div>
-            
+
             {formData.items.map((item, idx) => (
               <div key={idx} className="bg-black/50 border border-zinc-800 rounded-2xl p-4 relative group">
-                <button 
+                <button
                   onClick={() => {
                     const newItems = [...formData.items];
                     newItems.splice(idx, 1);
-                    setFormData({...formData, items: newItems});
-                  }} 
+                    setFormData({ ...formData, items: newItems });
+                  }}
                   className="absolute top-4 right-4 text-zinc-500 hover:text-red-500 transition-colors bg-zinc-900 p-2 rounded-lg"
                   title="Remover exercício"
                 >
                   <Trash2 size={16} />
                 </button>
-                
+
                 <div className="pr-12 space-y-3">
                   <div className="flex flex-col sm:flex-row gap-3">
                     <div className="flex-[2]">
-                      <input 
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors" 
-                        placeholder="Nome do exercício" 
-                        value={item.name} 
+                      <input
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors"
+                        placeholder="Nome do exercício"
+                        value={item.name}
                         onChange={e => {
                           const newItems = [...formData.items];
                           newItems[idx].name = e.target.value;
-                          setFormData({...formData, items: newItems});
-                        }} 
+                          setFormData({ ...formData, items: newItems });
+                        }}
                       />
                     </div>
                     <div className="flex-1">
-                      <input 
-                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors" 
-                        placeholder="Duração (ex: 5 min)" 
-                        value={item.duration} 
+                      <input
+                        className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm focus:outline-none focus:border-yellow-500 transition-colors"
+                        placeholder="Duração (ex: 5 min)"
+                        value={item.duration}
                         onChange={e => {
                           const newItems = [...formData.items];
                           newItems[idx].duration = e.target.value;
-                          setFormData({...formData, items: newItems});
-                        }} 
+                          setFormData({ ...formData, items: newItems });
+                        }}
                       />
                     </div>
                   </div>
-                  <textarea 
-                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm min-h-[80px] focus:outline-none focus:border-yellow-500 transition-colors resize-none" 
-                    placeholder="Descrição / Foco do exercício" 
-                    value={item.description} 
+                  <textarea
+                    className="w-full bg-zinc-900 border border-zinc-800 rounded-lg p-3 text-white text-sm min-h-[80px] focus:outline-none focus:border-yellow-500 transition-colors resize-none"
+                    placeholder="Descrição / Foco do exercício"
+                    value={item.description}
                     onChange={e => {
                       const newItems = [...formData.items];
                       newItems[idx].description = e.target.value;
-                      setFormData({...formData, items: newItems});
-                    }} 
+                      setFormData({ ...formData, items: newItems });
+                    }}
                   />
                 </div>
               </div>
             ))}
-            
-            <button 
-              onClick={() => setFormData({...formData, items: [...formData.items, { name: '', duration: '', description: '' }]})} 
+
+            <button
+              onClick={() => setFormData({ ...formData, items: [...formData.items, { name: '', duration: '', description: '' }] })}
               className="w-full py-4 border-2 border-dashed border-zinc-800 text-zinc-400 rounded-2xl hover:text-white hover:border-zinc-600 hover:bg-zinc-800/30 flex items-center justify-center gap-2 font-bold transition-all"
             >
               <Plus size={20} /> Adicionar Exercício
             </button>
           </div>
 
-          <button 
-            onClick={handleSaveSchedule} 
+          <button
+            onClick={handleSaveSchedule}
             className="w-full bg-yellow-500 text-black font-black py-4 rounded-xl flex items-center justify-center gap-2 hover:bg-yellow-400 transition-transform active:scale-95 shadow-lg shadow-yellow-500/20"
           >
             <Save size={20} /> Salvar Cronograma
@@ -2245,151 +2577,152 @@ export default function RudimentsView({
             customSchedules.map((schedule) => {
               const isExpanded = expandedScheduleId === schedule.id;
               const isCustom = schedule.id.startsWith('custom-');
-              
-              return (
-              <div 
-                key={schedule.id} 
-                className={`bg-zinc-900 border transition-colors rounded-2xl overflow-hidden ${isExpanded ? 'border-yellow-500/50' : 'border-zinc-800 hover:border-zinc-700'}`}
-              >
-                <div className="w-full flex items-center justify-between p-5">
-                  <button 
-                    onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
-                    className="flex-1 text-left pr-4"
-                  >
-                    <div className="flex items-center gap-3 mb-1">
-                      <h3 className="text-lg font-black text-white">{schedule.title}</h3>
-                    </div>
-                    <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider">
-                      <span className="text-yellow-500">{schedule.level}</span>
-                      <span className="text-zinc-600">•</span>
-                      <span className="text-zinc-400 flex items-center gap-1">
-                        <Clock size={14} />
-                        {schedule.totalDuration}
-                      </span>
-                    </div>
-                  </button>
-                  
-                  <div className="flex items-center gap-2">
-                    {isCustom && (
-                      <div className="flex items-center gap-1 mr-2 bg-black/50 p-1 rounded-lg border border-zinc-800/50">
-                        <button 
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            setFormData(schedule);
-                            setIsCreatingSchedule(true);
-                          }}
-                          className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-md transition-colors"
-                          title="Editar"
-                        >
-                          <Edit2 size={16} />
-                        </button>
-                        
-                        {deletingId === schedule.id ? (
-                          <div className="flex items-center gap-1 px-1">
-                            <button 
-                              onClick={(e) => { 
-                                e.stopPropagation(); 
-                                setCustomSchedules(prev => prev.filter(s => s.id !== schedule.id)); 
-                                setDeletingId(null); 
-                              }} 
-                              className="text-white font-bold text-xs bg-red-500 hover:bg-red-600 px-3 py-2 rounded-md transition-colors"
-                            >
-                              Excluir
-                            </button>
-                            <button 
-                              onClick={(e) => { 
-                                e.stopPropagation(); 
-                                setDeletingId(null); 
-                              }} 
-                              className="text-zinc-300 font-bold text-xs bg-zinc-700 hover:bg-zinc-600 px-3 py-2 rounded-md transition-colors"
-                            >
-                              Cancelar
-                            </button>
-                          </div>
-                        ) : (
-                          <button 
-                            onClick={(e) => { 
-                              e.stopPropagation(); 
-                              setDeletingId(schedule.id); 
-                            }} 
-                            className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors"
-                            title="Excluir"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        )}
-                      </div>
-                    )}
-                    <button
-                      onClick={(e) => handleDownloadPDF(schedule, e)}
-                      className="p-2 text-zinc-400 hover:text-yellow-500 hover:bg-yellow-500/10 rounded-md transition-colors"
-                      title="Baixar PDF"
-                    >
-                      <Download size={20} />
-                    </button>
-                    <button 
-                      onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
-                      className={`text-zinc-500 transition-transform p-1 ${isExpanded ? 'rotate-180' : ''}`}
-                    >
-                      <ChevronDown size={24} />
-                    </button>
-                  </div>
-                </div>
 
-                {isExpanded && (
-                  <div className="px-5 pb-5 pt-2 border-t border-zinc-800/50">
-                    <div className="space-y-3">
-                      {schedule.items.length > 0 ? schedule.items.map((item, index) => {
-                        const isCompleted = completedScheduleItems.includes(`${schedule.id}-${index}`);
-                        return (
-                        <div 
-                          key={index} 
-                          className={`bg-black/50 rounded-xl p-4 border transition-colors cursor-pointer ${isCompleted ? 'border-green-500/50 opacity-70' : 'border-zinc-800/50 hover:border-zinc-700'}`}
-                          onClick={() => toggleScheduleItemCompletion(schedule.id, index)}
-                        >
-                          <div className="flex justify-between items-start mb-2">
-                            <h4 className={`font-bold flex items-center gap-2 ${isCompleted ? 'text-green-500 line-through' : 'text-white'}`}>
-                              <button 
-                                className="flex-shrink-0 transition-colors mr-1"
-                                onClick={(e) => { e.stopPropagation(); toggleScheduleItemCompletion(schedule.id, index); }}
+              return (
+                <div
+                  key={schedule.id}
+                  className={`bg-zinc-900 border transition-colors rounded-2xl overflow-hidden ${isExpanded ? 'border-yellow-500/50' : 'border-zinc-800 hover:border-zinc-700'}`}
+                >
+                  <div className="w-full flex items-center justify-between p-5">
+                    <button
+                      onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
+                      className="flex-1 text-left pr-4"
+                    >
+                      <div className="flex items-center gap-3 mb-1">
+                        <h3 className="text-lg font-black text-white">{schedule.title}</h3>
+                      </div>
+                      <div className="flex items-center gap-3 text-xs font-bold uppercase tracking-wider">
+                        <span className="text-yellow-500">{schedule.level}</span>
+                        <span className="text-zinc-600">•</span>
+                        <span className="text-zinc-400 flex items-center gap-1">
+                          <Clock size={14} />
+                          {schedule.totalDuration}
+                        </span>
+                      </div>
+                    </button>
+
+                    <div className="flex items-center gap-2">
+                      {isCustom && (
+                        <div className="flex items-center gap-1 mr-2 bg-black/50 p-1 rounded-lg border border-zinc-800/50">
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setFormData(schedule);
+                              setIsCreatingSchedule(true);
+                            }}
+                            className="p-2 text-zinc-400 hover:text-white hover:bg-zinc-800 rounded-md transition-colors"
+                            title="Editar"
+                          >
+                            <Edit2 size={16} />
+                          </button>
+
+                          {deletingId === schedule.id ? (
+                            <div className="flex items-center gap-1 px-1">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setCustomSchedules(prev => prev.filter(s => s.id !== schedule.id));
+                                  setDeletingId(null);
+                                }}
+                                className="text-white font-bold text-xs bg-red-500 hover:bg-red-600 px-3 py-2 rounded-md transition-colors"
                               >
-                                {isCompleted ? (
-                                  <CheckCircle2 className="text-green-500" size={24} />
-                                ) : (
-                                  <Circle className="text-zinc-500 hover:text-zinc-300" size={24} />
-                                )}
+                                Excluir
                               </button>
-                              <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isCompleted ? 'bg-green-500/20 text-green-500' : 'bg-zinc-800 text-zinc-400'}`}>
-                                {index + 1}
-                              </span>
-                              {item.name}
-                            </h4>
-                            {item.duration && (
-                              <span className="text-yellow-500 text-xs font-bold bg-yellow-500/10 px-2 py-1 rounded-md whitespace-nowrap mt-1">
-                                {item.duration}
-                              </span>
-                            )}
-                          </div>
-                          {item.description && (
-                            <p className={`${isCompleted ? 'text-green-500/70' : 'text-zinc-400'} text-sm pl-11`}>
-                              {item.description}
-                            </p>
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeletingId(null);
+                                }}
+                                className="text-zinc-300 font-bold text-xs bg-zinc-700 hover:bg-zinc-600 px-3 py-2 rounded-md transition-colors"
+                              >
+                                Cancelar
+                              </button>
+                            </div>
+                          ) : (
+                            <button
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setDeletingId(schedule.id);
+                              }}
+                              className="p-2 text-zinc-400 hover:text-red-500 hover:bg-red-500/10 rounded-md transition-colors"
+                              title="Excluir"
+                            >
+                              <Trash2 size={16} />
+                            </button>
                           )}
                         </div>
-                      )}) : (
-                        <div className="text-center py-6 text-zinc-500 text-sm">
-                          Nenhum exercício adicionado a este cronograma.
-                        </div>
                       )}
+                      <button
+                        onClick={(e) => handleDownloadPDF(schedule, e)}
+                        className="p-2 text-zinc-400 hover:text-yellow-500 hover:bg-yellow-500/10 rounded-md transition-colors"
+                        title="Baixar PDF"
+                      >
+                        <Download size={20} />
+                      </button>
+                      <button
+                        onClick={() => setExpandedScheduleId(isExpanded ? null : schedule.id)}
+                        className={`text-zinc-500 transition-transform p-1 ${isExpanded ? 'rotate-180' : ''}`}
+                      >
+                        <ChevronDown size={24} />
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            );
-          }))}
+
+                  {isExpanded && (
+                    <div className="px-5 pb-5 pt-2 border-t border-zinc-800/50">
+                      <div className="space-y-3">
+                        {schedule.items.length > 0 ? schedule.items.map((item, index) => {
+                          const isCompleted = completedScheduleItems.includes(`${schedule.id}-${index}`);
+                          return (
+                            <div
+                              key={index}
+                              className={`bg-black/50 rounded-xl p-4 border transition-colors cursor-pointer ${isCompleted ? 'border-green-500/50 opacity-70' : 'border-zinc-800/50 hover:border-zinc-700'}`}
+                              onClick={() => toggleScheduleItemCompletion(schedule.id, index)}
+                            >
+                              <div className="flex justify-between items-start mb-2">
+                                <h4 className={`font-bold flex items-center gap-2 ${isCompleted ? 'text-green-500 line-through' : 'text-white'}`}>
+                                  <button
+                                    className="flex-shrink-0 transition-colors mr-1"
+                                    onClick={(e) => { e.stopPropagation(); toggleScheduleItemCompletion(schedule.id, index); }}
+                                  >
+                                    {isCompleted ? (
+                                      <CheckCircle2 className="text-green-500" size={24} />
+                                    ) : (
+                                      <Circle className="text-zinc-500 hover:text-zinc-300" size={24} />
+                                    )}
+                                  </button>
+                                  <span className={`w-6 h-6 rounded-full flex items-center justify-center text-xs ${isCompleted ? 'bg-green-500/20 text-green-500' : 'bg-zinc-800 text-zinc-400'}`}>
+                                    {index + 1}
+                                  </span>
+                                  {item.name}
+                                </h4>
+                                {item.duration && (
+                                  <span className="text-yellow-500 text-xs font-bold bg-yellow-500/10 px-2 py-1 rounded-md whitespace-nowrap mt-1">
+                                    {item.duration}
+                                  </span>
+                                )}
+                              </div>
+                              {item.description && (
+                                <p className={`${isCompleted ? 'text-green-500/70' : 'text-zinc-400'} text-sm pl-11`}>
+                                  {item.description}
+                                </p>
+                              )}
+                            </div>
+                          )
+                        }) : (
+                          <div className="text-center py-6 text-zinc-500 text-sm">
+                            Nenhum exercício adicionado a este cronograma.
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              );
+            }))}
         </div>
       )}
-      
+
       {/* End of content */}
       {/* Modal Imersivo de Treino Prolongado 5 Min */}
       <ProlongedTrainingModal

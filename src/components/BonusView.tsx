@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Target, CheckCircle2, Plus, Trash2, FolderLock, FolderCheck, ExternalLink, Clock, Sparkles, Loader2, AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { safeStorage } from '../utils/safeStorage';
 import { supabase } from '../lib/supabase';
+import EnduranceGoalsPanel from './EnduranceGoalsPanel';
 
 interface BonusViewProps {
   onNavigateToStudies?: () => void;
@@ -440,6 +441,12 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
           </button>
         </form>
       </div>
+      )}
+
+      {(mode === 'all' || mode === 'goals') && (
+        <div className="mt-6">
+          <EnduranceGoalsPanel />
+        </div>
       )}
 
     </div>

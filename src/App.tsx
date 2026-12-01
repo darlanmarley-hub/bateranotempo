@@ -996,6 +996,7 @@ export default function App() {
               userPlan={userPlan}
               unlockedFeatures={unlockedFeatures}
               userEmail={user.email}
+              onHideBottomNavChange={setHideBottomNav}
             />
           </ErrorBoundary>
         )}
