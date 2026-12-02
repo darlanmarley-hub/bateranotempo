@@ -3,9 +3,6 @@ import {
   X,
   Check
 } from 'lucide-react';
-import {
-  triggerNativePrompt,
-} from '../utils/pwaInstall';
 
 // Apple Logo SVG
 const AppleIcon = ({ className = 'w-4 h-4' }: { className?: string }) => (
@@ -33,6 +30,7 @@ export default function InstallAppArea({
   onDismiss,
 }: InstallAppAreaProps) {
   const [showIosManual, setShowIosManual] = useState(false);
+  const [showAndroidManual, setShowAndroidManual] = useState(false);
   const [isDismissed, setIsDismissed] = useState(false);
 
   // Só sai da tela se o usuário clicar explicitamente no X para fechar
@@ -40,9 +38,8 @@ export default function InstallAppArea({
     return null;
   }
 
-  // 1 TOQUE: No Android dispara a instalação nativa diretamente (não fecha o card automaticamente)
   const handleAndroidClick = () => {
-    triggerNativePrompt();
+    setShowAndroidManual(true);
   };
 
   // Só fecha quando o usuário clica explicitamente no botão X
@@ -83,15 +80,15 @@ export default function InstallAppArea({
           </div>
 
           <div className="flex items-center gap-2 sm:pr-8">
-            {/* BOTÃO ANDROID (1 TOQUE - INSTALAÇÃO DIRETA SEM MANUAL) */}
+            {/* BOTÃO ANDROID (MANUAL DE INSTALAÇÃO) */}
             <button
               type="button"
               onClick={handleAndroidClick}
               className="flex-1 sm:flex-initial flex items-center justify-center space-x-1.5 py-2 px-3.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900/80 active:scale-95 text-emerald-400 font-bold text-xs border border-emerald-500/50 transition-all cursor-pointer shadow-sm"
-              title="Instalar diretamente com 1 toque no Android"
+              title="Ver como adicionar à tela inicial no Android"
             >
               <AndroidIcon className="w-4 h-4 text-[#00c853]" />
-              <span>Android (1 toque)</span>
+              <span>Android (Manual)</span>
             </button>
 
             {/* BOTÃO IPHONE (MANUAL DE INSTALAÇÃO) */}
@@ -141,17 +138,6 @@ export default function InstallAppArea({
                   Toque em <strong className="text-white">Adicionar</strong> no canto superior direito da tela.
                 </li>
               </ol>
-
-              <div className="mt-2 rounded-xl overflow-hidden border border-zinc-800 bg-black">
-                <video
-                  src="/Iphone-Safari.mp4"
-                  autoPlay
-                  loop
-                  muted
-                  playsInline
-                  className="w-full h-auto object-cover"
-                />
-              </div>
             </div>
 
             <div className="pt-3 border-t border-zinc-800 mt-3 shrink-0 flex flex-col gap-2">
@@ -166,6 +152,62 @@ export default function InstallAppArea({
               <button
                 type="button"
                 onClick={() => setShowIosManual(false)}
+                className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-2 rounded-xl text-xs transition-colors"
+              >
+                Fechar Manual
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MANUAL DO ANDROID (CHROME) - SOMENTE TEXTO */}
+      {showAndroidManual && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/80 backdrop-blur-sm animate-in fade-in duration-150">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl w-full max-w-sm p-5 shadow-2xl relative max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-800 shrink-0">
+              <div className="flex items-center space-x-2">
+                <AndroidIcon className="w-5 h-5 text-[#00c853]" />
+                <div>
+                  <h3 className="text-base font-bold text-white">Manual Android (Chrome)</h3>
+                  <span className="text-[11px] text-zinc-400 block">Siga o passo a passo abaixo</span>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAndroidManual(false)}
+                className="text-yellow-400 hover:text-yellow-300 bg-yellow-500/20 hover:bg-yellow-500/30 border border-yellow-400/70 p-1 rounded-full transition-colors cursor-pointer"
+              >
+                <X size={18} strokeWidth={3} className="text-yellow-400" />
+              </button>
+            </div>
+
+            <div className="overflow-y-auto space-y-3 pt-3 text-xs text-zinc-300">
+              <ol className="space-y-2 list-decimal list-inside font-medium marker:text-emerald-400">
+                <li>
+                  No canto superior direito do Chrome, toque no menu <strong className="text-white">⋮</strong> (três pontinhos).
+                </li>
+                <li>
+                  Toque em <strong className="text-white">Adicionar à tela inicial</strong> (ou <strong className="text-white">Instalar aplicativo</strong>).
+                </li>
+                <li>
+                  Confirme tocando em <strong className="text-white">Adicionar</strong> (ou <strong className="text-white">Instalar</strong>).
+                </li>
+              </ol>
+            </div>
+
+            <div className="pt-3 border-t border-zinc-800 mt-3 shrink-0 flex flex-col gap-2">
+              <button
+                type="button"
+                onClick={() => setShowAndroidManual(false)}
+                className="w-full bg-yellow-500 hover:bg-yellow-400 text-black font-extrabold py-2.5 rounded-xl text-xs transition-colors flex items-center justify-center space-x-1.5 shadow-md"
+              >
+                <Check size={16} />
+                <span>Entendi</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowAndroidManual(false)}
                 className="w-full bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-bold py-2 rounded-xl text-xs transition-colors"
               >
                 Fechar Manual
