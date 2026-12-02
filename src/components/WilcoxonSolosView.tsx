@@ -1487,7 +1487,7 @@ export default function WilcoxonSolosView({
       {/* Mobile & Desktop: Embedded directly in App's bottom bar (replaces main app nav in Stick Control) */}
       {bottomSlot &&
         createPortal(
-          <div className="px-3 sm:px-5 pt-2 pb-2">
+          <div className="px-3 sm:px-5 pt-2 pb-5 sm:pb-4">
             {/* Desktop: TOCAR + Início + Progress bar */}
             <div className="hidden sm:block">{seekAndPlayBlock}</div>
 
