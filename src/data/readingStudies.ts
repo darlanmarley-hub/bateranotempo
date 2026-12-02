@@ -161,6 +161,50 @@ const SS_T16 = (): ReadingBeat =>
     n(1 / 6, '16', { beam: 1, subTuplet: 3, subTupletId: 1 }),
   ]);
 
+// Additional progressive rhythmic cells (each sums to 1.0 beat)
+const R8_N8 = (): ReadingBeat => beat([r(0.5, '8'), n(0.5, '8')]);
+const N8_R8 = (): ReadingBeat => beat([n(0.5, '8'), r(0.5, '8')]);
+const R16_S3 = (): ReadingBeat =>
+  beat([r(0.25, '16'), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 })]);
+const S2_R8 = (): ReadingBeat =>
+  beat([n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), r(0.5, '8')]);
+const R8_S2 = (): ReadingBeat =>
+  beat([r(0.5, '8'), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 })]);
+const S_R16_S2 = (): ReadingBeat =>
+  beat([n(0.25, '16'), r(0.25, '16'), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 })]);
+const S2_R16_S = (): ReadingBeat =>
+  beat([n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), r(0.25, '16'), n(0.25, '16')]);
+const E_ACC2 = (): ReadingBeat =>
+  beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, accent: true })]);
+const S4_ACC2 = (): ReadingBeat =>
+  beat([n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1, accent: true }), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 })]);
+const S4_ACC3 = (): ReadingBeat =>
+  beat([n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1, accent: true }), n(0.25, '16', { beam: 1 })]);
+const S4_ACC4 = (): ReadingBeat =>
+  beat([n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1 }), n(0.25, '16', { beam: 1, accent: true })]);
+const FUSA4_E = (): ReadingBeat =>
+  beat([
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.5, '8', { beam: 1 }),
+  ]);
+const E_FUSA4 = (): ReadingBeat =>
+  beat([
+    n(0.5, '8', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+    n(0.125, '32', { beam: 1 }),
+  ]);
+const TRIP8_R1 = (): ReadingBeat =>
+  beat([r(1 / 3, '8'), n(1 / 3, '8', { beam: 1 }), n(1 / 3, '8', { beam: 1 })], 3);
+const TRIP8_R2 = (): ReadingBeat =>
+  beat([n(1 / 3, '8'), r(1 / 3, '8'), n(1 / 3, '8')], 3);
+const TRIP8_ACC2 = (): ReadingBeat =>
+  beat([n(1 / 3, '8', { beam: 1 }), n(1 / 3, '8', { beam: 1, accent: true }), n(1 / 3, '8', { beam: 1 })], 3);
+
 export const READING_EXERCISES: ReadingExercise[] = [
   // LEITURA 01
   {
@@ -1075,6 +1119,326 @@ export const READING_EXERCISES: ReadingExercise[] = [
           Q(),
         ],
       },
+    ],
+  },
+
+  // LEITURA 21
+  {
+    id: 'reading-21',
+    number: 21,
+    name: 'Leitura 21',
+    ptName: 'Contratempos com Pausa de Colcheia',
+    timeSignature: '4/4',
+    defaultBpm: 82,
+    lines: [
+      { beats: [Q(), R8_N8(), Q(), R8_N8()] },
+      { beats: [R8_N8(), E2(), R8_N8(), Q()] },
+      { beats: [E2(), R8_N8(), R8_N8(), N8_R8()] },
+      { beats: [R8_N8(), R8_N8(), E_ACC2(), Q()] },
+    ],
+  },
+
+  // LEITURA 22
+  {
+    id: 'reading-22',
+    number: 22,
+    name: 'Leitura 22',
+    ptName: 'Semicolcheia com Pausa na Cabeça (2º e 3º tempos)',
+    timeSignature: '4/4',
+    defaultBpm: 72,
+    lines: [
+      { beats: [Q(), R16_S3(), Q(), R16_S3()] },
+      { beats: [R16_S3(), E2(), R16_S3(), Q()] },
+      { beats: [S4(), R16_S3(), E_SS(), R16_S3()] },
+      { beats: [R16_S3(), SS_E(), E2(), Q()] },
+    ],
+  },
+
+  // LEITURA 23
+  {
+    id: 'reading-23',
+    number: 23,
+    name: 'Leitura 23',
+    ptName: 'Pausas Internas de Semicolcheia',
+    timeSignature: '4/4',
+    defaultBpm: 70,
+    lines: [
+      { beats: [S_R16_S2(), Q(), S_R16_S2(), E2()] },
+      { beats: [S2_R16_S(), E2(), S2_R16_S(), Q()] },
+      { beats: [S_R16_S2(), S2_R16_S(), E_SS(), Q()] },
+      { beats: [R16_S3(), S_R16_S2(), S2_R16_S(), Q()] },
+    ],
+  },
+
+  // LEITURA 24
+  {
+    id: 'reading-24',
+    number: 24,
+    name: 'Leitura 24',
+    ptName: 'Acentos Deslocados em Semicolcheias',
+    timeSignature: '4/4',
+    defaultBpm: 78,
+    lines: [
+      { beats: [S4_ACC2(), S4(), S4_ACC2(), E2()] },
+      { beats: [S4_ACC3(), S4(), S4_ACC3(), Q()] },
+      { beats: [S4_ACC4(), S4_ACC2(), S4_ACC3(), E2()] },
+      { beats: [S4_ACC2(), S4_ACC3(), S4_ACC4(), Q()] },
+    ],
+  },
+
+  // LEITURA 25
+  {
+    id: 'reading-25',
+    number: 25,
+    name: 'Leitura 25',
+    ptName: 'Colcheia Pontuada e Galope Invertido',
+    timeSignature: '4/4',
+    defaultBpm: 76,
+    lines: [
+      { beats: [D8_S(), Q(), D8_S(), E2()] },
+      { beats: [S_D8(), E2(), S_D8(), Q()] },
+      { beats: [D8_S(), S_D8(), D8_S(), S_D8()] },
+      { beats: [D8_S(), S_E_S(), S_D8(), Q()] },
+    ],
+  },
+
+  // LEITURA 26
+  {
+    id: 'reading-26',
+    number: 26,
+    name: 'Leitura 26',
+    ptName: 'Síncopa Contínua e Ligaduras entre Tempos',
+    timeSignature: '4/4',
+    defaultBpm: 74,
+    lines: [
+      { beats: [beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), E2(), S_E_S(), Q()] },
+      { beats: [S_E_S(), beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), R8_N8(), Q()] },
+      { beats: [E_SS(), beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), SS_E(), E2()] },
+      { beats: [S_E_S(), S_E_S(), R8_N8(), Q()] },
+    ],
+  },
+
+  // LEITURA 27
+  {
+    id: 'reading-27',
+    number: 27,
+    name: 'Leitura 27',
+    ptName: 'Tercinas com Pausas e Acentos',
+    timeSignature: '4/4',
+    defaultBpm: 76,
+    lines: [
+      { beats: [TRIP8(), TRIP8_R1(), TRIP8(), Q()] },
+      { beats: [TRIP8_R2(), TRIP8(), TRIP8_R1(), E2()] },
+      { beats: [TRIP8_ACC2(), TRIP8_R2(), TRIP8_ACC2(), Q()] },
+      { beats: [TRIP8_R1(), TRIP8_R2(), TRIP8(), Q()] },
+    ],
+  },
+
+  // LEITURA 28
+  {
+    id: 'reading-28',
+    number: 28,
+    name: 'Leitura 28',
+    ptName: 'Alternância Binário vs. Ternário',
+    timeSignature: '4/4',
+    defaultBpm: 74,
+    lines: [
+      { beats: [E2(), TRIP8(), E2(), TRIP8()] },
+      { beats: [S4(), TRIP8(), S4(), TRIP8()] },
+      { beats: [E_SS(), TRIP8(), SS_E(), TRIP8()] },
+      { beats: [S4(), SEXT16(), TRIP8(), Q()] },
+    ],
+  },
+
+  // LEITURA 29
+  {
+    id: 'reading-29',
+    number: 29,
+    name: 'Leitura 29',
+    ptName: 'Sextinas e Tercinas de Semicolcheia',
+    timeSignature: '4/4',
+    defaultBpm: 68,
+    lines: [
+      { beats: [E2(), SEXT16(), E2(), Q()] },
+      { beats: [T16_E(), E2(), E_T16(), Q()] },
+      { beats: [T16_SS(), SEXT16(), SS_T16(), E2()] },
+      { beats: [SEXT16(), T16_E(), E_T16(), Q()] },
+    ],
+  },
+
+  // LEITURA 30
+  {
+    id: 'reading-30',
+    number: 30,
+    name: 'Leitura 30',
+    ptName: 'Leitura em 12/8: Shuffle e Pausas',
+    timeSignature: '12/8',
+    defaultBpm: 80,
+    lines: [
+      { beats: [E3_12_8(), TRIP8_R2(), E3_12_8(), TRIP8_R2()] },
+      { beats: [TRIP8_R1(), E3_12_8(), TRIP8_R2(), E3_12_8()] },
+      { beats: [TRIP8_ACC2(), TRIP8_R1(), E3_12_8(), Q()] },
+      { beats: [E3_12_8(), TRIP8_R2(), TRIP8_ACC2(), Q()] },
+    ],
+  },
+
+  // LEITURA 31
+  {
+    id: 'reading-31',
+    number: 31,
+    name: 'Leitura 31',
+    ptName: '12/8 com Subdivisões Dobradas',
+    timeSignature: '12/8',
+    defaultBpm: 72,
+    lines: [
+      { beats: [E3_12_8(), SEXT16(), E3_12_8(), Q()] },
+      { beats: [SEXT16(), TRIP8_R2(), SEXT16(), E3_12_8()] },
+      { beats: [TRIP8_ACC2(), SEXT16(), TRIP8_R1(), Q()] },
+      { beats: [E3_12_8(), SEXT16(), TRIP8_ACC2(), Q()] },
+    ],
+  },
+
+  // LEITURA 32
+  {
+    id: 'reading-32',
+    number: 32,
+    name: 'Leitura 32',
+    ptName: 'Explosões de Fusas (32nd Notes)',
+    timeSignature: '4/4',
+    defaultBpm: 64,
+    lines: [
+      { beats: [E2(), FUSA4_E(), E2(), Q()] },
+      { beats: [E_FUSA4(), E2(), FUSA4_E(), Q()] },
+      { beats: [S4(), FUSA4_E(), E_FUSA4(), E2()] },
+      { beats: [FUSA4_E(), E_FUSA4(), S4(), Q()] },
+    ],
+  },
+
+  // LEITURA 33
+  {
+    id: 'reading-33',
+    number: 33,
+    name: 'Leitura 33',
+    ptName: 'Combinações de 2 Semicolcheias + Pausa',
+    timeSignature: '4/4',
+    defaultBpm: 76,
+    lines: [
+      { beats: [S2_R8(), E2(), R8_S2(), Q()] },
+      { beats: [R8_S2(), S2_R8(), E_SS(), Q()] },
+      { beats: [S2_R8(), R8_S2(), S_E_S(), E2()] },
+      { beats: [R8_S2(), S4(), S2_R8(), Q()] },
+    ],
+  },
+
+  // LEITURA 34
+  {
+    id: 'reading-34',
+    number: 34,
+    name: 'Leitura 34',
+    ptName: 'Fraseado Sincopado em Funk / Groove',
+    timeSignature: '4/4',
+    defaultBpm: 80,
+    lines: [
+      { beats: [E_SS(), R8_N8(), S_E_S(), R8_N8()] },
+      { beats: [S4_ACC2(), R8_S2(), D8_S(), N8_R8()] },
+      { beats: [R16_S3(), S_E_S(), R8_N8(), S4_ACC3()] },
+      { beats: [S_E_S(), R8_S2(), S4_ACC4(), Q()] },
+    ],
+  },
+
+  // LEITURA 35
+  {
+    id: 'reading-35',
+    number: 35,
+    name: 'Leitura 35',
+    ptName: 'Deslocamento Métrico com Pausas de Semínima',
+    timeSignature: '4/4',
+    defaultBpm: 84,
+    lines: [
+      { beats: [E_SS(), QR(), SS_E(), QR()] },
+      { beats: [QR(), S_E_S(), QR(), S4()] },
+      { beats: [D8_S(), QR(), R16_S3(), E2()] },
+      { beats: [QR(), S4_ACC2(), R8_N8(), Q()] },
+    ],
+  },
+
+  // LEITURA 36
+  {
+    id: 'reading-36',
+    number: 36,
+    name: 'Leitura 36',
+    ptName: 'Mistura de Galopes, Pontos e Quiálteras',
+    timeSignature: '4/4',
+    defaultBpm: 72,
+    lines: [
+      { beats: [D8_S(), TRIP8(), S_D8(), E2()] },
+      { beats: [E_SS(), TRIP8_ACC2(), SS_E(), Q()] },
+      { beats: [D8_S(), T16_E(), S_D8(), E_T16()] },
+      { beats: [S_E_S(), SEXT16(), TRIP8(), Q()] },
+    ],
+  },
+
+  // LEITURA 37
+  {
+    id: 'reading-37',
+    number: 37,
+    name: 'Leitura 37',
+    ptName: 'Leitura de Precisão: Semicolcheias e Fusas',
+    timeSignature: '4/4',
+    defaultBpm: 62,
+    lines: [
+      { beats: [S4(), E_FUSA4(), S4(), Q()] },
+      { beats: [FUSA4_E(), R16_S3(), E_FUSA4(), E2()] },
+      { beats: [S_E_S(), FUSA4_E(), S_R16_S2(), Q()] },
+      { beats: [E_FUSA4(), FUSA4_E(), S4_ACC3(), Q()] },
+    ],
+  },
+
+  // LEITURA 38
+  {
+    id: 'reading-38',
+    number: 38,
+    name: 'Leitura 38',
+    ptName: 'Síncopas Avançadas com Ligaduras e Acentos',
+    timeSignature: '4/4',
+    defaultBpm: 74,
+    lines: [
+      { beats: [S_E_S(), beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), S4_ACC2(), E2()] },
+      { beats: [R8_N8(), beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), D8_S(), Q()] },
+      { beats: [S4_ACC3(), R16_S3(), S_E_S(), R8_N8()] },
+      { beats: [beat([n(0.5, '8', { beam: 1 }), n(0.5, '8', { beam: 1, tiedToNext: true })]), S_E_S(), S4_ACC4(), Q()] },
+    ],
+  },
+
+  // LEITURA 39
+  {
+    id: 'reading-39',
+    number: 39,
+    name: 'Leitura 39',
+    ptName: 'Desafio Rítmico: Subdivisões Mistas',
+    timeSignature: '4/4',
+    defaultBpm: 68,
+    lines: [
+      { beats: [T16_SS(), E_SS(), SS_T16(), Q()] },
+      { beats: [R16_S3(), T16_E(), S2_R16_S(), E2()] },
+      { beats: [E_T16(), FUSA4_E(), TRIP8_R1(), Q()] },
+      { beats: [SEXT16(), S_E_S(), E_FUSA4(), Q()] },
+    ],
+  },
+
+  // LEITURA 40
+  {
+    id: 'reading-40',
+    number: 40,
+    name: 'Leitura 40',
+    ptName: 'Estudo Final de Leitura (Todas as Figuras)',
+    timeSignature: '4/4',
+    defaultBpm: 70,
+    lines: [
+      { beats: [E_SS(), S_E_S(), D8_S(), TRIP8()] },
+      { beats: [R16_S3(), S4_ACC2(), T16_E(), R8_N8()] },
+      { beats: [FUSA4_E(), S_D8(), SEXT16(), E_ACC2()] },
+      { beats: [S_R16_S2(), E_FUSA4(), TRIP8_ACC2(), Q()] },
     ],
   },
 ];
