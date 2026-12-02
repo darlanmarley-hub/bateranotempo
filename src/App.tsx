@@ -291,22 +291,24 @@ export default function App() {
         setUser(session.user);
         setIsApproved(true);
         setDeviceBlocked(false);
-        const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
-        let cachedState = { activePlan: 'standard' as 'standard' | 'pro', proExpiresAt: null as string | null, features: [] as string[] };
-        if (cachedAuthStr) {
-          try {
-            const parsed = JSON.parse(cachedAuthStr);
-            cachedState = applyCachedPlanAndFeatures(parsed);
-          } catch (e) { }
+        if (event !== 'TOKEN_REFRESHED') {
+          const cachedAuthStr = safeStorage.getItem('batera_offline_auth');
+          let cachedState = { activePlan: 'standard' as 'standard' | 'pro', proExpiresAt: null as string | null, features: [] as string[] };
+          if (cachedAuthStr) {
+            try {
+              const parsed = JSON.parse(cachedAuthStr);
+              cachedState = applyCachedPlanAndFeatures(parsed);
+            } catch (e) { }
+          }
+          safeStorage.setItem('batera_offline_auth', JSON.stringify({
+            user: session.user,
+            isApproved: true,
+            deviceBlocked: false,
+            userPlan: cachedState.activePlan,
+            proExpiresAt: cachedState.proExpiresAt,
+            unlockedFeatures: cachedState.features
+          }));
         }
-        safeStorage.setItem('batera_offline_auth', JSON.stringify({
-          user: session.user,
-          isApproved: true,
-          deviceBlocked: false,
-          userPlan: cachedState.activePlan,
-          proExpiresAt: cachedState.proExpiresAt,
-          unlockedFeatures: cachedState.features
-        }));
       } else if (event === 'SIGNED_OUT') {
         if (!navigator.onLine) {
           // Device is offline - do NOT disconnect user or remove cached offline auth
@@ -426,7 +428,7 @@ export default function App() {
         // Check if any record for this customer has an active 'pro' (Anual) plan
         const activeProRecords = customerRows.filter((c: any) => {
           const p = (c.plan || '').toLowerCase().trim();
-          const isProRecord = p === 'pro' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
+          const isProRecord = p === 'pro' || p === 'premium' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
           if (!isProRecord) return false;
           if (c.pro_expires_at && new Date(c.pro_expires_at).getTime() <= nowMs) return false;
           return true;
@@ -444,7 +446,7 @@ export default function App() {
         const featSet = new Set<string>();
         customerRows.forEach((c: any) => {
           const p = (c.plan || '').toLowerCase().trim();
-          const isProRecord = p === 'pro' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
+          const isProRecord = p === 'pro' || p === 'premium' || p === 'completo' || p === '87' || p === 'anual' || p === 'annual';
           const isExpiredPro = isProRecord && c.pro_expires_at && new Date(c.pro_expires_at).getTime() <= nowMs;
           if (!isExpiredPro && Array.isArray(c.unlocked_features)) {
             c.unlocked_features.forEach((f: string) => featSet.add(f));
@@ -457,6 +459,7 @@ export default function App() {
         detectedFeatures = Array.from(featSet);
         setUserPlan(detectedPlan);
         setUnlockedFeatures(detectedFeatures);
+        safeStorage.setItem('batera_offline_auth', JSON.stringify({ user, isApproved: true, deviceBlocked: false, userPlan: detectedPlan, proExpiresAt: detectedExpiry, unlockedFeatures: detectedFeatures }));
 
         // If customer record exists, block ONLY if explicitly canceled or refunded
         if (customerRows.length > 0) {
@@ -1020,8 +1023,8 @@ export default function App() {
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
                 className={`shrink-0 flex flex-col items-center justify-center w-16 sm:w-20 h-16 rounded-2xl transition-all ${activeTab === tab.id
-                    ? 'text-yellow-500 bg-yellow-500/10'
-                    : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
+                  ? 'text-yellow-500 bg-yellow-500/10'
+                  : 'text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900'
                   }`}
               >
                 {tab.icon}
