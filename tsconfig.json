@@ -15,9 +15,13 @@
     "moduleDetection": "force",
     "allowJs": true,
     "jsx": "react-jsx",
+    "baseUrl": ".",
     "paths": {
       "@/*": [
         "./*"
+      ],
+      "vexflow": [
+        "./node_modules/vexflow/build/types/entry/vexflow.d.ts"
       ]
     },
     "allowImportingTsExtensions": true,
