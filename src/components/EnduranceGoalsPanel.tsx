@@ -108,7 +108,7 @@ export default function EnduranceGoalsPanel({
   const [levelUpBanner, setLevelUpBanner] = useState<string | null>(null);
   const prevStudyNumberRef = useRef<number | undefined>(selectedStudyNumber);
 
-  // When user switches exercise (e.g. Resistência 01 -> 02), reset timer to 0 and start the new exercise
+  // When user switches exercise (e.g. Resistência 01 -> 02), reset timer to 0 and wait for user to press Play
   useEffect(() => {
     if (
       selectedStudyNumber === undefined ||
@@ -128,11 +128,11 @@ export default function EnduranceGoalsPanel({
         g.id === matched.id ? { ...g, savedElapsedSec: 0 } : g
       )
     );
-    setIsChallengeRunning(true);
+    setIsChallengeRunning(false);
     onTriggerStudy?.({
       studyNumber: matched.studyNumber,
       targetBpm: matched.targetBpm,
-      play: true,
+      play: false,
     });
   }, [selectedStudyNumber, goals, onTriggerStudy]);
 
