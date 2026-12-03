@@ -40,6 +40,8 @@ export interface RudimentsScoreViewProps {
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
   afterScoreSlot?: React.ReactNode;
+  hidePlayButton?: boolean;
+  onStudyChange?: (studyNumber: number) => void;
   externalTrigger?: {
     seq: number;
     studyNumber?: number;
@@ -58,6 +60,8 @@ export default function Rudiments40ScoreView({
   favoriteIds = [],
   onToggleFavorite,
   afterScoreSlot,
+  hidePlayButton = false,
+  onStudyChange,
   externalTrigger = null,
 }: RudimentsScoreViewProps) {
   const [selectedNumber, setSelectedNumber] = useState<number>(items[0]?.number ?? 1);
@@ -139,6 +143,7 @@ export default function Rudiments40ScoreView({
     setBpm(target.defaultBpm);
     setCurrentStep(-1);
     currentStepRef.current = 0;
+    onStudyChange?.(target.number);
   };
 
   useEffect(() => {
@@ -478,17 +483,19 @@ export default function Rudiments40ScoreView({
         {/* Transport & Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 pt-1">
           <div className="flex items-center gap-2">
-            <button
-              type="button"
-              onClick={handleTogglePlay}
-              className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${isPlaying
-                ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
-                : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_16px_rgba(234,179,8,0.35)]'
-                }`}
-            >
-              {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
-              {isPlaying ? 'PARAR' : 'TOCAR'}
-            </button>
+            {!hidePlayButton && (
+              <button
+                type="button"
+                onClick={handleTogglePlay}
+                className={`h-10 px-4 rounded-xl font-black text-xs sm:text-sm flex items-center gap-2 transition-all active:scale-95 ${isPlaying
+                  ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.4)]'
+                  : 'bg-yellow-500 hover:bg-yellow-400 text-black shadow-[0_0_16px_rgba(234,179,8,0.35)]'
+                  }`}
+              >
+                {isPlaying ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
+                {isPlaying ? 'PARAR' : 'TOCAR'}
+              </button>
+            )}
 
             <button
               type="button"

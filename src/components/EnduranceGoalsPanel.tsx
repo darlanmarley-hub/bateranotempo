@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   CheckCircle2,
   Flame,
@@ -46,6 +46,7 @@ function playGoalAchievedChime() {
 }
 
 export interface EnduranceGoalsPanelProps {
+  selectedStudyNumber?: number;
   onTriggerStudy?: (opts: {
     studyNumber?: number;
     targetBpm?: number;
@@ -54,6 +55,7 @@ export interface EnduranceGoalsPanelProps {
 }
 
 export default function EnduranceGoalsPanel({
+  selectedStudyNumber,
   onTriggerStudy,
 }: EnduranceGoalsPanelProps = {}) {
   const [goals, setGoals] = useState<EnduranceGoal[]>(() => {
@@ -93,17 +95,46 @@ export default function EnduranceGoalsPanel({
   const [newMinutes, setNewMinutes] = useState('2');
   const [newBpm, setNewBpm] = useState('90');
 
-  // Active challenge timer state (persists per goal)
+  // Active challenge timer state (synced with selectedStudyNumber)
   const [activeGoalId, setActiveGoalId] = useState<string | null>(() => {
-    const inProgress = goals.find((g) => (g.savedElapsedSec ?? 0) > 0);
-    return inProgress ? inProgress.id : null;
+    if (selectedStudyNumber !== undefined) {
+      const matched = goals.find((g) => g.studyNumber === selectedStudyNumber);
+      if (matched) return matched.id;
+    }
+    return goals[0]?.id ?? null;
   });
-  const [elapsedSec, setElapsedSec] = useState<number>(() => {
-    const inProgress = goals.find((g) => (g.savedElapsedSec ?? 0) > 0);
-    return inProgress?.savedElapsedSec ?? 0;
-  });
+  const [elapsedSec, setElapsedSec] = useState<number>(0);
   const [isChallengeRunning, setIsChallengeRunning] = useState<boolean>(false);
   const [levelUpBanner, setLevelUpBanner] = useState<string | null>(null);
+  const prevStudyNumberRef = useRef<number | undefined>(selectedStudyNumber);
+
+  // When user switches exercise (e.g. Resistência 01 -> 02), reset timer to 0 and start the new exercise
+  useEffect(() => {
+    if (
+      selectedStudyNumber === undefined ||
+      selectedStudyNumber === prevStudyNumberRef.current
+    ) {
+      return;
+    }
+    prevStudyNumberRef.current = selectedStudyNumber;
+    const matched = goals.find((g) => g.studyNumber === selectedStudyNumber);
+    if (!matched) return;
+
+    setLevelUpBanner(null);
+    setActiveGoalId(matched.id);
+    setElapsedSec(0);
+    setGoals((list) =>
+      list.map((g) =>
+        g.id === matched.id ? { ...g, savedElapsedSec: 0 } : g
+      )
+    );
+    setIsChallengeRunning(true);
+    onTriggerStudy?.({
+      studyNumber: matched.studyNumber,
+      targetBpm: matched.targetBpm,
+      play: true,
+    });
+  }, [selectedStudyNumber, goals, onTriggerStudy]);
 
   useEffect(() => {
     try {
@@ -314,51 +345,63 @@ export default function EnduranceGoalsPanel({
         />
       </div>
 
-      {/* Active Challenge Timer Banner */}
+      {/* Active Challenge Timer Banner (Mobile-first prominent controls) */}
       {activeGoal && (
-        <div className="bg-zinc-950 border border-orange-500/40 rounded-2xl p-3 sm:p-4 space-y-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2 min-w-0">
-              <Timer size={16} className="text-orange-400 shrink-0" />
-              <span className="text-xs sm:text-sm font-black text-white truncate">
-                Nível {activeGoal.level ?? 1} ({activeGoal.targetBpm ?? 90} BPM): {activeGoal.title}
-              </span>
+        <div className="bg-zinc-950 border border-orange-500/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
+          <div className="flex items-start justify-between gap-2">
+            <div className="flex items-start gap-2 min-w-0">
+              <Timer size={18} className="text-orange-400 shrink-0 mt-0.5" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-black text-white leading-snug">
+                  {activeGoal.title}
+                </p>
+                <p className="text-[11px] font-bold text-amber-300 mt-0.5">
+                  Nível {activeGoal.level ?? 1} • {activeGoal.targetBpm ?? 90} BPM
+                </p>
+              </div>
             </div>
-            <div className="flex items-center gap-2">
-              <span className="font-mono text-sm font-black text-orange-300 tabular-nums">
-                {formatSec(elapsedSec)} / {formatSec(targetSec)}
-              </span>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !isChallengeRunning;
-                  setIsChallengeRunning(next);
-                  onTriggerStudy?.({
-                    studyNumber: activeGoal.studyNumber,
-                    targetBpm: activeGoal.targetBpm,
-                    play: next,
-                  });
-                }}
-                className="px-2.5 py-1 rounded-lg bg-orange-500 hover:bg-orange-400 text-black font-black text-xs flex items-center gap-1"
-              >
-                {isChallengeRunning ? <Pause size={12} /> : <Play size={12} fill="currentColor" />}
-                {isChallengeRunning ? 'Pausar' : elapsedSec > 0 ? 'Retomar' : 'Iniciar'}
-              </button>
-              <button
-                type="button"
-                onClick={handleResetActiveGoal}
-                className="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
-                title="Zerar tempo deste nível"
-              >
-                <RotateCcw size={12} />
-              </button>
-            </div>
+            <span className="font-mono text-base sm:text-lg font-black text-orange-300 tabular-nums shrink-0">
+              {formatSec(elapsedSec)} / {formatSec(targetSec)}
+            </span>
           </div>
-          <div className="w-full h-2 bg-zinc-800 rounded-full overflow-hidden">
+
+          <div className="w-full h-2.5 bg-zinc-800 rounded-full overflow-hidden">
             <div
               className="h-full bg-gradient-to-r from-orange-500 via-amber-400 to-emerald-400 transition-all duration-500"
               style={{ width: `${challengePct}%` }}
             />
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const next = !isChallengeRunning;
+                setIsChallengeRunning(next);
+                onTriggerStudy?.({
+                  studyNumber: activeGoal.studyNumber,
+                  targetBpm: activeGoal.targetBpm,
+                  play: next,
+                });
+              }}
+              className={`flex-1 h-11 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 ${
+                isChallengeRunning
+                  ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.35)]'
+                  : 'bg-gradient-to-r from-orange-500 to-amber-400 hover:from-orange-400 hover:to-amber-300 text-black shadow-[0_0_16px_rgba(249,115,22,0.35)]'
+              }`}
+            >
+              {isChallengeRunning ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
+              {isChallengeRunning ? 'PAUSAR META' : elapsedSec > 0 ? 'RETOMAR META' : 'INICIAR META'}
+            </button>
+            <button
+              type="button"
+              onClick={handleResetActiveGoal}
+              className="h-11 px-3.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-bold flex items-center gap-1.5 shrink-0 active:scale-95"
+              title="Zerar tempo deste nível"
+            >
+              <RotateCcw size={14} />
+              <span>Zerar</span>
+            </button>
           </div>
         </div>
       )}

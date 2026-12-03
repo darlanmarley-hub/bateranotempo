@@ -147,69 +147,20 @@ export interface EnduranceGoal {
 
 export const ENDURANCE_GOALS_STORAGE_KEY = 'batera_endurance_goals';
 
-export const DEFAULT_ENDURANCE_GOALS: EnduranceGoal[] = [
-  {
-    id: 'end-goal-1',
-    title: 'Resistência 01 — Toque Simples',
-    target: '90 BPM • 2 min',
-    durationSec: 120,
-    studyNumber: 1,
-    targetBpm: 90,
+export const DEFAULT_ENDURANCE_GOALS: EnduranceGoal[] = ENDURANCE_STUDIES.map((study) => {
+  const durationSec = study.number === 4 ? 300 : study.number >= 5 ? 180 : 120;
+  const mins = Math.round(durationSec / 60);
+  return {
+    id: `end-goal-${study.number}`,
+    title: study.ptName || study.name,
+    target: `${study.defaultBpm} BPM • ${mins} min`,
+    durationSec,
+    studyNumber: study.number,
+    targetBpm: study.defaultBpm,
     level: 1,
     bpmStep: 5,
     savedElapsedSec: 0,
     completed: false,
     isDefault: true,
-  },
-  {
-    id: 'end-goal-2',
-    title: 'Resistência 02 & 03 — 4x4 e 8x8',
-    target: '85 BPM • 3 min',
-    durationSec: 180,
-    studyNumber: 2,
-    targetBpm: 85,
-    level: 1,
-    bpmStep: 5,
-    savedElapsedSec: 0,
-    completed: false,
-    isDefault: true,
-  },
-  {
-    id: 'end-goal-3',
-    title: 'Resistência 04 — Stone Killer',
-    target: '80 BPM • 5 min',
-    durationSec: 300,
-    studyNumber: 4,
-    targetBpm: 80,
-    level: 1,
-    bpmStep: 5,
-    savedElapsedSec: 0,
-    completed: false,
-    isDefault: true,
-  },
-  {
-    id: 'end-goal-4',
-    title: 'Resistência 05 — Toque Duplo',
-    target: '100 BPM • 4 min',
-    durationSec: 240,
-    studyNumber: 5,
-    targetBpm: 100,
-    level: 1,
-    bpmStep: 5,
-    savedElapsedSec: 0,
-    completed: false,
-    isDefault: true,
-  },
-  {
-    id: 'end-goal-5',
-    title: 'Treino diário de Resistência',
-    target: '90 BPM • 10 min',
-    durationSec: 600,
-    targetBpm: 90,
-    level: 1,
-    bpmStep: 5,
-    savedElapsedSec: 0,
-    completed: false,
-    isDefault: true,
-  },
-];
+  };
+});

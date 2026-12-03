@@ -902,6 +902,7 @@ export default function RudimentsView({
     onHideBottomNavChange?.(activeCategory === 'wilcoxon');
     return () => onHideBottomNavChange?.(false);
   }, [activeCategory, onHideBottomNavChange]);
+  const [enduranceStudyNumber, setEnduranceStudyNumber] = useState<number>(1);
   const [enduranceTrigger, setEnduranceTrigger] = useState<{
     seq: number;
     studyNumber?: number;
@@ -1747,12 +1748,18 @@ export default function RudimentsView({
             subtitle="10 estudos progressivos interativos para resistência, controle e velocidade."
             planLabel="Assinatura Anual"
             theme="endurance"
+            hidePlayButton={true}
+            onStudyChange={(num) => setEnduranceStudyNumber(num)}
             favoriteIds={favoriteStudies}
             onToggleFavorite={toggleFavorite}
             externalTrigger={enduranceTrigger}
             afterScoreSlot={
               <EnduranceGoalsPanel
+                selectedStudyNumber={enduranceStudyNumber}
                 onTriggerStudy={(opts) => {
+                  if (opts.studyNumber !== undefined) {
+                    setEnduranceStudyNumber(opts.studyNumber);
+                  }
                   setEnduranceTrigger((prev) => ({
                     seq: (prev?.seq ?? 0) + 1,
                     ...opts,
