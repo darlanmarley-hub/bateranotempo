@@ -400,13 +400,12 @@ export default function App() {
           pNome.includes('pro');
 
         const dfMs = userPlanoData.data_final ? new Date(userPlanoData.data_final).getTime() : null;
-        if (dfMs && dfMs <= nowMs) {
-          setIsApproved(false);
-          return;
-        }
         if (isAnnualPlano && (!dfMs || dfMs > nowMs)) {
           hasProFromUsersPlano = true;
           expiryFromUsersPlano = userPlanoData.data_final || null;
+        } else if (dfMs && dfMs <= nowMs && !isAnnualPlano) {
+          setIsApproved(false);
+          return;
         }
       }
 
