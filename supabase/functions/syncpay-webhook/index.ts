@@ -105,13 +105,81 @@ function resolvePassword(documentRaw: string | null): string {
 }
 
 async function saveRawEvent(type: string, payload: unknown) {
-  const { error } = await supabase.from("raw_events").insert({
-    type,
-    payload,
-  });
+  const [{ error }, { error: webhookErr }] = await Promise.all([
+    supabase.from("raw_events").insert({ type, payload }),
+    supabase.from("webhook_raw_events").insert({ type, payload }),
+  ]);
 
   if (error) {
     console.error("[SyncPay] Erro ao salvar raw_event:", error);
+  }
+  if (webhookErr) {
+    console.warn("[SyncPay] Aviso ao salvar webhook_raw_events:", webhookErr.message);
+  }
+}
+
+async function sendWelcomeEmail(
+  email: string,
+  name: string | null,
+  isAnnualPro: boolean,
+): Promise<{ ok: boolean; status?: number; error?: string }> {
+  const brevoApiKey = Deno.env.get("BREVO_API_KEY");
+  const senderEmail = Deno.env.get("BREVO_SENDER");
+  const senderName = Deno.env.get("BREVO_NAME");
+  const siteUrl = Deno.env.get("SITE_URL") || "https://bateranotempo.vercel.app";
+
+  if (!brevoApiKey || !senderEmail || !senderName) {
+    return { ok: false, error: "Brevo secrets não configuradas" };
+  }
+
+  try {
+    const { data: linkData, error: linkErr } =
+      await supabase.auth.admin.generateLink({
+        type: "recovery",
+        email,
+        options: {
+          redirectTo: `${siteUrl.replace(/\/$/, "")}/change-password`,
+        },
+      });
+
+    if (linkErr || !linkData?.properties?.action_link) {
+      return {
+        ok: false,
+        error: linkErr?.message || "Falha ao gerar link de acesso",
+      };
+    }
+
+    const greeting = name ? `Olá, ${name}!` : "Olá!";
+    const planLabel = isAnnualPro ? "Plano Anual Premium" : "Acesso Vitalício";
+
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": brevoApiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email }],
+        subject: `Seu acesso está liberado (${planLabel}) - Batera no Tempo`,
+        htmlContent: `
+          <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
+            <h2>Bem-vindo ao Batera no Tempo!</h2>
+            <p>${greeting}</p>
+            <p>Sua compra do <strong>${planLabel}</strong> foi aprovada. Clique no botão abaixo para cadastrar sua senha e acessar o app:</p>
+            <p><a href="${linkData.properties.action_link}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">Cadastrar minha senha</a></p>
+            <p style="color:#666;font-size:13px;">Ou acesse <a href="${siteUrl}">${siteUrl}</a> e clique em "Primeiro Acesso".</p>
+          </div>
+        `,
+      }),
+    });
+
+    return { ok: response.ok, status: response.status };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Erro ao enviar e-mail",
+    };
   }
 }
 
@@ -243,10 +311,11 @@ async function provisionCustomer(params: {
   name: string | null;
   productName: string | null;
   document: string | null;
+  transactionId: string | null;
   plano: PlanoRow | null;
   isAnnualPro: boolean;
 }) {
-  const { email, name, productName, document, plano, isAnnualPro } = params;
+  const { email, name, productName, document, transactionId, plano, isAnnualPro } = params;
   const password = resolvePassword(document);
   const nowIso = new Date().toISOString();
 
@@ -333,10 +402,45 @@ async function provisionCustomer(params: {
       console.error("[SyncPay] Aviso ao salvar users_plano:", usersPlanoErr.message);
     }
 
+    const profilePlano = finalPlan === "pro" ? "anual" : "vitalicio";
+    const { error: profileErr } = await supabase.from("profiles").upsert(
+      {
+        id: existingUser.id,
+        email,
+        nome: name ?? existingUser.name ?? null,
+        plano: profilePlano,
+        plano_expira_em: dataFinal,
+        updated_at: nowIso,
+      },
+      { onConflict: "id" },
+    );
+    if (profileErr) {
+      console.error("[SyncPay] Aviso ao salvar profiles:", profileErr.message);
+    }
+
+    const tipoPlano = isAnnualPro ? "anual" : "vitalicio";
+    const { error: userPlansErr } = await supabase.from("user_plans").upsert(
+      {
+        user_id: existingUser.id,
+        plano_id: tipoPlano,
+        data_inicio: nowIso,
+        data_final: dataFinal,
+        status: "ativo",
+        updated_at: nowIso,
+        syncpay_transaction_id: transactionId,
+      },
+      { onConflict: "user_id,plano_id" },
+    );
+    if (userPlansErr) {
+      console.error("[SyncPay] Aviso ao salvar user_plans:", userPlansErr.message);
+    }
+
     return {
       user_id: existingUser.id,
+      email,
       created: false,
       plan: finalPlan,
+      plano_perfil: profilePlano,
       plano_id: plano?.id ?? null,
       data_inicio: nowIso,
       data_final: dataFinal,
@@ -403,13 +507,51 @@ async function provisionCustomer(params: {
     console.error("[SyncPay] Aviso ao salvar users_plano:", usersPlanoErr.message);
   }
 
+  const profilePlano = finalPlan === "pro" ? "anual" : "vitalicio";
+  const { error: profileErr } = await supabase.from("profiles").upsert(
+    {
+      id: user.user.id,
+      email,
+      nome: name,
+      plano: profilePlano,
+      plano_expira_em: dataFinal,
+      updated_at: nowIso,
+    },
+    { onConflict: "id" },
+  );
+  if (profileErr) {
+    console.error("[SyncPay] Aviso ao salvar profiles:", profileErr.message);
+  }
+
+  const tipoPlano = finalPlan === "pro" ? "anual" : "vitalicio";
+  const { error: userPlansErr } = await supabase.from("user_plans").upsert(
+    {
+      user_id: user.user.id,
+      plano_id: tipoPlano,
+      data_inicio: nowIso,
+      data_final: dataFinal,
+      status: "ativo",
+      updated_at: nowIso,
+      syncpay_transaction_id: transactionId,
+    },
+    { onConflict: "user_id,plano_id" },
+  );
+  if (userPlansErr) {
+    console.error("[SyncPay] Aviso ao salvar user_plans:", userPlansErr.message);
+  }
+
+  const brevo = await sendWelcomeEmail(email, name, finalPlan === "pro");
+
   return {
     user_id: user.user.id,
+    email,
     created: true,
     plan: finalPlan,
+    plano_perfil: profilePlano,
     plano_id: plano?.id ?? null,
     data_inicio: nowIso,
     data_final: dataFinal,
+    brevo,
   };
 }
 
@@ -428,7 +570,9 @@ async function deleteCustomerByEmail(email: string) {
     return { deleted: false, message: "Usuário não encontrado" };
   }
 
+  await supabase.from("user_plans").delete().eq("user_id", customer.id);
   await supabase.from("users_plano").delete().eq("id", customer.id);
+  await supabase.from("profiles").delete().eq("id", customer.id);
 
   const { error: deleteError } = await supabase.auth.admin.deleteUser(
     customer.id,
@@ -527,6 +671,7 @@ Deno.serve(async (req) => {
       name: fields.customer_name,
       productName: fields.product_name,
       document: fields.document,
+      transactionId: fields.transaction_id,
       plano,
       isAnnualPro,
     });

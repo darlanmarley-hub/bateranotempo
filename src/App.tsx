@@ -373,12 +373,21 @@ export default function App() {
       let detectedExpiry: string | null = null;
       let detectedFeatures: string[] = [];
 
-      // Query customers table and users_plano table in parallel
-      const [{ data, error }, { data: userPlanoData }] = await Promise.all([
+      // Query customers, users_plano, user_plans and profiles in parallel
+      const [{ data, error }, { data: userPlanoData }, { data: userPlansRows }, { data: profileData }] = await Promise.all([
         supabase.from("customers").select("*").ilike("email", cleanEmail),
         supabase
           .from("users_plano")
           .select("*, planos(id, nome, duracao_dias, syncpay_plano)")
+          .eq("id", user.id)
+          .maybeSingle(),
+        supabase
+          .from("user_plans")
+          .select("plano_id, data_final, status")
+          .eq("user_id", user.id),
+        supabase
+          .from("profiles")
+          .select("plano, plano_expira_em")
           .eq("id", user.id)
           .maybeSingle(),
       ]);
@@ -406,6 +415,34 @@ export default function App() {
         } else if (dfMs && dfMs <= nowMs && !isAnnualPlano) {
           setIsApproved(false);
           return;
+        }
+      }
+
+      if (Array.isArray(userPlansRows)) {
+        const activeAnnualPlan = userPlansRows.find((up: any) => {
+          const pId = String(up.plano_id || '').toLowerCase();
+          const st = String(up.status || 'ativo').toLowerCase();
+          if (st !== 'ativo' && st !== 'active' && st !== 'approved') return false;
+          if (pId !== 'anual' && pId !== 'premium' && pId !== 'pro') return false;
+          if (up.data_final && new Date(up.data_final).getTime() <= nowMs) return false;
+          return true;
+        });
+        if (activeAnnualPlan) {
+          hasProFromUsersPlano = true;
+          if (!expiryFromUsersPlano && activeAnnualPlan.data_final) {
+            expiryFromUsersPlano = activeAnnualPlan.data_final;
+          }
+        }
+      }
+
+      if (profileData) {
+        const pName = String(profileData.plano || '').toLowerCase();
+        const expMs = profileData.plano_expira_em ? new Date(profileData.plano_expira_em).getTime() : null;
+        if ((pName === 'anual' || pName === 'premium' || pName === 'pro') && (!expMs || expMs > nowMs)) {
+          hasProFromUsersPlano = true;
+          if (!expiryFromUsersPlano && profileData.plano_expira_em) {
+            expiryFromUsersPlano = profileData.plano_expira_em;
+          }
         }
       }
 
