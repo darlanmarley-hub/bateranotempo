@@ -1584,14 +1584,14 @@ export default function RudimentsView({
               <option value="polyrhythms">Polirritmia</option>
               <option value="reading">Leitura Rítmica</option>
               <option value="paradiddles">Paradiddles Singles</option>
-              <option value="endurance" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Resistência</option>
-              <option value="inward-paradiddles" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Inward Paradiddles</option>
-              <option value="wilcoxon" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Stick Control</option>
-              <option value="score-creator" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Criador de partitura (Para PC)</option>
-              <option value="play-along" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Play-Along IA (Sᴇᴍ ʙᴀᴛᴇʀɪᴀ)</option>
-              <option value="pozzoli-library" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Pozzoli Ritmico</option>
-              <option value="pozzoli-memory" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Mémoria Ritmica</option>
-              <option value="pozzoli-streak" className="text-yellow-400 font-bold">{!isAnnualPro ? '👑 ' : ''}Desafio Ritmico</option>
+              <option value="endurance" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Resistência</option>
+              <option value="inward-paradiddles" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Inward Paradiddles</option>
+              <option value="wilcoxon" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Stick Control</option>
+              <option value="score-creator" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Criador de partitura (Para PC)</option>
+              <option value="play-along" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Play-Along IA (Sᴇᴍ ʙᴀᴛᴇʀɪᴀ)</option>
+              <option value="pozzoli-library" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Pozzoli Ritmico</option>
+              <option value="pozzoli-memory" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Mémoria Ritmica</option>
+              <option value="pozzoli-streak" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Desafio Ritmico</option>
               <option value="schedules" className="text-white">📅 Cronogramas</option>
               <option value="goals" className="text-white">🎯 Metas de Treino</option>
               <option value="favorites" className="text-white">♥ Favoritos</option>
