@@ -119,6 +119,7 @@ async function saveRawEvent(type: string, payload: unknown) {
 }
 
 async function sendWelcomeEmail(
+  userId: string,
   email: string,
   name: string | null,
   isAnnualPro: boolean,
@@ -126,29 +127,25 @@ async function sendWelcomeEmail(
   const brevoApiKey = Deno.env.get("BREVO_API_KEY");
   const senderEmail = Deno.env.get("BREVO_SENDER");
   const senderName = Deno.env.get("BREVO_NAME");
-  const siteUrl = Deno.env.get("SITE_URL") || "https://bateranotempo.vercel.app";
+  const siteUrl = (Deno.env.get("SITE_URL") || "https://bateranotempo.vercel.app").replace(/\/$/, "");
 
   if (!brevoApiKey || !senderEmail || !senderName) {
     return { ok: false, error: "Brevo secrets não configuradas" };
   }
 
   try {
-    const { data: linkData, error: linkErr } =
-      await supabase.auth.admin.generateLink({
-        type: "recovery",
-        email,
-        options: {
-          redirectTo: `${siteUrl.replace(/\/$/, "")}/change-password`,
-        },
-      });
+    const code = crypto.randomUUID();
+    const expiredAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
+    const { error: otpError } = await supabase.from("admin_otp_email").upsert(
+      { id: userId, code, expired_at: expiredAt },
+      { onConflict: "id" },
+    );
 
-    if (linkErr || !linkData?.properties?.action_link) {
-      return {
-        ok: false,
-        error: linkErr?.message || "Falha ao gerar link de acesso",
-      };
+    if (otpError) {
+      return { ok: false, error: `Erro ao gerar OTP: ${otpError.message}` };
     }
 
+    const setupLink = `${siteUrl}/change-password?id=${userId}&code=${code}`;
     const greeting = name ? `Olá, ${name}!` : "Olá!";
     const planLabel = isAnnualPro ? "Plano Anual Premium" : "Acesso Vitalício";
 
@@ -167,7 +164,7 @@ async function sendWelcomeEmail(
             <h2>Bem-vindo ao Batera no Tempo!</h2>
             <p>${greeting}</p>
             <p>Sua compra do <strong>${planLabel}</strong> foi aprovada. Clique no botão abaixo para cadastrar sua senha e acessar o app:</p>
-            <p><a href="${linkData.properties.action_link}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">Cadastrar minha senha</a></p>
+            <p><a href="${setupLink}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">Cadastrar minha senha</a></p>
             <p style="color:#666;font-size:13px;">Ou acesse <a href="${siteUrl}">${siteUrl}</a> e clique em "Primeiro Acesso".</p>
           </div>
         `,
@@ -540,7 +537,7 @@ async function provisionCustomer(params: {
     console.error("[SyncPay] Aviso ao salvar user_plans:", userPlansErr.message);
   }
 
-  const brevo = await sendWelcomeEmail(email, name, finalPlan === "pro");
+  const brevo = await sendWelcomeEmail(user.user.id, email, name, finalPlan === "pro");
 
   return {
     user_id: user.user.id,

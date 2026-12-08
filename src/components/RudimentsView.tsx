@@ -892,7 +892,7 @@ export default function RudimentsView({
 }: RudimentsViewProps = {}) {
   const PRO_CHECKOUT_URL =
     (import.meta as any).env?.VITE_PRO_CHECKOUT_URL ||
-    'https://link.syncpayments.com.br/8VQE23';
+    'https://payfast.greenn.com.br/7cnw73j';
   const isAnnualPro = userPlan === 'pro';
   const hasAnnualAccess = (featureKey?: string) =>
     isAnnualPro || (featureKey ? unlockedFeatures.includes(featureKey) : false);
