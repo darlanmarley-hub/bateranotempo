@@ -193,6 +193,63 @@ async function sendWelcomeEmail(
   }
 }
 
+async function sendUpgradeEmail(
+  email: string,
+  name: string | null,
+): Promise<{ ok: boolean; status?: number; error?: string }> {
+  const brevoApiKey = Deno.env.get("BREVO_API_KEY");
+  const senderEmail = Deno.env.get("BREVO_SENDER");
+  const senderName = Deno.env.get("BREVO_NAME");
+  const siteUrl = (
+    Deno.env.get("SITE_URL") || "https://bateranotempo.vercel.app"
+  ).replace(/\/$/, "");
+
+  if (!brevoApiKey || !senderEmail || !senderName) {
+    return { ok: false, error: "Brevo secrets não configuradas" };
+  }
+
+  try {
+    const greeting = name ? `Olá, ${name}!` : "Olá!";
+
+    const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+      method: "POST",
+      headers: {
+        "api-key": brevoApiKey,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        sender: { name: senderName, email: senderEmail },
+        to: [{ email }],
+        subject: "Plano Anual Premium liberado! - Batera no Tempo",
+        htmlContent: `
+          <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+            <h2>Plano Anual Premium liberado!</h2>
+            <p>${greeting}</p>
+            <p>Seu upgrade para o <strong>Plano Anual Premium</strong> foi confirmado! Todos os recursos avançados já estão destravados na sua conta por <strong>1 ano</strong> (mantendo o seu acesso vitalício normalmente):</p>
+            <ul style="color:#333;font-size:14px;line-height:1.6;">
+              <li>Resistência (10 estudos progressivos)</li>
+              <li>Inward Paradiddles</li>
+              <li>Stick Control interativo</li>
+              <li>Criador de Partitura (PC)</li>
+              <li>Play-Along IA (tire a bateria da música)</li>
+              <li>Pozzoli Rítmico, Memória Rítmica e Desafio Rítmico</li>
+            </ul>
+            <p><a href="${siteUrl}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">Acessar o Batera no Tempo</a></p>
+            <p style="color:#666;font-size:13px;">Basta entrar com o mesmo e-mail e senha que você já utiliza (<a href="${siteUrl}">${siteUrl}</a>).</p>
+          </div>
+        `,
+      }),
+    });
+
+    return { ok: response.ok, status: response.status };
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : "Erro ao enviar e-mail",
+    };
+  }
+}
+
 function isAnnualOrProPlan(
   productName: string | null,
   productType: string | null,
@@ -437,6 +494,18 @@ async function provisionCustomer(params: {
       { onConflict: "user_id,plano_id" },
     );
 
+    let brevo: { ok: boolean; status?: number; error?: string } | undefined;
+    if (!isAlreadyActive) {
+      brevo = await sendWelcomeEmail(
+        existingUser.id,
+        email,
+        name ?? existingUser.name ?? null,
+        finalPlan === "pro",
+      );
+    } else if (isAnnualPro) {
+      brevo = await sendUpgradeEmail(email, name ?? existingUser.name ?? null);
+    }
+
     return {
       user_id: existingUser.id,
       email,
@@ -446,6 +515,7 @@ async function provisionCustomer(params: {
       plano_id: plano?.id ?? null,
       data_inicio: nowIso,
       data_final: dataFinal,
+      ...(brevo ? { brevo } : {}),
     };
   }
 
