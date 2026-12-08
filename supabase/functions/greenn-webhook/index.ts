@@ -545,10 +545,10 @@ async function provisionCustomer(params: {
   };
 }
 
-async function deleteCustomerByEmail(email: string) {
+async function handleRefundByEmail(email: string, isAnnualRefund: boolean) {
   const { data: customer, error: fetchError } = await supabase
     .from("customers")
-    .select("id, email")
+    .select("id, email, status")
     .ilike("email", email)
     .maybeSingle();
 
@@ -558,6 +558,68 @@ async function deleteCustomerByEmail(email: string) {
 
   if (!customer) {
     return { deleted: false, message: "Usuário não encontrado" };
+  }
+
+  if (isAnnualRefund) {
+    const { data: vitalicioRow } = await supabase
+      .from("user_plans")
+      .select("id")
+      .eq("user_id", customer.id)
+      .eq("plano_id", "vitalicio")
+      .maybeSingle();
+
+    if (vitalicioRow) {
+      const nowIso = new Date().toISOString();
+      await supabase
+        .from("user_plans")
+        .delete()
+        .eq("user_id", customer.id)
+        .in("plano_id", ["anual", "premium"]);
+
+      const { data: vitalicioPlan } = await supabase
+        .from("planos")
+        .select("id")
+        .eq("ativo", true)
+        .or("syncpay_plano.ilike.%VITAL%,nome.ilike.%Vital%")
+        .limit(1)
+        .maybeSingle();
+
+      await supabase
+        .from("customers")
+        .update({
+          plan: "standard",
+          pro_expires_at: null,
+          unlocked_features: [],
+          status: customer.status === "first-access" ? "first-access" : "approved",
+          ...(vitalicioPlan?.id ? { plano_id: vitalicioPlan.id } : {}),
+        })
+        .eq("id", customer.id);
+
+      await supabase
+        .from("profiles")
+        .update({
+          plano: "vitalicio",
+          plano_expira_em: null,
+          updated_at: nowIso,
+        })
+        .eq("id", customer.id);
+
+      await supabase
+        .from("users_plano")
+        .update({
+          ...(vitalicioPlan?.id ? { plano_id: vitalicioPlan.id } : {}),
+          data_final: null,
+          status: customer.status === "first-access" ? "primeiro-acesso" : "ativo",
+          updated_at: nowIso,
+        })
+        .eq("id", customer.id);
+
+      return {
+        deleted: false,
+        downgraded_to_vitalicio: true,
+        user_id: customer.id,
+      };
+    }
   }
 
   await supabase.from("user_plans").delete().eq("user_id", customer.id);
@@ -626,12 +688,23 @@ Deno.serve(async (req) => {
         });
       }
 
-      const deleteResult = await deleteCustomerByEmail(fields.customer_email);
+      const isAnnualRefund = isAnnualOrProPlan(
+        fields.product_name,
+        fields.product_type,
+        fields.type,
+        queryPlan,
+        fields.amount,
+        null,
+      );
+      const refundResult = await handleRefundByEmail(
+        fields.customer_email,
+        isAnnualRefund,
+      );
       return jsonResponse({
         ok: true,
         gateway: "greenn",
-        user_deleted: deleteResult.deleted === true,
-        ...deleteResult,
+        user_deleted: refundResult.deleted === true,
+        ...refundResult,
       });
     }
 
