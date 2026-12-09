@@ -166,7 +166,7 @@ async function sendWelcomeEmail(
       method: "POST",
       headers: {
         "api-key": brevoApiKey,
-        "Content-Type": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
       },
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
@@ -215,7 +215,7 @@ async function sendUpgradeEmail(
       method: "POST",
       headers: {
         "api-key": brevoApiKey,
-        "Content-Type": "application/json",
+        "Content-Type": "application/json; charset=utf-8",
       },
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
