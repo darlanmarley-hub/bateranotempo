@@ -130,7 +130,7 @@ async function saveRawEvent(type: string, payload: unknown) {
 }
 
 async function sendWelcomeEmail(
-  userId: string,
+  _userId: string,
   email: string,
   name: string | null,
   isAnnualPro: boolean,
@@ -147,20 +147,8 @@ async function sendWelcomeEmail(
   }
 
   try {
-    const code = crypto.randomUUID();
-    const expiredAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
-    const { error: otpError } = await supabase.from("admin_otp_email").upsert(
-      { id: userId, code, expired_at: expiredAt },
-      { onConflict: "id" },
-    );
-
-    if (otpError) {
-      return { ok: false, error: `Erro ao gerar OTP: ${otpError.message}` };
-    }
-
-    const setupLink = `${siteUrl}/change-password?id=${userId}&code=${code}`;
-    const greeting = name ? `Olá, ${name}!` : "Olá!";
-    const planLabel = isAnnualPro ? "Plano Anual Premium" : "Acesso Vitalício";
+    const validateLink = `${siteUrl}/?validar=1`;
+    const greeting = name ? `Parabéns, ${name}!` : "Parabéns!";
 
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
       method: "POST",
@@ -171,14 +159,14 @@ async function sendWelcomeEmail(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email }],
-        subject: `Seu acesso está liberado (${planLabel}) - Batera no Tempo`,
+        subject: "Libere seu acesso - Batera no Tempo",
         htmlContent: `
           <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
-            <h2>Bem-vindo ao Batera no Tempo!</h2>
-            <p>${greeting}</p>
-            <p>Sua compra do <strong>${planLabel}</strong> foi aprovada. Clique no botão abaixo para cadastrar sua senha e acessar o app:</p>
-            <p><a href="${setupLink}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">Cadastrar minha senha</a></p>
-            <p style="color:#666;font-size:13px;">Ou acesse <a href="${siteUrl}">${siteUrl}</a> e clique em "Primeiro Acesso".</p>
+            <h2>${greeting}</h2>
+            <p>Só mais alguns passos e você estará dentro do <strong>App Web Batera no Tempo</strong>.</p>
+            <p><strong>E-mail de acesso:</strong> ${email}</p>
+            <p>Valide seu acesso clicando no botão abaixo.</p>
+            <p><a href="${validateLink}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">VALIDAR MEU ACESSO</a></p>
           </div>
         `,
       }),

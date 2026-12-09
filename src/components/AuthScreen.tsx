@@ -16,7 +16,15 @@ export default function AuthScreen({ onEnterOfflineMode }: AuthScreenProps) {
   const [authError, setAuthError] = useState('');
   const [authSuccess, setAuthSuccess] = useState('');
   const [showForgotPassword, setShowForgotPassword] = useState(false);
-  const [isFirstAccess, setIsFirstAccess] = useState(false);
+  const [isFirstAccess, setIsFirstAccess] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    return (
+      params.get('validar') === '1' ||
+      params.get('firstAccess') === '1' ||
+      window.location.pathname === '/validar-acesso'
+    );
+  });
   const [accountAlreadyActive, setAccountAlreadyActive] = useState(false);
 
   const handleLogin = async (e: React.FormEvent) => {
