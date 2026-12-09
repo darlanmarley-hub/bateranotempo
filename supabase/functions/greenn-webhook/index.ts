@@ -159,7 +159,7 @@ async function sendWelcomeEmail(
       body: JSON.stringify({
         sender: { name: senderName, email: senderEmail },
         to: [{ email }],
-        subject: "Libere seu acesso - Batera no Tempo",
+        subject: "Validar seu acesso - Batera no Tempo",
         htmlContent: `
           <div style="font-family: sans-serif; max-width: 480px; margin: 0 auto;">
             <h2>${greeting}</h2>
