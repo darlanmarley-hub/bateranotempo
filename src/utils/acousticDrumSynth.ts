@@ -760,6 +760,7 @@ export interface TriggerRudimentParams {
   snareForteBuffer: AudioBuffer | null;
   snareLeveBuffer: AudioBuffer | null;
   scheduleTime?: number;
+  instrument?: 'snare' | 'hihat';
 }
 
 export function triggerRudimentAudioStep({
@@ -774,6 +775,7 @@ export function triggerRudimentAudioStep({
   snareForteBuffer,
   snareLeveBuffer,
   scheduleTime,
+  instrument = 'snare',
 }: TriggerRudimentParams) {
   const now = scheduleTime ?? ctx.currentTime;
   const bus = getDrumBus(ctx);
@@ -786,6 +788,11 @@ export function triggerRudimentAudioStep({
 
   const isAcc = accented ?? val === 2;
   const effectiveVal: CellValue = isAcc ? 2 : val === 2 ? 1 : val;
+
+  if (instrument === 'hihat') {
+    playAcousticHiHat(ctx, bus, now, isAcc ? 6 : 1, 0);
+    return;
+  }
 
   if (diddle === 1) {
     // Double stroke (diddle): 2 crisp hits evenly split across the step

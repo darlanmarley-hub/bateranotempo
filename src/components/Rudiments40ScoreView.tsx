@@ -36,11 +36,13 @@ export interface RudimentsScoreViewProps {
   title?: string;
   subtitle?: string;
   planLabel?: string;
-  theme?: 'default' | 'rudiments' | 'paradiddles' | 'inward' | 'reading' | 'endurance';
+  theme?: 'default' | 'rudiments' | 'paradiddles' | 'inward' | 'reading' | 'endurance' | 'samba';
   favoriteIds?: string[];
   onToggleFavorite?: (id: string) => void;
   afterScoreSlot?: React.ReactNode;
   hidePlayButton?: boolean;
+  singleLineStaff?: boolean;
+  soundInstrument?: 'snare' | 'hihat';
   onStudyChange?: (studyNumber: number) => void;
   externalTrigger?: {
     seq: number;
@@ -61,6 +63,8 @@ export default function Rudiments40ScoreView({
   onToggleFavorite,
   afterScoreSlot,
   hidePlayButton = false,
+  singleLineStaff = false,
+  soundInstrument = 'snare',
   onStudyChange,
   externalTrigger = null,
 }: RudimentsScoreViewProps) {
@@ -291,6 +295,7 @@ export default function Rudiments40ScoreView({
         accented: nextAccented,
         stepDurationSec: 60 / bpmRef.current / rudiment.stepsPerBeat,
         clickEnabled: false,
+        instrument: soundInstrument,
         isBeatStart: false,
         isDownbeat: false,
         snareForteBuffer: snareForteRef.current,
@@ -316,6 +321,7 @@ export default function Rudiments40ScoreView({
       accented: isStepAccented(r, stepIdx),
       stepDurationSec,
       clickEnabled: clickRef.current,
+      instrument: soundInstrument,
       isBeatStart,
       isDownbeat: stepIdx === 0,
       snareForteBuffer: snareForteRef.current,
@@ -395,8 +401,10 @@ export default function Rudiments40ScoreView({
   const lastNoteX = isMobile ? svgWidth - 28 : 560;
   const stepSpacing = (lastNoteX - firstNoteX) / Math.max(1, totalSteps - 1);
   const getStepX = (idx: number) => firstNoteX + idx * stepSpacing;
-  const staffLinesY = [35, 49, 63, 77, 91];
-  const snareY = 56; // 3rd space
+  const staffLinesY = singleLineStaff ? [76] : [35, 49, 63, 77, 91];
+  const snareY = singleLineStaff ? 70 : 56; // On top of single line or 3rd space
+  const barTopY = singleLineStaff ? 50 : 35;
+  const barBottomY = singleLineStaff ? 86 : 91;
 
   const beatGroups = useMemo(() => {
     return Array.from({ length: rudiment.beats }, (_, beatIdx) => {
@@ -424,7 +432,9 @@ export default function Rudiments40ScoreView({
             ? 'bg-gradient-to-br from-zinc-900 via-rose-950/35 to-zinc-900 border border-rose-500/30'
             : theme === 'endurance'
               ? 'bg-gradient-to-br from-zinc-900 via-orange-950/35 to-zinc-900 border border-orange-500/30'
-              : 'bg-zinc-900 border border-zinc-800';
+              : theme === 'samba'
+                ? 'bg-gradient-to-br from-zinc-900 via-emerald-950/40 to-zinc-900 border border-emerald-500/35'
+                : 'bg-zinc-900 border border-zinc-800';
 
   const selectorBlock = (
     <div className="flex items-center gap-2">
@@ -621,11 +631,13 @@ export default function Rudiments40ScoreView({
           </button>
         </div>
 
-        <div className="bg-zinc-950/80 border border-zinc-800/90 rounded-xl px-3.5 py-2 text-center">
-          <p className="text-xs sm:text-sm text-zinc-300 font-semibold leading-snug">
-            Toque em qualquer nota da partitura para adicionar ou remover o acento (<strong className="text-yellow-400 font-black">&gt;</strong>).
-          </p>
-        </div>
+        {!singleLineStaff && (
+          <div className="bg-zinc-950/80 border border-zinc-800/90 rounded-xl px-3.5 py-2 text-center">
+            <p className="text-xs sm:text-sm text-zinc-300 font-semibold leading-snug">
+              Toque em qualquer nota da partitura para adicionar ou remover o acento (<strong className="text-yellow-400 font-black">&gt;</strong>).
+            </p>
+          </div>
+        )}
       </div>
 
       {/* 2. SVG SHEET MUSIC STAFF */}
@@ -635,7 +647,7 @@ export default function Rudiments40ScoreView({
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
             className="w-full h-auto select-none"
           >
-            {/* 5 Staff lines */}
+            {/* Staff lines */}
             {staffLinesY.map((y) => (
               <line
                 key={y}
@@ -643,19 +655,19 @@ export default function Rudiments40ScoreView({
                 y1={y}
                 x2={staffRight}
                 y2={y}
-                stroke="#3f3f46"
-                strokeWidth="1.4"
+                stroke={singleLineStaff ? '#71717a' : '#3f3f46'}
+                strokeWidth={singleLineStaff ? '1.8' : '1.4'}
               />
             ))}
 
             {/* Drum Clef */}
-            <rect x={isMobile ? 24 : 44} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
-            <rect x={isMobile ? 31 : 52} y={48} width={4.5} height={30} fill="#e4e4e7" rx={1} />
+            <rect x={isMobile ? 24 : 44} y={singleLineStaff ? 56 : 48} width={4.5} height={singleLineStaff ? 24 : 30} fill="#e4e4e7" rx={1} />
+            <rect x={isMobile ? 31 : 52} y={singleLineStaff ? 56 : 48} width={4.5} height={singleLineStaff ? 24 : 30} fill="#e4e4e7" rx={1} />
 
             {/* Time Signature */}
             <text
               x={isMobile ? 52 : 74}
-              y={58}
+              y={singleLineStaff ? 64 : 58}
               textAnchor="middle"
               fontSize="22"
               fontWeight="900"
@@ -665,7 +677,7 @@ export default function Rudiments40ScoreView({
             </text>
             <text
               x={isMobile ? 52 : 74}
-              y={84}
+              y={singleLineStaff ? 84 : 84}
               textAnchor="middle"
               fontSize="22"
               fontWeight="900"
@@ -675,9 +687,9 @@ export default function Rudiments40ScoreView({
             </text>
 
             {/* Start & End Barlines */}
-            <line x1={staffLeft} y1={35} x2={staffLeft} y2={91} stroke="#71717a" strokeWidth="2" />
-            <line x1={staffRight - 5} y1={35} x2={staffRight - 5} y2={91} stroke="#71717a" strokeWidth="1.5" />
-            <line x1={staffRight} y1={35} x2={staffRight} y2={91} stroke="#e4e4e7" strokeWidth="3.5" />
+            <line x1={staffLeft} y1={barTopY} x2={staffLeft} y2={barBottomY} stroke="#71717a" strokeWidth="2" />
+            <line x1={staffRight - 5} y1={barTopY} x2={staffRight - 5} y2={barBottomY} stroke="#71717a" strokeWidth="1.5" />
+            <line x1={staffRight} y1={barTopY} x2={staffRight} y2={barBottomY} stroke="#e4e4e7" strokeWidth="3.5" />
 
             {/* Beat dividers & Beams per beat */}
             {beatGroups.map(({ beatIdx, start, steps }) => {
@@ -700,9 +712,9 @@ export default function Rudiments40ScoreView({
                   {beatIdx > 0 && (
                     <line
                       x1={getStepX(start) - stepSpacing * 0.5}
-                      y1={35}
+                      y1={barTopY}
                       x2={getStepX(start) - stepSpacing * 0.5}
-                      y2={91}
+                      y2={barBottomY}
                       stroke="#27272a"
                       strokeDasharray="3 4"
                       strokeWidth="1.2"
@@ -718,7 +730,7 @@ export default function Rudiments40ScoreView({
                       <g key={`stem-${sIdx}`}>
                         <line
                           x1={x}
-                          y1={snareY - 2}
+                          y1={soundInstrument === 'hihat' ? snareY - 4 : snareY - 2}
                           x2={x}
                           y2={beamY}
                           stroke={isCurrent ? '#eab308' : '#e4e4e7'}
@@ -833,11 +845,11 @@ export default function Rudiments40ScoreView({
               return (
                 <g
                   key={`step-${stepIdx}`}
-                  onClick={() => step.val > 0 && handleToggleAccent(stepIdx)}
-                  className={step.val > 0 ? 'cursor-pointer' : undefined}
+                  onClick={!singleLineStaff && step.val > 0 ? () => handleToggleAccent(stepIdx) : undefined}
+                  className={!singleLineStaff && step.val > 0 ? 'cursor-pointer' : undefined}
                 >
                   {/* Generous invisible hit area for easy mobile/desktop accent toggling */}
-                  {step.val > 0 && (
+                  {!singleLineStaff && step.val > 0 && (
                     <rect
                       x={x - Math.min(18, stepSpacing * 0.45)}
                       y={0}
@@ -983,14 +995,37 @@ export default function Rudiments40ScoreView({
                       )}
 
                       {/* Main Notehead */}
-                      <ellipse
-                        cx={x}
-                        cy={snareY}
-                        rx={6.8}
-                        ry={4.8}
-                        transform={`rotate(-20 ${x} ${snareY})`}
-                        fill={noteColor}
-                      />
+                      {soundInstrument === 'hihat' ? (
+                        <g>
+                          <line
+                            x1={x - 5.5}
+                            y1={snareY - 5}
+                            x2={x + 5.5}
+                            y2={snareY + 5}
+                            stroke={noteColor}
+                            strokeWidth="2.3"
+                            strokeLinecap="round"
+                          />
+                          <line
+                            x1={x - 5.5}
+                            y1={snareY + 5}
+                            x2={x + 5.5}
+                            y2={snareY - 5}
+                            stroke={noteColor}
+                            strokeWidth="2.3"
+                            strokeLinecap="round"
+                          />
+                        </g>
+                      ) : (
+                        <ellipse
+                          cx={x}
+                          cy={snareY}
+                          rx={6.8}
+                          ry={4.8}
+                          transform={`rotate(-20 ${x} ${snareY})`}
+                          fill={noteColor}
+                        />
+                      )}
                     </g>
                   )}
 

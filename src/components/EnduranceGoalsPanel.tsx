@@ -47,6 +47,9 @@ function playGoalAchievedChime() {
 
 export interface EnduranceGoalsPanelProps {
   selectedStudyNumber?: number;
+  defaultGoals?: EnduranceGoal[];
+  storageKey?: string;
+  panelTitle?: string;
   onTriggerStudy?: (opts: {
     studyNumber?: number;
     targetBpm?: number;
@@ -56,16 +59,19 @@ export interface EnduranceGoalsPanelProps {
 
 export default function EnduranceGoalsPanel({
   selectedStudyNumber,
+  defaultGoals = DEFAULT_ENDURANCE_GOALS,
+  storageKey = ENDURANCE_GOALS_STORAGE_KEY,
+  panelTitle = 'Metas de Resistência Progressiva',
   onTriggerStudy,
 }: EnduranceGoalsPanelProps = {}) {
   const [goals, setGoals] = useState<EnduranceGoal[]>(() => {
     try {
-      const saved = safeStorage.getItem(ENDURANCE_GOALS_STORAGE_KEY);
+      const saved = safeStorage.getItem(storageKey);
       if (saved) {
         const parsed = JSON.parse(saved);
         if (Array.isArray(parsed) && parsed.length > 0) {
-          // Always ensure all 5 fixed default goals exist in order with their standard titles
-          const fixedDefaults = DEFAULT_ENDURANCE_GOALS.map((def) => {
+          // Always ensure all fixed default goals exist in order with their standard titles
+          const fixedDefaults = defaultGoals.map((def) => {
             const existing = parsed.find((g: EnduranceGoal) => g.id === def.id);
             if (!existing) return def;
             return {
@@ -80,7 +86,7 @@ export default function EnduranceGoalsPanel({
             };
           });
           const customOnes = parsed.filter(
-            (g: EnduranceGoal) => !DEFAULT_ENDURANCE_GOALS.some((d) => d.id === g.id)
+            (g: EnduranceGoal) => !defaultGoals.some((d) => d.id === g.id)
           );
           return [...fixedDefaults, ...customOnes];
         }
@@ -88,7 +94,7 @@ export default function EnduranceGoalsPanel({
     } catch {
       // Fallback to default goals
     }
-    return DEFAULT_ENDURANCE_GOALS;
+    return defaultGoals;
   });
 
   const [newTitle, setNewTitle] = useState('');
@@ -138,11 +144,11 @@ export default function EnduranceGoalsPanel({
 
   useEffect(() => {
     try {
-      safeStorage.setItem(ENDURANCE_GOALS_STORAGE_KEY, JSON.stringify(goals));
+      safeStorage.setItem(storageKey, JSON.stringify(goals));
     } catch {
       // Ignore storage errors
     }
-  }, [goals]);
+  }, [goals, storageKey]);
 
   const activeGoal = goals.find((g) => g.id === activeGoalId) || null;
   const targetSec = activeGoal?.durationSec || 120;
@@ -325,7 +331,7 @@ export default function EnduranceGoalsPanel({
           </div>
           <div>
             <h3 className="text-base sm:text-lg font-black text-white leading-tight">
-              Metas de Resistência Progressiva
+              {panelTitle}
             </h3>
             <p className="text-xs text-zinc-400">
               Cada nível concluído sobe +5 BPM • Seu tempo fica salvo onde você parar

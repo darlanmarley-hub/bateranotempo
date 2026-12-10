@@ -23,6 +23,11 @@ import { READING_EXERCISES } from '../data/readingStudies';
 import { POLYRHYTHM_EXERCISES } from '../data/polyrhythmStudies';
 import { WARMUP_EXERCISES } from '../data/warmupStudies';
 import { ENDURANCE_STUDIES } from '../data/enduranceStudies';
+import {
+  SAMBA_ENDURANCE_STUDIES,
+  DEFAULT_SAMBA_ENDURANCE_GOALS,
+  SAMBA_ENDURANCE_GOALS_STORAGE_KEY,
+} from '../data/sambaEnduranceStudies';
 import { WILCOXON_SOLOS } from '../data/wilcoxonSolos';
 
 export interface Rudiment {
@@ -896,7 +901,7 @@ export default function RudimentsView({
   const isAnnualPro = userPlan === 'pro';
   const hasAnnualAccess = (featureKey?: string) =>
     isAnnualPro || (featureKey ? unlockedFeatures.includes(featureKey) : false);
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'pozzoli-library' | 'pozzoli-memory' | 'pozzoli-streak' | 'favorites' | 'schedules' | 'goals'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'samba-endurance' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'pozzoli-library' | 'pozzoli-memory' | 'pozzoli-streak' | 'favorites' | 'schedules' | 'goals'>('rudiments');
 
   useEffect(() => {
     onHideBottomNavChange?.(activeCategory === 'wilcoxon');
@@ -904,6 +909,13 @@ export default function RudimentsView({
   }, [activeCategory, onHideBottomNavChange]);
   const [enduranceStudyNumber, setEnduranceStudyNumber] = useState<number>(1);
   const [enduranceTrigger, setEnduranceTrigger] = useState<{
+    seq: number;
+    studyNumber?: number;
+    targetBpm?: number;
+    play: boolean;
+  } | null>(null);
+  const [sambaEnduranceStudyNumber, setSambaEnduranceStudyNumber] = useState<number>(1);
+  const [sambaEnduranceTrigger, setSambaEnduranceTrigger] = useState<{
     seq: number;
     studyNumber?: number;
     targetBpm?: number;
@@ -1584,7 +1596,8 @@ export default function RudimentsView({
               <option value="polyrhythms">Polirritmia</option>
               <option value="reading">Leitura Rítmica</option>
               <option value="paradiddles">Paradiddles Singles</option>
-              <option value="endurance" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Resistência</option>
+              <option value="samba-endurance" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Resistência No Samba</option>
+              <option value="endurance" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Resistência Progressiva</option>
               <option value="inward-paradiddles" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Inward Paradiddles</option>
               <option value="wilcoxon" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Stick Control</option>
               <option value="score-creator" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Criador de partitura (Para PC)</option>
@@ -1603,7 +1616,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'endurance' && activeCategory !== 'paradiddles' && activeCategory !== 'inward-paradiddles' && activeCategory !== 'wilcoxon' && activeCategory !== 'score-creator' && activeCategory !== 'play-along' && activeCategory !== 'pozzoli-library' && activeCategory !== 'pozzoli-memory' && activeCategory !== 'pozzoli-streak' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'samba-endurance' && activeCategory !== 'endurance' && activeCategory !== 'paradiddles' && activeCategory !== 'inward-paradiddles' && activeCategory !== 'wilcoxon' && activeCategory !== 'score-creator' && activeCategory !== 'play-along' && activeCategory !== 'pozzoli-library' && activeCategory !== 'pozzoli-memory' && activeCategory !== 'pozzoli-streak' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1643,6 +1656,10 @@ export default function RudimentsView({
                     ...POLYRHYTHM_EXERCISES.filter(p => favoriteStudies.includes(p.id)).map(p => ({
                       id: p.id,
                       name: p.name,
+                    })),
+                    ...SAMBA_ENDURANCE_STUDIES.filter(e => favoriteStudies.includes(e.id)).map(e => ({
+                      id: e.id,
+                      name: `${e.name} — ${e.ptName}`,
                     })),
                     ...ENDURANCE_STUDIES.filter(e => favoriteStudies.includes(e.id)).map(e => ({
                       id: e.id,
@@ -1702,6 +1719,80 @@ export default function RudimentsView({
           favoriteIds={favoriteStudies}
           onToggleFavorite={toggleFavorite}
         />
+      ) : activeCategory === 'samba-endurance' ? (
+        !hasAnnualAccess('samba-endurance') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <Rudiments40ScoreView
+            key="samba-endurance"
+            items={SAMBA_ENDURANCE_STUDIES}
+            badge={`${SAMBA_ENDURANCE_STUDIES.length} ESTUDOS`}
+            title="Resistência No Samba"
+            subtitle="Pratique as claves de samba em semicolcheias contínuas com acentos e metas progressivas."
+            planLabel="Assinatura Anual"
+            theme="samba"
+            singleLineStaff={true}
+            soundInstrument="hihat"
+            hidePlayButton={true}
+            onStudyChange={(num) => setSambaEnduranceStudyNumber(num)}
+            favoriteIds={favoriteStudies}
+            onToggleFavorite={toggleFavorite}
+            externalTrigger={sambaEnduranceTrigger}
+            afterScoreSlot={
+              <EnduranceGoalsPanel
+                selectedStudyNumber={sambaEnduranceStudyNumber}
+                defaultGoals={DEFAULT_SAMBA_ENDURANCE_GOALS}
+                storageKey={SAMBA_ENDURANCE_GOALS_STORAGE_KEY}
+                panelTitle="Metas de Resistência no Samba"
+                onTriggerStudy={(opts) => {
+                  if (opts.studyNumber !== undefined) {
+                    setSambaEnduranceStudyNumber(opts.studyNumber);
+                  }
+                  setSambaEnduranceTrigger((prev) => ({
+                    seq: (prev?.seq ?? 0) + 1,
+                    ...opts,
+                  }));
+                }}
+              />
+            }
+          />
+        )
       ) : activeCategory === 'endurance' ? (
         !hasAnnualAccess('endurance') ? (
           <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
@@ -1718,7 +1809,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -1795,7 +1887,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -1845,7 +1938,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -1889,7 +1983,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -1969,7 +2064,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -2010,7 +2106,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -2051,7 +2148,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -2092,7 +2190,8 @@ export default function RudimentsView({
               </p>
             </div>
             <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
-              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
@@ -2162,16 +2261,22 @@ export default function RudimentsView({
                 PAS_40_RUDIMENTS.find(r => r.id === selectedRudimentId) ||
                 PARADIDDLES_SINGLES_STUDIES.find(r => r.id === selectedRudimentId) ||
                 INWARD_PARADIDDLES_STUDIES.find(r => r.id === selectedRudimentId) ||
-                ENDURANCE_STUDIES.find(r => r.id === selectedRudimentId);
+                ENDURANCE_STUDIES.find(r => r.id === selectedRudimentId) ||
+                SAMBA_ENDURANCE_STUDIES.find(r => r.id === selectedRudimentId);
               if (favScore) {
                 const isParadiddleSingle = PARADIDDLES_SINGLES_STUDIES.some(r => r.id === favScore.id);
                 const isInward = INWARD_PARADIDDLES_STUDIES.some(r => r.id === favScore.id);
-                const isEndurance = ENDURANCE_STUDIES.some(r => r.id === favScore.id);
+                const isEndurance =
+                  ENDURANCE_STUDIES.some(r => r.id === favScore.id) ||
+                  SAMBA_ENDURANCE_STUDIES.some(r => r.id === favScore.id);
+                const isSambaEndurance = SAMBA_ENDURANCE_STUDIES.some(r => r.id === favScore.id);
                 return (
                   <Rudiments40ScoreView
                     key={favScore.id}
                     items={[favScore]}
-                    theme={isParadiddleSingle ? 'paradiddles' : isInward ? 'inward' : isEndurance ? 'endurance' : 'rudiments'}
+                    theme={isSambaEndurance ? 'samba' : isParadiddleSingle ? 'paradiddles' : isInward ? 'inward' : isEndurance ? 'endurance' : 'rudiments'}
+                    singleLineStaff={isSambaEndurance}
+                    soundInstrument={isSambaEndurance ? 'hihat' : 'snare'}
                     favoriteIds={favoriteStudies}
                     onToggleFavorite={toggleFavorite}
                   />
