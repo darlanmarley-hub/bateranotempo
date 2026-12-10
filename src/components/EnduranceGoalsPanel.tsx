@@ -74,13 +74,15 @@ export default function EnduranceGoalsPanel({
           const fixedDefaults = defaultGoals.map((def) => {
             const existing = parsed.find((g: EnduranceGoal) => g.id === def.id);
             if (!existing) return def;
+            const resolvedDur = existing.durationSec ?? def.durationSec ?? 120;
             return {
               ...def,
               completed: Boolean(existing.completed),
               level: existing.level ?? def.level ?? 1,
+              durationSec: resolvedDur,
               targetBpm: existing.targetBpm ?? def.targetBpm,
               target: existing.targetBpm
-                ? `${existing.targetBpm} BPM • ${Math.round((def.durationSec ?? 120) / 60)} min`
+                ? `${existing.targetBpm} BPM • ${Math.round(resolvedDur / 60)} min`
                 : def.target,
               savedElapsedSec: existing.savedElapsedSec ?? 0,
             };
@@ -322,6 +324,26 @@ export default function EnduranceGoalsPanel({
     }
   };
 
+  const adjustActiveGoalMinutes = (deltaMins: number) => {
+    if (!activeGoal) return;
+    const curMins = Math.max(1, Math.round((activeGoal.durationSec ?? 120) / 60));
+    const nextMins = Math.max(1, Math.min(60, curMins + deltaMins));
+    const nextDurationSec = nextMins * 60;
+    setGoals((prev) =>
+      prev.map((g) =>
+        g.id === activeGoal.id
+          ? {
+              ...g,
+              durationSec: nextDurationSec,
+              target: `${g.targetBpm ?? 90} BPM • ${nextMins} min`,
+              savedElapsedSec: Math.min(g.savedElapsedSec ?? 0, nextDurationSec),
+            }
+          : g
+      )
+    );
+    setElapsedSec((prev) => Math.min(prev, nextDurationSec));
+  };
+
   return (
     <div className="bg-zinc-900/90 border border-orange-500/30 rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-lg space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -378,7 +400,7 @@ export default function EnduranceGoalsPanel({
             />
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="button"
               onClick={() => {
@@ -390,7 +412,7 @@ export default function EnduranceGoalsPanel({
                   play: next,
                 });
               }}
-              className={`flex-1 h-11 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 ${
+              className={`flex-1 min-w-[160px] h-11 rounded-xl font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95 ${
                 isChallengeRunning
                   ? 'bg-red-500 hover:bg-red-400 text-white shadow-[0_0_16px_rgba(239,68,68,0.35)]'
                   : 'bg-gradient-to-r from-orange-500 to-amber-400 hover:from-orange-400 hover:to-amber-300 text-black shadow-[0_0_16px_rgba(249,115,22,0.35)]'
@@ -399,6 +421,32 @@ export default function EnduranceGoalsPanel({
               {isChallengeRunning ? <Pause size={16} /> : <Play size={16} fill="currentColor" />}
               {isChallengeRunning ? 'PAUSAR META' : elapsedSec > 0 ? 'RETOMAR META' : 'INICIAR META'}
             </button>
+            <div
+              className="h-11 px-2 rounded-xl bg-zinc-800/90 border border-zinc-700 flex items-center gap-1.5 shrink-0"
+              title="Alterar tempo da meta (minutos)"
+            >
+              <button
+                type="button"
+                onClick={() => adjustActiveGoalMinutes(-1)}
+                disabled={Math.round(targetSec / 60) <= 1}
+                className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-700 disabled:opacity-40 text-zinc-200 flex items-center justify-center active:scale-95"
+                aria-label="Diminuir 1 minuto da meta"
+              >
+                <Minus size={14} />
+              </button>
+              <span className="text-xs font-black text-amber-300 tabular-nums min-w-[42px] text-center">
+                {Math.round(targetSec / 60)} min
+              </span>
+              <button
+                type="button"
+                onClick={() => adjustActiveGoalMinutes(1)}
+                disabled={Math.round(targetSec / 60) >= 60}
+                className="w-7 h-7 rounded-lg bg-zinc-900 hover:bg-zinc-700 disabled:opacity-40 text-zinc-200 flex items-center justify-center active:scale-95"
+                aria-label="Aumentar 1 minuto da meta"
+              >
+                <Plus size={14} />
+              </button>
+            </div>
             <button
               type="button"
               onClick={handleResetActiveGoal}
