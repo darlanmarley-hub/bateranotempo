@@ -1386,6 +1386,38 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       handleApplyHandAtStep(slot.stepIdx);
       return;
     }
+    if (activeTool === 2 && selectedPieceMode !== 'hihat') {
+      const targetOrder: DrumInstrumentId[] = [
+        slot.inst.id,
+        'snare',
+        'tom1',
+        'tom2',
+        'floortom',
+        'rim',
+        'kick',
+        'hihat',
+        'ride',
+        'crash',
+      ];
+      const targetInst = targetOrder.find(
+        (id) => (grid[id]?.[slot.stepIdx] || 0) > 0
+      );
+      if (targetInst) {
+        const cur = grid[targetInst][slot.stepIdx];
+        const nextVal: CellValue = cur === 2 ? 1 : 2;
+        setGrid((prev) => {
+          const updatedRow = [...prev[targetInst]];
+          updatedRow[slot.stepIdx] = nextVal;
+          const nextGrid = { ...prev, [targetInst]: updatedRow };
+          gridRef.current = nextGrid;
+          return nextGrid;
+        });
+        if (!isPlaying) {
+          triggerStepAudio(slot.stepIdx);
+        }
+      }
+      return;
+    }
     const existingVal = (grid[slot.inst.id]?.[slot.stepIdx] || 0) as CellValue;
     if (existingVal === 0 && selectedNoteSlot) {
       setSelectedNoteSlot(null);
