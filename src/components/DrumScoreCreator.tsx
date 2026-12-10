@@ -927,6 +927,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       } else if (supportsRudiments) {
         const target: CellValue = activeTool === 3 ? 1 : activeTool;
         nextVal = currentVal === target ? 0 : target;
+      } else if (instId === 'hihat' && activeTool === 2 && selectedPieceMode !== 'hihat') {
+        const target: CellValue = 6;
+        nextVal = currentVal === target ? 0 : target;
       } else {
         const target: CellValue = activeTool === 2 ? 2 : 1;
         nextVal = currentVal === target ? 0 : target;
@@ -946,7 +949,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
   const getCellSymbol = (inst: InstrumentRowConfig, cellVal: CellValue): string => {
     if (cellVal === 0) return '';
     if (inst.id === 'hihat' && cellVal === 2) return 'O';
-    if (cellVal === 2) return '>';
+    if (cellVal === 2 || cellVal === 6) return '>';
     if (cellVal === 3) return '(●)';
     if (cellVal === 4) return '♪●';
     if (cellVal === 5) return '♫●';
@@ -1389,13 +1392,13 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     if (activeTool === 2 && selectedPieceMode !== 'hihat') {
       const targetOrder: DrumInstrumentId[] = [
         slot.inst.id,
+        'hihat',
         'snare',
         'tom1',
         'tom2',
         'floortom',
         'rim',
         'kick',
-        'hihat',
         'ride',
         'crash',
       ];
@@ -1404,7 +1407,53 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       );
       if (targetInst) {
         const cur = grid[targetInst][slot.stepIdx];
-        const nextVal: CellValue = cur === 2 ? 1 : 2;
+        const accentVal: CellValue = targetInst === 'hihat' ? 6 : 2;
+        const nextVal: CellValue = cur === accentVal ? 1 : accentVal;
+        setGrid((prev) => {
+          const updatedRow = [...prev[targetInst]];
+          updatedRow[slot.stepIdx] = nextVal;
+          const nextGrid = { ...prev, [targetInst]: updatedRow };
+          gridRef.current = nextGrid;
+          return nextGrid;
+        });
+        if (!isPlaying) {
+          triggerStepAudio(slot.stepIdx);
+        }
+      }
+      return;
+    }
+    if (activeTool === 2 && selectedPieceMode === 'hihat') {
+      const cur = grid.hihat?.[slot.stepIdx] || 0;
+      const nextVal: CellValue = cur === 2 ? 1 : 2;
+      setGrid((prev) => {
+        const updatedRow = [...prev.hihat];
+        updatedRow[slot.stepIdx] = nextVal;
+        const nextGrid = { ...prev, hihat: updatedRow };
+        gridRef.current = nextGrid;
+        return nextGrid;
+      });
+      if (!isPlaying) {
+        triggerStepAudio(slot.stepIdx);
+      }
+      return;
+    }
+    if (activeTool === 3 || activeTool === 4 || activeTool === 5) {
+      const rudimentInsts: DrumInstrumentId[] = [
+        'snare',
+        'tom1',
+        'tom2',
+        'floortom',
+        'rim',
+      ];
+      const targetOrder: DrumInstrumentId[] = rudimentInsts.includes(slot.inst.id)
+        ? [slot.inst.id, ...rudimentInsts.filter((id) => id !== slot.inst.id)]
+        : rudimentInsts;
+      const targetInst = targetOrder.find(
+        (id) => (grid[id]?.[slot.stepIdx] || 0) > 0
+      );
+      if (targetInst) {
+        const cur = grid[targetInst][slot.stepIdx];
+        const nextVal: CellValue = cur === activeTool ? 1 : activeTool;
         setGrid((prev) => {
           const updatedRow = [...prev[targetInst]];
           updatedRow[slot.stepIdx] = nextVal;
@@ -2615,7 +2664,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                           const isCurrent = currentStep === stepIdx;
 
                           const activePadClass =
-                            cellVal === 2
+                            cellVal === 2 || cellVal === 6
                               ? 'bg-emerald-500 border-emerald-300 text-zinc-950 shadow-[0_0_8px_rgba(16,185,129,0.5)]'
                               : cellVal === 3
                                 ? 'bg-indigo-500/45 border-indigo-400 text-indigo-100'
@@ -2639,7 +2688,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                                 }`}
                               title={`${inst.label} • Tempo ${Math.floor(localIdx / Math.max(1, stepsPerBeat)) + 1}`}
                             >
-                              {cellVal === 2 ? '>' : cellVal === 3 ? '()' : cellVal === 4 ? 'f' : cellVal === 5 ? 'd' : ''}
+                              {cellVal === 2 || cellVal === 6 ? '>' : cellVal === 3 ? '()' : cellVal === 4 ? 'f' : cellVal === 5 ? 'd' : ''}
                             </button>
                           );
                         })}
@@ -3049,7 +3098,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                       const x = getStepX(stepIdx);
                       const activeInsts = getStepActiveInstruments(stepIdx);
                       const hasAccent = activeInsts.some(
-                        (inst) => grid[inst.id][stepIdx] === 2 && inst.id !== 'hihat'
+                        (inst) =>
+                          (grid[inst.id][stepIdx] === 2 && inst.id !== 'hihat') ||
+                          (inst.id === 'hihat' && grid.hihat[stepIdx] === 6)
                       );
 
                       return (

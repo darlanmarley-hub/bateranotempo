@@ -1,4 +1,4 @@
-export type CellValue = 0 | 1 | 2 | 3 | 4 | 5;
+export type CellValue = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type DrumInstrumentId = 'kick' | 'hihat' | 'snare' | 'rim' | 'crash' | 'ride' | 'tom1' | 'tom2' | 'floortom' | 'hhfoot';
 export type GridState = Record<DrumInstrumentId, CellValue[]>;
 export type DrumTimbreId = 'rock' | 'jazz' | 'eletronica';
@@ -375,9 +375,10 @@ function playAcousticHiHat(
   freqMult = 1
 ) {
   const isOpen = hhVal === 2;
+  const isAccented = hhVal === 6;
   const isFootOnly = hhVal === 0 && hhFootVal > 0;
-  const duration = isOpen ? 0.38 : isFootOnly ? 0.075 : 0.052;
-  const vol = isOpen ? 0.34 : isFootOnly ? 0.22 : 0.26;
+  const duration = isOpen ? 0.38 : isFootOnly ? 0.075 : isAccented ? 0.068 : 0.052;
+  const vol = isOpen ? 0.34 : isFootOnly ? 0.22 : isAccented ? 0.42 : 0.26;
 
   // Bronze metallic partials
   playMetallicBank(
