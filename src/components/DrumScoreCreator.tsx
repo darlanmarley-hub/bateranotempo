@@ -454,6 +454,14 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
   const [selectedHandMode, setSelectedHandMode] = useState<'none' | 'R' | 'L' | 'cycle'>('none');
   const [isEraserMode, setIsEraserMode] = useState(false);
   const [isSelectCopyMode, setIsSelectCopyMode] = useState(false);
+  const [selectedNotes, setSelectedNotes] = useState<
+    Array<{ instId: DrumInstrumentId; stepIdx: number }>
+  >([]);
+  const dragSelectOriginRef = useRef<{
+    measureIdx: number;
+    x: number;
+    y: number;
+  } | null>(null);
   const [selectionBox, setSelectionBox] = useState<{
     measureIdx: number;
     x1: number;
@@ -1100,7 +1108,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
 
   // --- SVG SHEET MUSIC GEOMETRY (PER MEASURE ROW, PROPORTIONAL PER BEAT) ---
   const svgWidth = 920;
-  const svgMinY = -24;
+  const svgMinY = -30;
   const svgHeight = 158;
   const svgViewHeight = svgHeight - svgMinY;
   const staffLeft = 10;
@@ -1240,19 +1248,65 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     setSticking((prev) => prev.map(() => ''));
   };
 
+  const deleteSelectedNotes = () => {
+    if (selectedNotes.length === 0) return;
+    setGrid((prev) => {
+      const next = { ...prev };
+      selectedNotes.forEach(({ instId, stepIdx }) => {
+        if (next[instId]) {
+          if (next[instId] === prev[instId]) {
+            next[instId] = [...prev[instId]];
+          }
+          next[instId][stepIdx] = 0;
+        }
+      });
+      gridRef.current = next;
+      return next;
+    });
+    setSelectedNotes([]);
+    setSelectedNoteSlot(null);
+  };
+
   useEffect(() => {
-    if (!selectedNoteSlot) return;
+    if (!selectedNoteSlot && selectedNotes.length === 0) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       const tag = (e.target as HTMLElement | null)?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if (e.key === 'Escape') {
+        setSelectedNotes([]);
+        setSelectedNoteSlot(null);
+        return;
+      }
+      if (e.key !== 'Delete' && e.key !== 'Backspace') return;
       e.preventDefault();
-      eraseNoteAtSlot(selectedNoteSlot.instId, selectedNoteSlot.stepIdx);
-      setSelectedNoteSlot(null);
+      if (selectedNotes.length > 0) {
+        deleteSelectedNotes();
+      } else if (selectedNoteSlot) {
+        eraseNoteAtSlot(selectedNoteSlot.instId, selectedNoteSlot.stepIdx);
+        setSelectedNoteSlot(null);
+      }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [selectedNoteSlot]);
+  }, [selectedNoteSlot, selectedNotes]);
+
+  useEffect(() => {
+    if (selectedNotes.length === 0 && !selectedNoteSlot) return;
+    const handleOutsidePointerDown = (e: PointerEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      if (
+        target.closest('[data-score-area="true"]') ||
+        target.closest('[data-selection-bar="true"]')
+      ) {
+        return;
+      }
+      setSelectedNotes([]);
+      setSelectedNoteSlot(null);
+    };
+    window.addEventListener('pointerdown', handleOutsidePointerDown);
+    return () => window.removeEventListener('pointerdown', handleOutsidePointerDown);
+  }, [selectedNotes.length, selectedNoteSlot]);
 
   const getSvgPoint = (e: React.PointerEvent<SVGSVGElement>): { x: number; y: number } | null => {
     const rect = e.currentTarget?.getBoundingClientRect();
@@ -1362,6 +1416,17 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     const slot = getStaffSlotFromEvent(e, measureIdx);
     if (!slot) {
       if (selectedNoteSlot) setSelectedNoteSlot(null);
+      if (!isEraserMode && selectedHandMode === 'none' && activeTool === 1) {
+        const pt = getSvgPoint(e);
+        if (pt) {
+          dragSelectOriginRef.current = { measureIdx, x: pt.x, y: pt.y };
+          try {
+            e.currentTarget.setPointerCapture?.(e.pointerId);
+          } catch {
+            // ignore capture errors
+          }
+        }
+      }
       return;
     }
     if (isEraserMode) {
@@ -1471,6 +1536,14 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     if (existingVal === 0 && selectedNoteSlot) {
       setSelectedNoteSlot(null);
     }
+    if (existingVal === 0 && !selectedNoteSlot) {
+      const pt = getSvgPoint(e);
+      dragSelectOriginRef.current = pt
+        ? { measureIdx, x: pt.x, y: pt.y }
+        : null;
+    } else {
+      dragSelectOriginRef.current = null;
+    }
     try {
       e.currentTarget.setPointerCapture?.(e.pointerId);
     } catch {
@@ -1493,6 +1566,24 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
         setSelectionBox((prev) => (prev ? { ...prev, x2: pt.x, y2: pt.y } : null));
       }
       return;
+    }
+    if (
+      !isSelectCopyMode &&
+      dragSelectOriginRef.current &&
+      dragSelectOriginRef.current.measureIdx === measureIdx
+    ) {
+      const pt = getSvgPoint(e);
+      const orig = dragSelectOriginRef.current;
+      if (pt && (selectionBox || Math.hypot(pt.x - orig.x, pt.y - orig.y) > 6)) {
+        setSelectionBox({
+          measureIdx,
+          x1: orig.x,
+          y1: orig.y,
+          x2: pt.x,
+          y2: pt.y,
+        });
+        return;
+      }
     }
     const slot = getStaffSlotFromEvent(e, measureIdx);
     setHoverStaffSlot(slot);
@@ -1521,6 +1612,33 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     } catch {
       // ignore
     }
+    if (!isSelectCopyMode && selectionBox && selectionBox.measureIdx === measureIdx) {
+      const minX = Math.min(selectionBox.x1, selectionBox.x2);
+      const maxX = Math.max(selectionBox.x1, selectionBox.x2);
+      const minY = Math.min(selectionBox.y1, selectionBox.y2);
+      const maxY = Math.max(selectionBox.y1, selectionBox.y2);
+      const mOffset = measureOffsets[measureIdx] ?? 0;
+      const mStepCount = measureStepCounts[measureIdx] ?? 0;
+      const picked: Array<{ instId: DrumInstrumentId; stepIdx: number }> = [];
+      for (let s = mOffset; s < mOffset + mStepCount; s++) {
+        const sx = getGlobalStepX(s);
+        if (sx < minX - 8 || sx > maxX + 8) continue;
+        for (const inst of INSTRUMENTS) {
+          const val = (grid[inst.id]?.[s] || 0) as CellValue;
+          if (val > 0 && inst.staffY >= minY - 10 && inst.staffY <= maxY + 10) {
+            picked.push({ instId: inst.id, stepIdx: s });
+          }
+        }
+      }
+      setSelectionBox(null);
+      dragSelectOriginRef.current = null;
+      dragNoteRef.current = null;
+      setHoverStaffSlot(null);
+      setIsDraggingNote(false);
+      setSelectedNotes(picked);
+      return;
+    }
+    dragSelectOriginRef.current = null;
     if (isSelectCopyMode && selectionBox && selectionBox.measureIdx === measureIdx) {
       const minX = Math.min(selectionBox.x1, selectionBox.x2);
       const maxX = Math.max(selectionBox.x1, selectionBox.x2);
@@ -1608,6 +1726,42 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     };
 
     if (!src.moved || !target) {
+      if (selectedNotes.length > 0) {
+        const minStep = Math.min(...selectedNotes.map((n) => n.stepIdx));
+        const maxSteps = Math.max(
+          totalSteps,
+          ...Object.values(grid).map((arr) => arr.length)
+        );
+        const next = { ...grid };
+        selectedNotes.forEach(({ instId, stepIdx }) => {
+          const val = (grid[instId]?.[stepIdx] || 0) as CellValue;
+          if (val > 0) {
+            const destStep = src.stepIdx + (stepIdx - minStep);
+            if (destStep >= 0 && destStep < maxSteps) {
+              if (next[instId] === grid[instId]) {
+                next[instId] = [...grid[instId]];
+              }
+              next[instId][destStep] = val;
+            }
+          }
+        });
+        gridRef.current = next;
+        setGrid(next);
+        setSelectedNotes([]);
+        const ctx = await ensureAudioContext();
+        if (ctx) {
+          triggerAcousticDrumStep({
+            ctx,
+            grid: next,
+            stepIdx: src.stepIdx,
+            clickEnabled: false,
+            isBeatStart: false,
+            snareForteBuffer: snareForteBufferRef.current,
+            snareLeveBuffer: snareLeveBufferRef.current,
+          });
+        }
+        return;
+      }
       if (src.val > 0) {
         // Clicked on an existing note
         if (
@@ -2263,31 +2417,6 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
               <button
                 type="button"
                 onClick={() => {
-                  if (isSelectCopyMode || copiedNotes) {
-                    setIsSelectCopyMode(false);
-                    setSelectionBox(null);
-                    setCopiedNotes(null);
-                  } else {
-                    setIsSelectCopyMode(true);
-                    setIsEraserMode(false);
-                    setSelectedNoteSlot(null);
-                    setSelectedHandMode('none');
-                  }
-                }}
-                className={`inline-flex items-center gap-1 font-bold text-xs px-2.5 py-2 rounded-xl border transition-colors ${isSelectCopyMode || copiedNotes
-                    ? 'bg-sky-500 text-black border-sky-300 shadow-[0_0_12px_rgba(56,189,248,0.45)]'
-                    : 'bg-zinc-950 hover:bg-sky-500/15 text-zinc-300 hover:text-sky-300 border-zinc-800 hover:border-sky-500/30'
-                  }`}
-                title="Circular notas de um compasso para colar em outro"
-                aria-pressed={isSelectCopyMode || Boolean(copiedNotes)}
-              >
-                <Copy size={14} />
-                <span className="hidden sm:inline">Copiar</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => {
                   setIsEraserMode((prev) => {
                     const next = !prev;
                     if (next) {
@@ -2322,6 +2451,33 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
             </div>
           </div>
         </div>
+
+        {selectedNotes.length > 0 && (
+          <div
+            data-selection-bar="true"
+            className="bg-rose-500/15 border border-rose-500/40 text-rose-100 rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center justify-between gap-2"
+          >
+            <span>
+              {selectedNotes.length} nota(s) selecionada(s) — clique no pentagrama para colar (originais permanecem), aperte Delete para apagar ou clique fora para desselecionar.
+            </span>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={deleteSelectedNotes}
+                className="px-2.5 py-1 rounded-lg bg-rose-500 hover:bg-rose-400 text-white font-black transition-colors cursor-pointer"
+              >
+                Deletar selecionadas
+              </button>
+              <button
+                type="button"
+                onClick={() => setSelectedNotes([])}
+                className="px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 font-bold transition-colors cursor-pointer"
+              >
+                Cancelar
+              </button>
+            </div>
+          </div>
+        )}
 
         {(isSelectCopyMode || copiedNotes) && (
           <div className="bg-sky-500/15 border border-sky-500/40 text-sky-200 rounded-xl px-3 py-1.5 text-xs font-semibold flex items-center justify-between gap-2">
@@ -2569,8 +2725,8 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                           type="button"
                           onClick={() => setGridMeasureIdx(mIdx)}
                           className={`px-2 py-0.5 rounded-lg text-[11px] font-black transition-colors ${safeGridMeasure === mIdx
-                              ? 'bg-sky-500 text-zinc-950 shadow-sm'
-                              : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'
+                            ? 'bg-sky-500 text-zinc-950 shadow-sm'
+                            : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-400'
                             }`}
                         >
                           C.{mIdx + 1}
@@ -2645,8 +2801,8 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                           setSelectedPieceMode((prev) => (prev === inst.id ? 'auto' : inst.id))
                         }
                         className={`w-28 sm:w-32 shrink-0 flex items-center justify-between px-2 py-1 rounded-lg text-left text-[11px] font-bold transition-colors ${selectedPieceMode === inst.id
-                            ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
-                            : 'bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/60 text-zinc-300'
+                          ? 'bg-sky-500/20 border border-sky-400/50 text-sky-200'
+                          : 'bg-zinc-900/60 hover:bg-zinc-900 border border-zinc-800/60 text-zinc-300'
                           }`}
                       >
                         <span className="truncate">{inst.label.split(' (')[0]}</span>
@@ -2781,11 +2937,12 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
           </div>
           <div
             className={`border-0 md:border rounded-none md:rounded-xl px-0 py-0 md:p-2 overflow-x-auto overflow-y-auto max-h-[58vh] transition-colors ${paperMode === 'light'
-                ? 'bg-white border-zinc-300 shadow-inner'
-                : 'bg-zinc-950 border-zinc-800/90'
+              ? 'bg-white border-zinc-300 shadow-inner'
+              : 'bg-zinc-950 border-zinc-800/90'
               }`}
           >
             <div
+              data-score-area="true"
               className={
                 measureCount > 1
                   ? 'w-full md:max-w-[1080px] xl:max-w-[1220px] mx-auto grid grid-cols-1 md:grid-cols-2 gap-x-0 gap-y-2'
@@ -2826,7 +2983,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                     onMouseLeave={() => {
                       if (!dragNoteRef.current) setHoverStaffSlot(null);
                     }}
-                    className="w-full h-auto block select-none cursor-crosshair touch-none"
+                    className="w-full h-auto block select-none cursor-default touch-none"
                     style={
                       paperMode === 'light'
                         ? { filter: 'invert(0.95) hue-rotate(180deg)' }
@@ -2949,7 +3106,11 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                       const beatSub = resolvedBeatSubs[globalBeatIdx] ?? subdivision;
                       const beatSteps = Array.from({ length: groupLen }, (_, i) => startStep + i);
                       const activeSteps = beatSteps.filter((s) => getStepActiveInstruments(s).length > 0);
-                      const beamY = 8;
+                      const hasCrashInGroup = activeSteps.some((s) => (grid.crash?.[s] || 0) > 0);
+                      const hasHihatOrRideInGroup = activeSteps.some(
+                        (s) => (grid.hihat?.[s] || 0) > 0 || (grid.ride?.[s] || 0) > 0
+                      );
+                      const beamY = hasCrashInGroup ? -10 : hasHihatOrRideInGroup ? -4 : 8;
 
                       return (
                         <g key={`beat-group-${globalBeatIdx}`}>
@@ -3102,12 +3263,22 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                           (grid[inst.id][stepIdx] === 2 && inst.id !== 'hihat') ||
                           (inst.id === 'hihat' && grid.hihat[stepIdx] === 6)
                       );
+                      const stepBeatIdx = getBeatIndexForStep(stepIdx);
+                      const bStart = beatOffsets[stepBeatIdx] ?? stepIdx;
+                      const bLen = beatGroups[stepBeatIdx] || 1;
+                      let beatHasCrash = false;
+                      let beatHasCymbal = false;
+                      for (let bs = bStart; bs < bStart + bLen; bs++) {
+                        if ((grid.crash?.[bs] || 0) > 0) beatHasCrash = true;
+                        if ((grid.hihat?.[bs] || 0) > 0 || (grid.ride?.[bs] || 0) > 0) beatHasCymbal = true;
+                      }
+                      const accentTopY = beatHasCrash ? -21 : beatHasCymbal ? -15 : -1;
 
                       return (
                         <g key={`notes-step-${stepIdx}`}>
                           {hasAccent && (
                             <path
-                              d={`M ${x + 1} -1 L ${x + 11} 2.5 L ${x + 1} 6`}
+                              d={`M ${x + 1} ${accentTopY} L ${x + 11} ${accentTopY + 3.5} L ${x + 1} ${accentTopY + 7}`}
                               fill="none"
                               stroke="#eab308"
                               strokeWidth="2.2"
@@ -3121,8 +3292,11 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                             const y = inst.staffY;
                             const isCurrent = currentStep === stepIdx;
                             const isSelectedNote =
-                              selectedNoteSlot?.instId === inst.id &&
-                              selectedNoteSlot?.stepIdx === stepIdx;
+                              (selectedNoteSlot?.instId === inst.id &&
+                                selectedNoteSlot?.stepIdx === stepIdx) ||
+                              selectedNotes.some(
+                                (n) => n.instId === inst.id && n.stepIdx === stepIdx
+                              );
                             const noteColor = isCurrent
                               ? '#eab308'
                               : isSelectedNote
@@ -3414,6 +3588,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                             </text>
                           </g>
                         );
+                      }
+                      if (!isDragBlue && (activeTool !== 1 || selectedPieceMode === 'auto')) {
+                        return null;
                       }
                       return (
                         <g pointerEvents="none" opacity={isDragBlue ? '0.95' : '0.72'}>
