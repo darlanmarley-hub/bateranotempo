@@ -591,7 +591,8 @@ function playAcousticTom(
 
 function getRudimentHits(
   val: CellValue,
-  accented?: boolean
+  accented?: boolean,
+  stepDurationSec?: number
 ): Array<{ offset: number; hitVal: CellValue }> {
   const mainVal: CellValue = accented ? 2 : 1;
   if (val === 4) {
@@ -602,11 +603,14 @@ function getRudimentHits(
     ];
   }
   if (val === 5) {
-    // Drag (ruff): two rapid soft grace notes before main hit
+    // Drag (ruff): two distinct soft grace notes preceding a strong main hit
+    const gap = stepDurationSec
+      ? Math.max(0.026, Math.min(0.04, stepDurationSec * 0.28))
+      : 0.038;
     return [
       { offset: 0, hitVal: 3 },
-      { offset: 0.024, hitVal: 3 },
-      { offset: 0.048, hitVal: mainVal },
+      { offset: gap, hitVal: 3 },
+      { offset: gap * 2, hitVal: 2 },
     ];
   }
   return [{ offset: 0, hitVal: accented ? 2 : val === 2 ? 1 : val }];
@@ -691,7 +695,13 @@ export function triggerAcousticDrumStep({
   }
 
   const kickVal = grid.kick?.[stepIdx] || 0;
-  if (kickVal > 0) playAcousticKick(ctx, bus, now, kickVal, profile);
+  if (kickVal === 4 || kickVal === 5) {
+    for (const { offset, hitVal } of getRudimentHits(kickVal)) {
+      playAcousticKick(ctx, bus, now + offset, hitVal, profile);
+    }
+  } else if (kickVal > 0) {
+    playAcousticKick(ctx, bus, now, kickVal, profile);
+  }
 
   const snareVal = grid.snare?.[stepIdx] || 0;
   if (snareVal > 0) {
@@ -709,7 +719,13 @@ export function triggerAcousticDrumStep({
 
   const hhVal = grid.hihat?.[stepIdx] || 0;
   const hhFootVal = grid.hhfoot?.[stepIdx] || 0;
-  if (hhVal > 0 || hhFootVal > 0) playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
+  if (hhVal === 4 || hhVal === 5) {
+    for (const { offset, hitVal } of getRudimentHits(hhVal)) {
+      playAcousticHiHat(ctx, bus, now + offset, hitVal, offset === 0 ? hhFootVal : 0, profile.cymbalFreqMult);
+    }
+  } else if (hhVal > 0 || hhFootVal > 0) {
+    playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
+  }
 
   const crashVal = grid.crash?.[stepIdx] || 0;
   if (crashVal > 0) playAcousticCrash(ctx, bus, now, crashVal);
@@ -818,7 +834,7 @@ export function triggerRudimentAudioStep({
     return;
   }
 
-  for (const { offset, hitVal } of getRudimentHits(val, isAcc)) {
+  for (const { offset, hitVal } of getRudimentHits(val, isAcc, stepDurationSec)) {
     playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer);
   }
 }
