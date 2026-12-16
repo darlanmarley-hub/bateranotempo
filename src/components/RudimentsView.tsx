@@ -16,6 +16,7 @@ import PolyrhythmInteractiveView from './PolyrhythmInteractiveView';
 import EnduranceGoalsPanel from './EnduranceGoalsPanel';
 import PlayAlongNoDrumsView from './PlayAlongNoDrumsView';
 import { PozzoliLibraryView } from './PozzoliLibraryView';
+import EchoPlayingView from './EchoPlayingView';
 import { RhythmMemoryModule } from '../pozzoli/components/rhythm-memory/RhythmMemoryModule';
 import { RhythmStreakModule } from '../pozzoli/components/rhythm-streak/RhythmStreakModule';
 import { INWARD_PARADIDDLES_STUDIES, PARADIDDLES_SINGLES_STUDIES, PAS_40_RUDIMENTS } from '../data/pas40Rudiments';
@@ -901,7 +902,7 @@ export default function RudimentsView({
   const isAnnualPro = userPlan === 'pro';
   const hasAnnualAccess = (featureKey?: string) =>
     isAnnualPro || (featureKey ? unlockedFeatures.includes(featureKey) : false);
-  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'samba-endurance' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'pozzoli-library' | 'pozzoli-memory' | 'pozzoli-streak' | 'favorites' | 'schedules' | 'goals'>('rudiments');
+  const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'samba-endurance' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'pozzoli-library' | 'pozzoli-memory' | 'pozzoli-streak' | 'echo-playing' | 'favorites' | 'schedules' | 'goals'>('rudiments');
 
   useEffect(() => {
     onHideBottomNavChange?.(activeCategory === 'wilcoxon');
@@ -1605,6 +1606,7 @@ export default function RudimentsView({
               <option value="pozzoli-library" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Pozzoli Ritmico</option>
               <option value="pozzoli-memory" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Mémoria Ritmica</option>
               <option value="pozzoli-streak" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Desafio Ritmico</option>
+              <option value="echo-playing" className={isAnnualPro ? 'text-white' : 'text-yellow-400 font-bold'}>{!isAnnualPro ? '👑 ' : ''}Eco Rítmico (Ouça e Repita)</option>
               <option value="schedules" className="text-white">📅 Cronogramas</option>
               <option value="goals" className="text-white">🎯 Metas de Treino</option>
               <option value="favorites" className="text-white">♥ Favoritos</option>
@@ -1616,7 +1618,7 @@ export default function RudimentsView({
         </div>
 
         {/* Study Select */}
-        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'samba-endurance' && activeCategory !== 'endurance' && activeCategory !== 'paradiddles' && activeCategory !== 'inward-paradiddles' && activeCategory !== 'wilcoxon' && activeCategory !== 'score-creator' && activeCategory !== 'play-along' && activeCategory !== 'pozzoli-library' && activeCategory !== 'pozzoli-memory' && activeCategory !== 'pozzoli-streak' && (
+        {activeCategory !== 'schedules' && activeCategory !== 'goals' && activeCategory !== 'rudiments' && activeCategory !== 'warmup' && activeCategory !== 'polyrhythms' && activeCategory !== 'reading' && activeCategory !== 'samba-endurance' && activeCategory !== 'endurance' && activeCategory !== 'paradiddles' && activeCategory !== 'inward-paradiddles' && activeCategory !== 'wilcoxon' && activeCategory !== 'score-creator' && activeCategory !== 'play-along' && activeCategory !== 'pozzoli-library' && activeCategory !== 'pozzoli-memory' && activeCategory !== 'pozzoli-streak' && activeCategory !== 'echo-playing' && (
           <div className="relative">
             <label htmlFor="study-select" className="block text-sm font-bold text-zinc-400 uppercase tracking-wider mb-2">
               Selecione o Estudo
@@ -1744,6 +1746,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -1818,6 +1821,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -1896,6 +1900,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -1947,6 +1952,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -1992,6 +1998,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -2073,6 +2080,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -2115,6 +2123,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -2157,6 +2166,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -2199,6 +2209,7 @@ export default function RudimentsView({
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
               <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
               <a
@@ -2215,6 +2226,49 @@ export default function RudimentsView({
           </div>
         ) : (
           <RhythmStreakModule />
+        )
+      ) : activeCategory === 'echo-playing' ? (
+        !hasAnnualAccess('echo-playing') ? (
+          <div className="bg-gradient-to-br from-zinc-900 via-amber-950/20 to-zinc-900 border border-yellow-500/40 rounded-3xl p-6 sm:p-8 text-center shadow-2xl space-y-5 max-w-2xl mx-auto">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-yellow-500/15 border border-yellow-500/30 text-yellow-300 text-xs font-black uppercase tracking-wider">
+              <Crown size={14} />
+              RECURSOS PREMIUM
+            </div>
+            <div className="space-y-2">
+              <h3 className="text-xl sm:text-2xl font-black text-white">
+                VÁ PARA O PRÓXIMO NÍVEL
+              </h3>
+              <p className="text-sm text-zinc-300 max-w-lg mx-auto">
+                Tenha <span className="text-yellow-300 font-black underline decoration-yellow-400/60 underline-offset-2">acesso completo por 1 ANO INTEIRO</span> a todos esses recursos. Ao cancelar ou vencer, continue com o seu acesso vitalício normalmente.
+              </p>
+            </div>
+            <div className="bg-zinc-950/80 border border-zinc-800 rounded-2xl p-4 sm:p-5 text-left space-y-2.5 text-sm sm:text-base font-semibold text-zinc-100 max-w-lg mx-auto">
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência No Samba (Claves de samba interativas)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Resistência Progressiva (10 estudos progressivos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Inward Paradiddles (9 estudos)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Stick Control (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Criador de Partitura (Para PC)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Play-Along IA (Tire a bateria da música)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Pozzoli Rítmico (Todas as atividades do livro de forma interativa)</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Memória Ritmica</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Desafio Ritmico</span></div>
+              <div className="flex items-center gap-2.5"><Check size={17} className="text-yellow-400 shrink-0" /><span>👑 Eco Rítmico (Ouça e Repita • Ritmos infinitos)</span></div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+              <a
+                href={PRO_CHECKOUT_URL}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 bg-yellow-500 hover:bg-yellow-400 text-black font-black text-sm px-5 py-3 rounded-xl shadow-lg shadow-yellow-500/20 transition-colors"
+              >
+                <Crown size={16} />
+                <span>QUERO AVANÇAR!</span>
+                <ArrowUpRight size={16} />
+              </a>
+            </div>
+          </div>
+        ) : (
+          <EchoPlayingView />
         )
       ) : activeCategory === 'goals' ? (
         <BonusView mode="goals" onNavigateToStudies={() => setActiveCategory('rudiments')} />
