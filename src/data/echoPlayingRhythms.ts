@@ -1,4 +1,16 @@
-export type EchoBeatCell = '16ths' | '8ths' | 'rest8_8' | '8_16_16' | '16_16_8';
+export type EchoBeatCell =
+  | 'quarter'
+  | '8ths'
+  | 'rest8_8'
+  | '16ths'
+  | '8_16_16'
+  | '16_16_8'
+  | 'syncopa'
+  | 'triplet'
+  | 'sextuplet'
+  | '32nds';
+
+export type EchoDifficultyLevel = 'iniciante' | 'intermediario' | 'avancado';
 
 export interface EchoColorTheme {
   note: string;
@@ -10,29 +22,83 @@ export interface EchoColorTheme {
 
 export interface EchoRhythm {
   number: number;
+  level: EchoDifficultyLevel;
   beats: [EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell];
   theme: EchoColorTheme;
 }
 
-export const ECHO_BEAT_PATTERNS: Record<EchoBeatCell, [0 | 1, 0 | 1, 0 | 1, 0 | 1]> = {
-  '16ths': [1, 1, 1, 1],
-  '8ths': [1, 0, 1, 0],
-  'rest8_8': [0, 0, 1, 0],
-  '8_16_16': [1, 0, 1, 1],
-  '16_16_8': [1, 1, 1, 0],
+export const ECHO_LEVEL_CONFIG: Record<
+  EchoDifficultyLevel,
+  {
+    label: string;
+    description: string;
+    pool: EchoBeatCell[];
+    starter: [EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell];
+  }
+> = {
+  iniciante: {
+    label: 'Iniciante',
+    description: 'Semínimas, colcheias, contratempos e semicolcheias',
+    pool: ['quarter', '8ths', 'rest8_8', '16ths'],
+    starter: ['quarter', '8ths', '8ths', 'quarter'],
+  },
+  intermediario: {
+    label: 'Intermediário',
+    description: 'Inversões de semicolcheia, síncopas e tercinas',
+    pool: [
+      '8ths',
+      'rest8_8',
+      '16ths',
+      '8_16_16',
+      '16_16_8',
+      'syncopa',
+      'triplet',
+    ],
+    starter: ['16ths', '8_16_16', 'syncopa', 'triplet'],
+  },
+  avancado: {
+    label: 'Avançado',
+    description: 'Síncopas, tercinas, sextinas e fusas combinadas',
+    pool: [
+      'rest8_8',
+      '16ths',
+      '8_16_16',
+      '16_16_8',
+      'syncopa',
+      'triplet',
+      'sextuplet',
+      '32nds',
+    ],
+    starter: ['syncopa', 'triplet', 'sextuplet', '32nds'],
+  },
 };
 
 /**
- * Returns alternating R/L sticking for every 16th-note slot in the 4-beat bar.
+ * Exact fractional beat offsets [0..1) for every hit inside 1 beat.
+ */
+export const ECHO_BEAT_OFFSETS: Record<EchoBeatCell, number[]> = {
+  quarter: [0],
+  '8ths': [0, 0.5],
+  rest8_8: [0.5],
+  '16ths': [0, 0.25, 0.5, 0.75],
+  '8_16_16': [0, 0.5, 0.75],
+  '16_16_8': [0, 0.25, 0.5],
+  syncopa: [0, 0.25, 0.75],
+  triplet: [0, 1 / 3, 2 / 3],
+  sextuplet: [0, 1 / 6, 2 / 6, 3 / 6, 4 / 6, 5 / 6],
+  '32nds': [0, 0.125, 0.25, 0.375, 0.5, 0.625, 0.75, 0.875],
+};
+
+/**
+ * Returns alternating R/L sticking for each hit in each of the 4 beats.
  */
 export function getEchoRhythmHands(
   beats: [EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell]
-): Array<Array<'R' | 'L' | null>> {
+): Array<Array<'R' | 'L'>> {
   let hitCount = 0;
   return beats.map((cell) => {
-    const pattern = ECHO_BEAT_PATTERNS[cell];
-    return pattern.map((hit) => {
-      if (hit === 0) return null;
+    const offsets = ECHO_BEAT_OFFSETS[cell];
+    return offsets.map(() => {
       const hand: 'R' | 'L' = hitCount % 2 === 0 ? 'R' : 'L';
       hitCount += 1;
       return hand;
@@ -42,35 +108,35 @@ export function getEchoRhythmHands(
 
 const ECHO_THEMES: EchoColorTheme[] = [
   {
-    note: '#60a5fa', // sky/blue
+    note: '#60a5fa',
     glow: 'rgba(96, 165, 250, 0.35)',
     badgeBg: 'rgba(96, 165, 250, 0.2)',
     badgeText: '#93c5fd',
     border: 'rgba(147, 197, 253, 0.75)',
   },
   {
-    note: '#a78bfa', // purple
+    note: '#a78bfa',
     glow: 'rgba(167, 139, 250, 0.35)',
     badgeBg: 'rgba(167, 139, 250, 0.2)',
     badgeText: '#c4b5fd',
     border: 'rgba(196, 181, 253, 0.75)',
   },
   {
-    note: '#2dd4bf', // teal
+    note: '#2dd4bf',
     glow: 'rgba(45, 212, 191, 0.35)',
     badgeBg: 'rgba(45, 212, 191, 0.2)',
     badgeText: '#5eead4',
     border: 'rgba(94, 234, 212, 0.75)',
   },
   {
-    note: '#fbbf24', // amber
+    note: '#fbbf24',
     glow: 'rgba(251, 191, 36, 0.35)',
     badgeBg: 'rgba(251, 191, 36, 0.2)',
     badgeText: '#fcd34d',
     border: 'rgba(252, 211, 77, 0.75)',
   },
   {
-    note: '#f472b6', // pink
+    note: '#f472b6',
     glow: 'rgba(244, 114, 182, 0.35)',
     badgeBg: 'rgba(244, 114, 182, 0.2)',
     badgeText: '#f9a8d4',
@@ -78,96 +144,30 @@ const ECHO_THEMES: EchoColorTheme[] = [
   },
 ];
 
-const RAW_RHYTHMS: Array<[EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell]> = [
-  // 1–10: Fundamentos (semicolcheias, colcheias e contratempos)
-  ['16ths', '8ths', '8ths', '8ths'],
-  ['rest8_8', '16ths', '8ths', '16ths'],
-  ['8ths', 'rest8_8', '8ths', '8ths'],
-  ['16ths', 'rest8_8', '16ths', '8ths'],
-  ['16ths', '16ths', 'rest8_8', 'rest8_8'],
-  ['16ths', 'rest8_8', '8ths', '8ths'],
-  ['8ths', '16ths', '8ths', 'rest8_8'],
-  ['16ths', 'rest8_8', '8ths', '16ths'],
-  ['rest8_8', '8ths', '8ths', '8ths'],
-  ['8ths', '16ths', 'rest8_8', '16ths'],
-
-  // 11–20: Combinações intermediárias com pausas e semicolcheias
-  ['8ths', '8ths', '8ths', '16ths'],
-  ['16ths', '8ths', 'rest8_8', '16ths'],
-  ['16ths', '8ths', 'rest8_8', '8ths'],
-  ['rest8_8', 'rest8_8', 'rest8_8', '8ths'],
-  ['rest8_8', '8ths', '16ths', 'rest8_8'],
-  ['rest8_8', '16ths', '16ths', '8ths'],
-  ['8ths', 'rest8_8', '16ths', 'rest8_8'],
-  ['rest8_8', '8ths', '16ths', '8ths'],
-  ['rest8_8', '16ths', '8ths', 'rest8_8'],
-  ['16ths', 'rest8_8', '8ths', 'rest8_8'],
-
-  // 21–30: Galopes (colcheia + 2 semicolcheias) e inversões
-  ['8_16_16', '8ths', '8_16_16', '8ths'],
-  ['16_16_8', '8ths', '16_16_8', '8ths'],
-  ['8_16_16', '16ths', 'rest8_8', '8ths'],
-  ['16_16_8', 'rest8_8', '8_16_16', '8ths'],
-  ['8ths', '8_16_16', '16_16_8', 'rest8_8'],
-  ['16ths', '8_16_16', '8ths', '16_16_8'],
-  ['rest8_8', '8_16_16', '8ths', '16ths'],
-  ['8_16_16', 'rest8_8', '16_16_8', '16ths'],
-  ['16_16_8', '16_16_8', 'rest8_8', '8ths'],
-  ['8_16_16', '8_16_16', '16ths', 'rest8_8'],
-
-  // 31–40: Síncopes e leitura ágil
-  ['rest8_8', '16_16_8', '8_16_16', 'rest8_8'],
-  ['16ths', 'rest8_8', '8_16_16', '16_16_8'],
-  ['8_16_16', '8ths', 'rest8_8', '16ths'],
-  ['16_16_8', '16ths', '8_16_16', 'rest8_8'],
-  ['rest8_8', 'rest8_8', '8_16_16', '16ths'],
-  ['8ths', '16_16_8', 'rest8_8', '8_16_16'],
-  ['16ths', '8_16_16', '16_16_8', '8ths'],
-  ['rest8_8', '8_16_16', '16_16_8', '16ths'],
-  ['8_16_16', '16ths', '8_16_16', 'rest8_8'],
-  ['16_16_8', 'rest8_8', '16ths', '8_16_16'],
-
-  // 41–50: Desafio completo de leitura e coordenação
-  ['16ths', '16ths', '8_16_16', 'rest8_8'],
-  ['rest8_8', '16_16_8', '16ths', '8_16_16'],
-  ['8_16_16', 'rest8_8', '16ths', '16_16_8'],
-  ['16_16_8', '8_16_16', 'rest8_8', '16ths'],
-  ['8ths', 'rest8_8', '8_16_16', '16_16_8'],
-  ['16ths', '8_16_16', 'rest8_8', '8_16_16'],
-  ['rest8_8', '16ths', '16_16_8', '8_16_16'],
-  ['8_16_16', '16_16_8', '8_16_16', 'rest8_8'],
-  ['16_16_8', 'rest8_8', '8_16_16', '16ths'],
-  ['16ths', '8_16_16', '16_16_8', '16ths'],
-];
-
-export const ECHO_PLAYING_RHYTHMS: EchoRhythm[] = RAW_RHYTHMS.map((beats, idx) => ({
-  number: idx + 1,
-  beats,
-  theme: ECHO_THEMES[idx % ECHO_THEMES.length],
-}));
-
-const ALL_CELLS: EchoBeatCell[] = ['16ths', '8ths', 'rest8_8', '8_16_16', '16_16_8'];
-
 /**
- * Generates an endless stream of varied 4/4 rhythms, avoiding consecutive duplicates
- * and avoiding bars composed solely of rests.
+ * Generates an endless stream of varied 4/4 rhythms according to the chosen level.
  */
 export function generateNextEchoRhythm(
   number: number,
+  level: EchoDifficultyLevel = 'iniciante',
   prevBeats?: [EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell]
 ): EchoRhythm {
-  // Use curated starter on Rhythm 1, then vary continuously
-  if (number === 1) {
-    return ECHO_PLAYING_RHYTHMS[0];
+  const cfg = ECHO_LEVEL_CONFIG[level];
+
+  if (number === 1 && !prevBeats) {
+    return {
+      number,
+      level,
+      beats: cfg.starter,
+      theme: ECHO_THEMES[0],
+    };
   }
 
+  // Within each level, gradually increase density of harder cells as number grows
+  const pool = cfg.pool;
   let beats: [EchoBeatCell, EchoBeatCell, EchoBeatCell, EchoBeatCell];
   let attempts = 0;
   do {
-    // Gradually unlock gallop cells after the first few rhythms
-    const pool: EchoBeatCell[] =
-      number <= 6 ? ['16ths', '8ths', 'rest8_8'] : ALL_CELLS;
-
     beats = [
       pool[Math.floor(Math.random() * pool.length)],
       pool[Math.floor(Math.random() * pool.length)],
@@ -176,13 +176,14 @@ export function generateNextEchoRhythm(
     ];
     attempts += 1;
   } while (
-    attempts < 10 &&
+    attempts < 14 &&
     ((prevBeats && beats.every((b, i) => b === prevBeats[i])) ||
-      beats.every((b) => b === 'rest8_8'))
+      beats.every((b) => b === 'rest8_8' || b === 'quarter'))
   );
 
   return {
     number,
+    level,
     beats,
     theme: ECHO_THEMES[(number - 1) % ECHO_THEMES.length],
   };

@@ -7,15 +7,16 @@ import {
   Pause,
   Play,
   RotateCcw,
-  Sparkles,
   Volume2,
   VolumeX,
 } from 'lucide-react';
 import {
-  ECHO_BEAT_PATTERNS,
+  ECHO_BEAT_OFFSETS,
+  ECHO_LEVEL_CONFIG,
   generateNextEchoRhythm,
   getEchoRhythmHands,
   type EchoBeatCell,
+  type EchoDifficultyLevel,
   type EchoRhythm,
 } from '../data/echoPlayingRhythms';
 import {
@@ -28,9 +29,9 @@ type EchoPhase = 'idle' | 'count-in' | 'listen' | 'your-turn' | 'completed';
 interface BeatCellSvgProps {
   cell: EchoBeatCell;
   beatNumber: number;
-  hands: Array<'R' | 'L' | null>;
+  hands: Array<'R' | 'L'>;
   isActiveBeat: boolean;
-  activeSubStep: number | null;
+  activeHitIndex: number | null;
   color: string;
   glow: string;
   borderColor: string;
@@ -41,7 +42,7 @@ function BeatCellSvg({
   beatNumber,
   hands,
   isActiveBeat,
-  activeSubStep,
+  activeHitIndex,
   color,
   glow,
   borderColor,
@@ -49,10 +50,10 @@ function BeatCellSvg({
   const stroke = isActiveBeat ? '#ffffff' : color;
   const fill = isActiveBeat ? '#ffffff' : color;
 
-  const renderHandLabel = (x: number, subIdx: number) => {
-    const hand = hands[subIdx];
+  const renderHandLabel = (x: number, hitIdx: number, fontSize = 10.5) => {
+    const hand = hands[hitIdx];
     if (!hand) return null;
-    const isHitNow = isActiveBeat && activeSubStep === subIdx;
+    const isHitNow = isActiveBeat && activeHitIndex === hitIdx;
     const handColor =
       hand === 'R'
         ? isHitNow
@@ -65,10 +66,10 @@ function BeatCellSvg({
     return (
       <text
         x={x}
-        y="90"
+        y="92"
         textAnchor="middle"
         fill={handColor}
-        fontSize={isHitNow ? '13' : '11'}
+        fontSize={isHitNow ? fontSize + 2 : fontSize}
         fontWeight="900"
       >
         {hand}
@@ -78,7 +79,7 @@ function BeatCellSvg({
 
   return (
     <div
-      className="relative flex flex-col items-center justify-center rounded-2xl transition-all duration-100 select-none py-2 px-1"
+      className="relative flex flex-col items-center justify-center rounded-2xl transition-all duration-100 select-none py-3 px-1.5"
       style={{
         border: isActiveBeat ? `2px solid ${borderColor}` : '2px solid transparent',
         backgroundColor: isActiveBeat ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
@@ -87,52 +88,134 @@ function BeatCellSvg({
           : 'none',
       }}
     >
-      <svg viewBox="0 0 100 96" className="w-full max-w-[120px] h-20 sm:h-24 overflow-visible">
+      <svg viewBox="0 0 100 98" className="w-full max-w-[175px] h-28 sm:h-36 overflow-visible">
         {/* Staff middle line */}
         <line
           x1="0"
-          y1="52"
+          y1="54"
           x2="100"
-          y2="52"
+          y2="54"
           stroke="rgba(148, 163, 184, 0.3)"
           strokeWidth="1.5"
         />
 
-        {cell === '16ths' && (
+        {/* Semínima */}
+        {cell === 'quarter' && (
           <g>
-            {/* Top double beams */}
-            <rect x="19" y="10" width="65" height="4.5" rx="1" fill={fill} />
-            <rect x="19" y="17" width="65" height="4.5" rx="1" fill={fill} />
-            {[16, 37, 58, 79].map((cx, i) => (
+            <line x1="54.5" y1="15" x2="54.5" y2="53" stroke={stroke} strokeWidth="2.6" />
+            <ellipse
+              cx="49"
+              cy="54"
+              rx="7.2"
+              ry="5.2"
+              transform="rotate(-18 49 54)"
+              fill={fill}
+            />
+            <text
+              x="49"
+              y="74"
+              textAnchor="middle"
+              fill={isActiveBeat ? '#ffffff' : '#94a3b8'}
+              fontSize="11.5"
+              fontWeight="800"
+            >
+              {beatNumber}
+            </text>
+            {renderHandLabel(49, 0)}
+          </g>
+        )}
+
+        {/* Colcheias */}
+        {cell === '8ths' && (
+          <g>
+            <rect x="31" y="13" width="44" height="5" rx="1" fill={fill} />
+            {[28, 70].map((cx, i) => (
               <g key={i}>
-                <line
-                  x1={cx + 4.5}
-                  y1="11"
-                  x2={cx + 4.5}
-                  y2="51"
-                  stroke={stroke}
-                  strokeWidth="2.4"
-                />
+                <line x1={cx + 4.5} y1="14" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.5" />
                 <ellipse
                   cx={cx}
-                  cy="52"
-                  rx="6.2"
-                  ry="4.5"
-                  transform={`rotate(-18 ${cx} 52)`}
+                  cy="54"
+                  rx="6.6"
+                  ry="4.8"
+                  transform={`rotate(-18 ${cx} 54)`}
                   fill={fill}
                 />
               </g>
             ))}
-            <text x="16" y="72" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
+            <text x="28" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
               {beatNumber}
             </text>
-            <text x="37" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
-              e
-            </text>
-            <text x="58" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            <text x="70" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               &amp;
             </text>
-            <text x="79" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            {renderHandLabel(28, 0)}
+            {renderHandLabel(70, 1)}
+          </g>
+        )}
+
+        {/* Contratempo (pausa de colcheia + colcheia) */}
+        {cell === 'rest8_8' && (
+          <g>
+            <circle cx="26" cy="42" r="3.4" fill={fill} opacity={isActiveBeat ? 0.95 : 0.7} />
+            <path
+              d="M27 44 C31 44, 34 41, 36 37 L30 59"
+              fill="none"
+              stroke={stroke}
+              strokeWidth="2.5"
+              strokeLinecap="round"
+              opacity={isActiveBeat ? 0.95 : 0.7}
+            />
+            <line x1="72.5" y1="15" x2="72.5" y2="53" stroke={stroke} strokeWidth="2.5" />
+            <path
+              d="M72.5 15 C81 20, 84 27, 80 34"
+              fill="none"
+              stroke={stroke}
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            <ellipse
+              cx="68"
+              cy="54"
+              rx="6.6"
+              ry="4.8"
+              transform={`rotate(-18 68 54)`}
+              fill={fill}
+            />
+            <text x="68" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+              &amp;
+            </text>
+            {renderHandLabel(68, 0)}
+          </g>
+        )}
+
+        {/* Semicolcheias (4) */}
+        {cell === '16ths' && (
+          <g>
+            <rect x="19" y="12" width="65" height="4.5" rx="1" fill={fill} />
+            <rect x="19" y="19" width="65" height="4.5" rx="1" fill={fill} />
+            {[16, 37, 58, 79].map((cx, i) => (
+              <g key={i}>
+                <line x1={cx + 4.5} y1="13" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.4" />
+                <ellipse
+                  cx={cx}
+                  cy="54"
+                  rx="6.2"
+                  ry="4.5"
+                  transform={`rotate(-18 ${cx} 54)`}
+                  fill={fill}
+                />
+              </g>
+            ))}
+            <text x="16" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
+              {beatNumber}
+            </text>
+            <text x="37" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+              e
+            </text>
+            <text x="58" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+              &amp;
+            </text>
+            <text x="79" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               a
             </text>
             {renderHandLabel(16, 0)}
@@ -142,151 +225,207 @@ function BeatCellSvg({
           </g>
         )}
 
-        {cell === '8ths' && (
-          <g>
-            <rect x="31" y="11" width="44" height="5" rx="1" fill={fill} />
-            {[28, 70].map((cx, i) => (
-              <g key={i}>
-                <line
-                  x1={cx + 4.5}
-                  y1="12"
-                  x2={cx + 4.5}
-                  y2="51"
-                  stroke={stroke}
-                  strokeWidth="2.5"
-                />
-                <ellipse
-                  cx={cx}
-                  cy="52"
-                  rx="6.6"
-                  ry="4.8"
-                  transform={`rotate(-18 ${cx} 52)`}
-                  fill={fill}
-                />
-              </g>
-            ))}
-            <text x="28" y="72" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
-              {beatNumber}
-            </text>
-            <text x="70" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
-              &amp;
-            </text>
-            {renderHandLabel(28, 0)}
-            {renderHandLabel(70, 2)}
-          </g>
-        )}
-
-        {cell === 'rest8_8' && (
-          <g>
-            <circle cx="26" cy="40" r="3.4" fill={fill} opacity={isActiveBeat ? 0.95 : 0.7} />
-            <path
-              d="M27 42 C31 42, 34 39, 36 35 L30 57"
-              fill="none"
-              stroke={stroke}
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              opacity={isActiveBeat ? 0.95 : 0.7}
-            />
-            <line x1="72.5" y1="13" x2="72.5" y2="51" stroke={stroke} strokeWidth="2.5" />
-            <path
-              d="M72.5 13 C81 18, 84 25, 80 32"
-              fill="none"
-              stroke={stroke}
-              strokeWidth="2.6"
-              strokeLinecap="round"
-            />
-            <ellipse
-              cx="68"
-              cy="52"
-              rx="6.6"
-              ry="4.8"
-              transform={`rotate(-18 68 52)`}
-              fill={fill}
-            />
-            <text x="68" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
-              &amp;
-            </text>
-            {renderHandLabel(68, 2)}
-          </g>
-        )}
-
+        {/* Colcheia + 2 Semicolcheias */}
         {cell === '8_16_16' && (
           <g>
-            {/* Primary beam across 1, &, a; secondary beam across & and a */}
-            <rect x="21" y="10" width="63" height="4.5" rx="1" fill={fill} />
-            <rect x="59" y="17" width="25" height="4.5" rx="1" fill={fill} />
+            <rect x="21" y="12" width="63" height="4.5" rx="1" fill={fill} />
+            <rect x="59" y="19" width="25" height="4.5" rx="1" fill={fill} />
             {[18, 56, 79].map((cx, i) => (
               <g key={i}>
-                <line
-                  x1={cx + 4.5}
-                  y1="11"
-                  x2={cx + 4.5}
-                  y2="51"
-                  stroke={stroke}
-                  strokeWidth="2.4"
-                />
+                <line x1={cx + 4.5} y1="13" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.4" />
                 <ellipse
                   cx={cx}
-                  cy="52"
+                  cy="54"
                   rx="6.2"
                   ry="4.5"
-                  transform={`rotate(-18 ${cx} 52)`}
+                  transform={`rotate(-18 ${cx} 54)`}
                   fill={fill}
                 />
               </g>
             ))}
-            <text x="18" y="72" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
+            <text x="18" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
               {beatNumber}
             </text>
-            <text x="56" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            <text x="56" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               &amp;
             </text>
-            <text x="79" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            <text x="79" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               a
             </text>
             {renderHandLabel(18, 0)}
-            {renderHandLabel(56, 2)}
-            {renderHandLabel(79, 3)}
+            {renderHandLabel(56, 1)}
+            {renderHandLabel(79, 2)}
           </g>
         )}
 
+        {/* 2 Semicolcheias + Colcheia */}
         {cell === '16_16_8' && (
           <g>
-            {/* Primary beam across 1, e, &; secondary beam across 1 and e */}
-            <rect x="21" y="10" width="63" height="4.5" rx="1" fill={fill} />
-            <rect x="21" y="17" width="25" height="4.5" rx="1" fill={fill} />
+            <rect x="21" y="12" width="63" height="4.5" rx="1" fill={fill} />
+            <rect x="21" y="19" width="25" height="4.5" rx="1" fill={fill} />
             {[18, 41, 79].map((cx, i) => (
               <g key={i}>
-                <line
-                  x1={cx + 4.5}
-                  y1="11"
-                  x2={cx + 4.5}
-                  y2="51"
-                  stroke={stroke}
-                  strokeWidth="2.4"
-                />
+                <line x1={cx + 4.5} y1="13" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.4" />
                 <ellipse
                   cx={cx}
-                  cy="52"
+                  cy="54"
                   rx="6.2"
                   ry="4.5"
-                  transform={`rotate(-18 ${cx} 52)`}
+                  transform={`rotate(-18 ${cx} 54)`}
                   fill={fill}
                 />
               </g>
             ))}
-            <text x="18" y="72" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
+            <text x="18" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
               {beatNumber}
             </text>
-            <text x="41" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            <text x="41" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               e
             </text>
-            <text x="79" y="72" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+            <text x="79" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
               &amp;
             </text>
             {renderHandLabel(18, 0)}
             {renderHandLabel(41, 1)}
             {renderHandLabel(79, 2)}
+          </g>
+        )}
+
+        {/* Síncopa (semicolcheia + colcheia + semicolcheia) */}
+        {cell === 'syncopa' && (
+          <g>
+            <rect x="21" y="12" width="63" height="4.5" rx="1" fill={fill} />
+            {/* Partial 16th hooks on first and last notes */}
+            <rect x="21" y="19" width="12" height="4.5" rx="1" fill={fill} />
+            <rect x="72" y="19" width="12" height="4.5" rx="1" fill={fill} />
+            {[18, 44, 79].map((cx, i) => (
+              <g key={i}>
+                <line x1={cx + 4.5} y1="13" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.4" />
+                <ellipse
+                  cx={cx}
+                  cy="54"
+                  rx="6.2"
+                  ry="4.5"
+                  transform={`rotate(-18 ${cx} 54)`}
+                  fill={fill}
+                />
+              </g>
+            ))}
+            <text x="18" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="11" fontWeight="800">
+              {beatNumber}
+            </text>
+            <text x="44" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+              e
+            </text>
+            <text x="79" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="11" fontWeight="700">
+              a
+            </text>
+            {renderHandLabel(18, 0)}
+            {renderHandLabel(44, 1)}
+            {renderHandLabel(79, 2)}
+          </g>
+        )}
+
+        {/* Tercina (3) */}
+        {cell === 'triplet' && (
+          <g>
+            <text
+              x="51"
+              y="9"
+              textAnchor="middle"
+              fill={isActiveBeat ? '#ffffff' : color}
+              fontSize="11.5"
+              fontWeight="900"
+            >
+              3
+            </text>
+            <rect x="22" y="14" width="60" height="4.8" rx="1" fill={fill} />
+            {[19, 48, 77].map((cx, i) => (
+              <g key={i}>
+                <line x1={cx + 4.5} y1="15" x2={cx + 4.5} y2="53" stroke={stroke} strokeWidth="2.4" />
+                <ellipse
+                  cx={cx}
+                  cy="54"
+                  rx="6.2"
+                  ry="4.5"
+                  transform={`rotate(-18 ${cx} 54)`}
+                  fill={fill}
+                />
+              </g>
+            ))}
+            <text x="19" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="10.5" fontWeight="800">
+              {beatNumber}
+            </text>
+            <text x="48" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="10.5" fontWeight="700">
+              la
+            </text>
+            <text x="77" y="74" textAnchor="middle" fill={isActiveBeat ? '#e2e8f0' : '#64748b'} fontSize="10.5" fontWeight="700">
+              le
+            </text>
+            {renderHandLabel(19, 0)}
+            {renderHandLabel(48, 1)}
+            {renderHandLabel(77, 2)}
+          </g>
+        )}
+
+        {/* Sextina (6) */}
+        {cell === 'sextuplet' && (
+          <g>
+            <text
+              x="52"
+              y="9"
+              textAnchor="middle"
+              fill={isActiveBeat ? '#ffffff' : color}
+              fontSize="11.5"
+              fontWeight="900"
+            >
+              6
+            </text>
+            <rect x="13" y="14" width="79" height="4" rx="1" fill={fill} />
+            <rect x="13" y="20" width="79" height="4" rx="1" fill={fill} />
+            {[10, 25, 40, 55, 70, 85].map((cx, i) => (
+              <g key={i}>
+                <line x1={cx + 3.5} y1="15" x2={cx + 3.5} y2="53" stroke={stroke} strokeWidth="2" />
+                <ellipse
+                  cx={cx}
+                  cy="54"
+                  rx="4.8"
+                  ry="3.6"
+                  transform={`rotate(-18 ${cx} 54)`}
+                  fill={fill}
+                />
+                {renderHandLabel(cx, i, 8.8)}
+              </g>
+            ))}
+            <text x="50" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="10" fontWeight="800">
+              {beatNumber} (sextina)
+            </text>
+          </g>
+        )}
+
+        {/* Fusas (8) */}
+        {cell === '32nds' && (
+          <g>
+            <rect x="11" y="11" width="81" height="3.4" rx="0.8" fill={fill} />
+            <rect x="11" y="16" width="81" height="3.4" rx="0.8" fill={fill} />
+            <rect x="11" y="21" width="81" height="3.4" rx="0.8" fill={fill} />
+            {[8, 19.5, 31, 42.5, 54, 65.5, 77, 88.5].map((cx, i) => (
+              <g key={i}>
+                <line x1={cx + 2.8} y1="12" x2={cx + 2.8} y2="53" stroke={stroke} strokeWidth="1.7" />
+                <ellipse
+                  cx={cx}
+                  cy="54"
+                  rx="3.9"
+                  ry="3"
+                  transform={`rotate(-18 ${cx} 54)`}
+                  fill={fill}
+                />
+                {renderHandLabel(cx, i, 7.6)}
+              </g>
+            ))}
+            <text x="50" y="74" textAnchor="middle" fill={isActiveBeat ? '#ffffff' : '#94a3b8'} fontSize="10" fontWeight="800">
+              {beatNumber} (fusas)
+            </text>
           </g>
         )}
       </svg>
@@ -297,31 +436,14 @@ function BeatCellSvg({
 interface AnimatedPadHandsProps {
   activeHand: 'R' | 'L' | null;
   hitSeq: number;
-  phase: EchoPhase;
 }
 
-function AnimatedPadHands({ activeHand, hitSeq, phase }: AnimatedPadHandsProps) {
+function AnimatedPadHands({ activeHand, hitSeq }: AnimatedPadHandsProps) {
   const isLeftHit = activeHand === 'L';
   const isRightHit = activeHand === 'R';
 
   return (
     <div className="relative bg-gradient-to-b from-[#0d1020] to-[#080a14] border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center overflow-hidden">
-      <div className="flex items-center justify-between w-full max-w-md text-[11px] font-black uppercase tracking-wider mb-2 px-2">
-        <span className={isLeftHit ? 'text-rose-300' : 'text-rose-400/75'}>
-          L • Baqueta Esquerda
-        </span>
-        <span className="text-slate-400">
-          {phase === 'listen'
-            ? 'Demonstração'
-            : phase === 'your-turn'
-              ? 'Sua vez no pad!'
-              : 'Pad de Estudo'}
-        </span>
-        <span className={isRightHit ? 'text-sky-300' : 'text-sky-400/75'}>
-          Baqueta Direita • R
-        </span>
-      </div>
-
       <div className="relative w-full max-w-[360px] aspect-[540/380] rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black">
         {/* Real pad background from video */}
         <img
@@ -406,17 +528,15 @@ function AnimatedPadHands({ activeHand, hitSeq, phase }: AnimatedPadHandsProps) 
               transform: isLeftHit
                 ? 'rotate(5deg) translate(2px, 4px)'
                 : 'rotate(-9deg) translate(-2px, -8px)',
-              transition: 'transform 50ms ease-out',
+              transition: 'transform 45ms ease-out',
             }}
           >
-            {/* Tapered shaft */}
             <polygon
               points="-18,225 4,242 126,95 121,91"
               fill="url(#woodStickL)"
               stroke="#4a2e16"
               strokeWidth="0.6"
             />
-            {/* Acorn wood tip */}
             <ellipse
               cx="125"
               cy="91"
@@ -436,17 +556,15 @@ function AnimatedPadHands({ activeHand, hitSeq, phase }: AnimatedPadHandsProps) 
               transform: isRightHit
                 ? 'rotate(-5deg) translate(-2px, 4px)'
                 : 'rotate(9deg) translate(2px, -8px)',
-              transition: 'transform 50ms ease-out',
+              transition: 'transform 45ms ease-out',
             }}
           >
-            {/* Tapered shaft */}
             <polygon
               points="378,225 356,242 234,95 239,91"
               fill="url(#woodStickR)"
               stroke="#4a2e16"
               strokeWidth="0.6"
             />
-            {/* Acorn wood tip */}
             <ellipse
               cx="235"
               cy="91"
@@ -465,13 +583,16 @@ function AnimatedPadHands({ activeHand, hitSeq, phase }: AnimatedPadHandsProps) 
 }
 
 export default function EchoPlayingView() {
-  const [rhythms, setRhythms] = useState<EchoRhythm[]>(() => [generateNextEchoRhythm(1)]);
+  const [level, setLevel] = useState<EchoDifficultyLevel>('iniciante');
+  const [rhythms, setRhythms] = useState<EchoRhythm[]>(() => [
+    generateNextEchoRhythm(1, 'iniciante'),
+  ]);
   const [rhythmIdx, setRhythmIdx] = useState(0);
-  const [bpm, setBpm] = useState(120);
+  const [bpm, setBpm] = useState(110);
   const [isPlaying, setIsPlaying] = useState(false);
   const [phase, setPhase] = useState<EchoPhase>('idle');
   const [activeBeat, setActiveBeat] = useState<number | null>(null);
-  const [activeSubStep, setActiveSubStep] = useState<number | null>(null);
+  const [activeHitIndex, setActiveHitIndex] = useState<number | null>(null);
   const [activeHand, setActiveHand] = useState<'R' | 'L' | null>(null);
   const [hitSeq, setHitSeq] = useState(0);
   const [clickEnabled, setClickEnabled] = useState(true);
@@ -485,17 +606,22 @@ export default function EchoPlayingView() {
 
   const stateRef = useRef({
     bpm,
+    level,
     rhythmIdx,
     rhythms,
     clickEnabled,
     phase: 'count-in' as EchoPhase,
-    stepInBar: 0,
-    nextNoteTime: 0,
+    beatInBar: 0,
+    nextBeatTime: 0,
   });
 
   useEffect(() => {
     stateRef.current.bpm = bpm;
   }, [bpm]);
+
+  useEffect(() => {
+    stateRef.current.level = level;
+  }, [level]);
 
   useEffect(() => {
     stateRef.current.clickEnabled = clickEnabled;
@@ -507,11 +633,32 @@ export default function EchoPlayingView() {
     const nextList = [...list];
     while (nextList.length <= idx) {
       const prev = nextList[nextList.length - 1];
-      nextList.push(generateNextEchoRhythm(nextList.length + 1, prev?.beats));
+      nextList.push(
+        generateNextEchoRhythm(nextList.length + 1, stateRef.current.level, prev?.beats)
+      );
     }
     stateRef.current.rhythms = nextList;
     setRhythms(nextList);
     return nextList[idx];
+  };
+
+  const handleSelectLevel = (nextLevel: EchoDifficultyLevel) => {
+    if (nextLevel === level) return;
+    const starter = [generateNextEchoRhythm(1, nextLevel)];
+    stateRef.current.level = nextLevel;
+    stateRef.current.rhythms = starter;
+    stateRef.current.rhythmIdx = 0;
+    setLevel(nextLevel);
+    setRhythms(starter);
+    setRhythmIdx(0);
+    if (isPlaying) {
+      void startPlayback(0);
+    } else {
+      setPhase('idle');
+      setActiveBeat(null);
+      setActiveHitIndex(null);
+      setActiveHand(null);
+    }
   };
 
   const ensureAudioBuffers = async () => {
@@ -566,7 +713,7 @@ export default function EchoPlayingView() {
     setIsPlaying(false);
     setPhase(nextPhase);
     setActiveBeat(null);
-    setActiveSubStep(null);
+    setActiveHitIndex(null);
     setActiveHand(null);
   };
 
@@ -576,68 +723,84 @@ export default function EchoPlayingView() {
     };
   }, []);
 
-  const scheduleStep = (
+  const pushUiTimeout = (tId: number) => {
+    uiTimeoutsRef.current.push(tId);
+    if (uiTimeoutsRef.current.length > 96) {
+      uiTimeoutsRef.current = uiTimeoutsRef.current.slice(-48);
+    }
+  };
+
+  const scheduleBeat = (
     ctx: AudioContext,
     schedPhase: EchoPhase,
     schedRhythmIdx: number,
-    stepInBar: number,
-    time: number
+    beatIdx: number,
+    beatTime: number,
+    beatDur: number
   ) => {
-    const beatIdx = Math.floor(stepInBar / 4);
-    const subStep = stepInBar % 4;
-    const isBeatStart = subStep === 0;
-    const isDownbeat = stepInBar === 0;
+    const isDownbeat = beatIdx === 0;
 
-    const rhythm = ensureRhythmAt(schedRhythmIdx);
-    const cell = rhythm.beats[beatIdx];
-    const hits = ECHO_BEAT_PATTERNS[cell];
-    const isHit = hits[subStep] === 1;
-    const handsMatrix = getEchoRhythmHands(rhythm.beats);
-    const hitHand = handsMatrix[beatIdx][subStep];
-
-    const delayMs = Math.max(0, (time - ctx.currentTime) * 1000);
-    const tId = window.setTimeout(() => {
-      setPhase(schedPhase);
-      setRhythmIdx(schedRhythmIdx);
-      setActiveBeat(beatIdx);
-      setActiveSubStep(subStep);
-
-      if (schedPhase === 'listen' && isHit && hitHand) {
-        setActiveHand(hitHand);
-        setHitSeq((s) => s + 1);
-        if (handResetTimeoutRef.current !== null) {
-          window.clearTimeout(handResetTimeoutRef.current);
-        }
-        handResetTimeoutRef.current = window.setTimeout(() => {
+    // Beat highlight UI update
+    const beatDelayMs = Math.max(0, (beatTime - ctx.currentTime) * 1000);
+    pushUiTimeout(
+      window.setTimeout(() => {
+        setPhase(schedPhase);
+        setRhythmIdx(schedRhythmIdx);
+        setActiveBeat(beatIdx);
+        if (schedPhase !== 'listen') {
+          setActiveHitIndex(null);
           setActiveHand(null);
-        }, 75);
-      } else if (schedPhase !== 'listen') {
-        setActiveHand(null);
-      }
-    }, delayMs);
+        }
+      }, beatDelayMs)
+    );
 
-    uiTimeoutsRef.current.push(tId);
-    if (uiTimeoutsRef.current.length > 64) {
-      uiTimeoutsRef.current = uiTimeoutsRef.current.slice(-32);
+    // Metronome click on beat start
+    if (stateRef.current.clickEnabled || schedPhase === 'count-in') {
+      playMetronomeClick(ctx, beatTime, isDownbeat);
     }
 
-    if (isBeatStart && (stateRef.current.clickEnabled || schedPhase === 'count-in')) {
-      playMetronomeClick(ctx, time, isDownbeat);
-    }
+    // Schedule every subdivision hit in LISTEN phase
+    if (schedPhase === 'listen') {
+      const rhythm = ensureRhythmAt(schedRhythmIdx);
+      const cell = rhythm.beats[beatIdx];
+      const offsets = ECHO_BEAT_OFFSETS[cell];
+      const handsMatrix = getEchoRhythmHands(rhythm.beats);
+      const beatHands = handsMatrix[beatIdx];
 
-    if (schedPhase === 'listen' && isHit) {
-      triggerRudimentAudioStep({
-        ctx,
-        val: subStep === 0 ? 2 : 1,
-        accented: subStep === 0,
-        stepDurationSec: 60 / stateRef.current.bpm / 4,
-        clickEnabled: false,
-        isBeatStart,
-        isDownbeat,
-        snareForteBuffer: snareForteRef.current,
-        snareLeveBuffer: snareLeveRef.current,
-        scheduleTime: time,
-        instrument: 'snare',
+      offsets.forEach((frac, hitIdx) => {
+        const hitTime = beatTime + frac * beatDur;
+        const hitHand = beatHands[hitIdx];
+        const isOnBeat = frac === 0;
+
+        triggerRudimentAudioStep({
+          ctx,
+          val: isOnBeat ? 2 : 1,
+          accented: isOnBeat,
+          stepDurationSec: beatDur / Math.max(1, offsets.length),
+          clickEnabled: false,
+          isBeatStart: isOnBeat,
+          isDownbeat: isDownbeat && isOnBeat,
+          snareForteBuffer: snareForteRef.current,
+          snareLeveBuffer: snareLeveRef.current,
+          scheduleTime: hitTime,
+          instrument: 'snare',
+        });
+
+        const hitDelayMs = Math.max(0, (hitTime - ctx.currentTime) * 1000);
+        pushUiTimeout(
+          window.setTimeout(() => {
+            setActiveHitIndex(hitIdx);
+            setActiveHand(hitHand);
+            setHitSeq((s) => s + 1);
+            if (handResetTimeoutRef.current !== null) {
+              window.clearTimeout(handResetTimeoutRef.current);
+            }
+            const holdMs = Math.max(30, Math.min(70, (beatDur / Math.max(1, offsets.length)) * 650));
+            handResetTimeoutRef.current = window.setTimeout(() => {
+              setActiveHand(null);
+            }, holdMs);
+          }, hitDelayMs)
+        );
       });
     }
   };
@@ -650,30 +813,30 @@ export default function EchoPlayingView() {
       ...stateRef.current,
       rhythmIdx: startIdx,
       phase: 'count-in',
-      stepInBar: 0,
-      nextNoteTime: ctx.currentTime + 0.06,
+      beatInBar: 0,
+      nextBeatTime: ctx.currentTime + 0.06,
     };
 
     setIsPlaying(true);
     setPhase('count-in');
     setActiveBeat(0);
-    setActiveSubStep(0);
+    setActiveHitIndex(null);
 
     const lookaheadMs = 25;
-    const scheduleAheadSec = 0.12;
+    const scheduleAheadSec = 0.14;
 
     timerIdRef.current = window.setInterval(() => {
       const st = stateRef.current;
-      const stepDur = 60 / st.bpm / 4;
+      const beatDur = 60 / st.bpm;
 
-      while (st.nextNoteTime < ctx.currentTime + scheduleAheadSec) {
-        scheduleStep(ctx, st.phase, st.rhythmIdx, st.stepInBar, st.nextNoteTime);
+      while (st.nextBeatTime < ctx.currentTime + scheduleAheadSec) {
+        scheduleBeat(ctx, st.phase, st.rhythmIdx, st.beatInBar, st.nextBeatTime, beatDur);
 
-        st.nextNoteTime += stepDur;
-        st.stepInBar += 1;
+        st.nextBeatTime += beatDur;
+        st.beatInBar += 1;
 
-        if (st.stepInBar >= 16) {
-          st.stepInBar = 0;
+        if (st.beatInBar >= 4) {
+          st.beatInBar = 0;
           if (st.phase === 'count-in') {
             st.phase = 'listen';
           } else if (st.phase === 'listen') {
@@ -707,7 +870,7 @@ export default function EchoPlayingView() {
     } else {
       setPhase('idle');
       setActiveBeat(null);
-      setActiveSubStep(null);
+      setActiveHitIndex(null);
       setActiveHand(null);
     }
   };
@@ -722,49 +885,64 @@ export default function EchoPlayingView() {
     <div className="bg-gradient-to-b from-[#0b0d1b] via-[#101329] to-[#0b0d1b] border border-indigo-500/35 rounded-3xl p-4 sm:p-7 shadow-2xl space-y-5">
       {/* Header */}
       <div className="text-center space-y-1.5">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-indigo-500/15 border border-indigo-400/30 text-indigo-300 text-[11px] font-black uppercase tracking-wider">
-          <Sparkles size={12} />
-          Ouça e Repita • Ritmos Infinitos
-        </div>
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300 bg-clip-text text-transparent">
           Eco Rítmico
         </h2>
-        <p className="text-sm sm:text-base font-bold text-slate-300 tabular-nums">
-          Ritmo #{currentRhythm.number} • {bpm} BPM
+        <p className="text-sm font-bold text-slate-300">
+          Ouça e repita!
+        </p>
+      </div>
+
+      {/* 3 Difficulty Phases */}
+      <div className="space-y-2">
+        <div className="grid grid-cols-3 gap-2 max-w-md mx-auto">
+          {(
+            [
+              { id: 'iniciante', activeClass: 'bg-emerald-500 text-black border-emerald-400 shadow-[0_0_16px_rgba(16,185,129,0.3)]' },
+              { id: 'intermediario', activeClass: 'bg-amber-400 text-black border-amber-300 shadow-[0_0_16px_rgba(251,191,36,0.3)]' },
+              { id: 'avancado', activeClass: 'bg-purple-500 text-white border-purple-400 shadow-[0_0_16px_rgba(168,85,247,0.35)]' },
+            ] as const
+          ).map((item) => {
+            const isSelected = level === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => handleSelectLevel(item.id)}
+                className={`py-2 px-3 rounded-xl text-xs sm:text-sm font-black border transition-all active:scale-95 ${
+                  isSelected
+                    ? item.activeClass
+                    : 'bg-white/5 border-white/10 text-slate-300 hover:bg-white/10'
+                }`}
+              >
+                {ECHO_LEVEL_CONFIG[item.id].label}
+              </button>
+            );
+          })}
+        </div>
+        <p className="text-center text-xs font-medium text-slate-400">
+          {ECHO_LEVEL_CONFIG[level].description}
         </p>
       </div>
 
       {/* Rhythm Strip (4 beats) */}
-      <div className="bg-black/35 border border-white/10 rounded-2xl p-3 sm:p-5">
-        <div className="flex items-center gap-2 sm:gap-3">
-          <div
-            className="w-8 h-8 sm:w-9 sm:h-9 rounded-full flex items-center justify-center text-sm font-black shrink-0"
-            style={{
-              backgroundColor: currentRhythm.theme.badgeBg,
-              color: currentRhythm.theme.badgeText,
-              border: `1.5px solid ${currentRhythm.theme.border}`,
-            }}
-          >
-            {currentRhythm.number}
-          </div>
-
-          <div className="flex-1 grid grid-cols-4 gap-1.5 sm:gap-3 items-center">
-            {currentRhythm.beats.map((cell, idx) => (
-              <BeatCellSvg
-                key={`${currentRhythm.number}-${idx}`}
-                cell={cell}
-                beatNumber={idx + 1}
-                hands={currentHands[idx]}
-                isActiveBeat={
-                  (phase === 'listen' || phase === 'your-turn') && activeBeat === idx
-                }
-                activeSubStep={activeSubStep}
-                color={currentRhythm.theme.note}
-                glow={currentRhythm.theme.glow}
-                borderColor={currentRhythm.theme.border}
-              />
-            ))}
-          </div>
+      <div className="bg-black/35 border border-white/10 rounded-2xl p-3 sm:p-6">
+        <div className="grid grid-cols-4 gap-2 sm:gap-4 items-center">
+          {currentRhythm.beats.map((cell, idx) => (
+            <BeatCellSvg
+              key={`${currentRhythm.number}-${idx}`}
+              cell={cell}
+              beatNumber={idx + 1}
+              hands={currentHands[idx]}
+              isActiveBeat={
+                (phase === 'listen' || phase === 'your-turn') && activeBeat === idx
+              }
+              activeHitIndex={activeBeat === idx ? activeHitIndex : null}
+              color={currentRhythm.theme.note}
+              glow={currentRhythm.theme.glow}
+              borderColor={currentRhythm.theme.border}
+            />
+          ))}
         </div>
       </div>
 
@@ -811,17 +989,10 @@ export default function EchoPlayingView() {
             Sessão finalizada! Clique em Tocar para continuar.
           </div>
         )}
-
-        {phase === 'idle' && (
-          <div className="text-sm font-bold text-slate-400 text-center">
-            Ouça e veja as mãos em <span className="text-indigo-300">OUÇA</span> e repita em{' '}
-            <span className="text-emerald-300">SUA VEZ!</span>
-          </div>
-        )}
       </div>
 
-      {/* Animated Practice Pad + Hands (R / L) */}
-      <AnimatedPadHands activeHand={activeHand} hitSeq={hitSeq} phase={phase} />
+      {/* Animated Practice Pad + Sticks */}
+      <AnimatedPadHands activeHand={activeHand} hitSeq={hitSeq} />
 
       {/* Controls: Play, Rhythm Nav, Click, BPM (1-by-1) */}
       <div className="bg-black/40 border border-white/10 rounded-2xl p-4 space-y-4">
@@ -886,7 +1057,7 @@ export default function EchoPlayingView() {
           </button>
         </div>
 
-        {/* Fine-grained BPM Slider + (-1 / +1) */}
+        {/* Fine-grained BPM Slider + (- / +) */}
         <div className="flex flex-col sm:flex-row items-center gap-3 max-w-md mx-auto pt-1">
           <div className="flex items-center gap-2 shrink-0">
             <button
