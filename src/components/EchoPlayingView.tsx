@@ -79,7 +79,7 @@ function BeatCellSvg({
 
   return (
     <div
-      className="relative flex flex-col items-center justify-center rounded-2xl transition-all duration-100 select-none py-3 px-1.5"
+      className="relative flex flex-col items-center justify-center rounded-2xl transition-all duration-100 select-none py-2 px-1 sm:py-3 sm:px-1.5"
       style={{
         border: isActiveBeat ? `2px solid ${borderColor}` : '2px solid transparent',
         backgroundColor: isActiveBeat ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
@@ -88,7 +88,7 @@ function BeatCellSvg({
           : 'none',
       }}
     >
-      <svg viewBox="0 0 100 98" className="w-full max-w-[175px] h-28 sm:h-36 overflow-visible">
+      <svg viewBox="0 0 100 98" className="w-full max-w-[185px] h-32 sm:h-36 overflow-visible">
         {/* Staff middle line */}
         <line
           x1="0"
@@ -443,7 +443,7 @@ function AnimatedPadHands({ activeHand, hitSeq }: AnimatedPadHandsProps) {
   const isRightHit = activeHand === 'R';
 
   return (
-    <div className="relative bg-gradient-to-b from-[#0d1020] to-[#080a14] border border-white/10 rounded-2xl p-3 sm:p-4 flex flex-col items-center justify-center overflow-hidden">
+    <div className="hidden md:flex relative bg-gradient-to-b from-[#0d1020] to-[#080a14] border border-white/10 rounded-2xl p-3 sm:p-4 flex-col items-center justify-center overflow-hidden">
       <div className="relative w-full max-w-[360px] aspect-[540/380] rounded-2xl overflow-hidden border border-white/15 shadow-2xl bg-black">
         {/* Real pad background from video */}
         <img
@@ -882,7 +882,7 @@ export default function EchoPlayingView() {
   );
 
   return (
-    <div className="bg-gradient-to-b from-[#0b0d1b] via-[#101329] to-[#0b0d1b] border border-indigo-500/35 rounded-3xl p-4 sm:p-7 shadow-2xl space-y-5">
+    <div className="bg-gradient-to-b from-[#0b0d1b] via-[#101329] to-[#0b0d1b] border border-indigo-500/35 rounded-3xl p-2.5 sm:p-7 shadow-2xl space-y-4 sm:space-y-5">
       {/* Header */}
       <div className="text-center space-y-1.5">
         <h2 className="text-2xl sm:text-3xl font-black tracking-tight bg-gradient-to-r from-indigo-300 via-purple-300 to-sky-300 bg-clip-text text-transparent">
@@ -925,9 +925,9 @@ export default function EchoPlayingView() {
         </p>
       </div>
 
-      {/* Rhythm Strip (4 beats) */}
-      <div className="bg-black/35 border border-white/10 rounded-2xl p-3 sm:p-6">
-        <div className="grid grid-cols-4 gap-2 sm:gap-4 items-center">
+      {/* Rhythm Strip (4 beats: 2x2 large on mobile, 4-across on desktop) */}
+      <div className="bg-black/35 border border-white/10 rounded-2xl p-2.5 sm:p-6">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-4 items-center">
           {currentRhythm.beats.map((cell, idx) => (
             <BeatCellSvg
               key={`${currentRhythm.number}-${idx}`}
