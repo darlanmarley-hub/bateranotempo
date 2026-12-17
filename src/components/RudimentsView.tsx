@@ -5,6 +5,7 @@ import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
 import { safeStorage } from '../utils/safeStorage';
+import { supabase, hasSupabaseConfig } from '../lib/supabase';
 import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
@@ -1029,10 +1030,66 @@ export default function RudimentsView({
     }
   });
 
+  const syncFavoritesToCloud = async (favs: string[]) => {
+    if (!hasSupabaseConfig) return;
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+      await supabase.auth.updateUser({
+        data: { favorite_studies: favs },
+      });
+    } catch {
+      // Offline / network error: localStorage still keeps the change
+    }
+  };
+
+  useEffect(() => {
+    if (!hasSupabaseConfig) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { data: { user } } = await supabase.auth.getUser();
+        if (cancelled || !user) return;
+        const cloudRaw = user.user_metadata?.favorite_studies;
+        const cloudFavs: string[] = Array.isArray(cloudRaw)
+          ? cloudRaw.filter((x): x is string => typeof x === 'string')
+          : [];
+        const localRaw = safeStorage.getItem('favoriteStudies');
+        const localFavs: string[] = localRaw ? JSON.parse(localRaw) : [];
+        const alreadySynced = safeStorage.getItem('favoriteStudiesSynced') === '1';
+
+        if (!alreadySynced) {
+          const merged = Array.from(new Set([...cloudFavs, ...localFavs]));
+          safeStorage.setItem('favoriteStudies', JSON.stringify(merged));
+          safeStorage.setItem('favoriteStudiesSynced', '1');
+          if (!cancelled) setFavoriteStudies(merged);
+          if (
+            merged.length !== cloudFavs.length ||
+            merged.some((id, i) => id !== cloudFavs[i])
+          ) {
+            await supabase.auth.updateUser({ data: { favorite_studies: merged } });
+          }
+        } else if (cloudFavs.length > 0 && localFavs.length === 0) {
+          safeStorage.setItem('favoriteStudies', JSON.stringify(cloudFavs));
+          if (!cancelled) setFavoriteStudies(cloudFavs);
+        } else if (cloudFavs.length === 0 && localFavs.length > 0) {
+          await supabase.auth.updateUser({ data: { favorite_studies: localFavs } });
+        }
+      } catch {
+        // Offline / ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const toggleFavorite = (id: string) => {
     setFavoriteStudies(prev => {
       const newFavs = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
       safeStorage.setItem('favoriteStudies', JSON.stringify(newFavs));
+      safeStorage.setItem('favoriteStudiesSynced', '1');
+      void syncFavoritesToCloud(newFavs);
       return newFavs;
     });
   };
