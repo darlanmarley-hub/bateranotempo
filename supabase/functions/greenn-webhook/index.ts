@@ -148,6 +148,45 @@ async function sendWelcomeEmail(
 
   try {
     const validateLink = `${siteUrl}/?validar=1`;
+
+    if (isAnnualPro) {
+      const greeting = name ? `Olá, ${name}!` : "Olá!";
+      const response = await fetch("https://api.brevo.com/v3/smtp/email", {
+        method: "POST",
+        headers: {
+          "api-key": brevoApiKey,
+          "Content-Type": "application/json; charset=utf-8",
+        },
+        body: JSON.stringify({
+          sender: { name: senderName, email: senderEmail },
+          to: [{ email }],
+          subject: "Plano Anual Premium liberado! - Batera no Tempo",
+          htmlContent: `
+            <div style="font-family: sans-serif; max-width: 520px; margin: 0 auto;">
+              <h2>Plano Anual Premium liberado!</h2>
+              <p>${greeting}</p>
+              <p>Sua assinatura do <strong>Plano Anual Premium</strong> foi confirmada! Todos os recursos completos do <strong>App Web Batera no Tempo</strong> já estão liberados para você por <strong>1 ano</strong>:</p>
+              <ul style="color:#333;font-size:14px;line-height:1.6;">
+                <li>40 Rudimentos, Aquecimento, Polirritmia e Leitura Rítmica</li>
+                <li>Resistência No Samba (Claves de samba interativas)</li>
+                <li>Resistência Progressiva (10 estudos progressivos)</li>
+                <li>Eco Rítmico (Ouça e Repita • Ritmos infinitos)</li>
+                <li>Inward Paradiddles e Stick Control interativo</li>
+                <li>Criador de Partitura (PC)</li>
+                <li>Play-Along IA (tire a bateria da música)</li>
+                <li>Pozzoli Rítmico, Memória Rítmica e Desafio Rítmico</li>
+              </ul>
+              <p><strong>E-mail de acesso:</strong> ${email}</p>
+              <p>Valide seu acesso clicando no botão abaixo para criar sua senha:</p>
+              <p><a href="${validateLink}" style="display:inline-block;padding:12px 24px;background:#eab308;color:#000;text-decoration:none;border-radius:8px;font-weight:bold;">VALIDAR MEU ACESSO</a></p>
+            </div>
+          `,
+        }),
+      });
+
+      return { ok: response.ok, status: response.status };
+    }
+
     const greeting = name ? `Parabéns, ${name}!` : "Parabéns!";
 
     const response = await fetch("https://api.brevo.com/v3/smtp/email", {
