@@ -304,7 +304,7 @@ export default function Rudiments40ScoreView({
     }
   };
 
-  const triggerStep = (stepIdx: number) => {
+  const triggerStep = (stepIdx: number, scheduleTime?: number) => {
     const ctx = audioCtxRef.current;
     if (!ctx) return;
     const r = rudimentRef.current;
@@ -326,56 +326,68 @@ export default function Rudiments40ScoreView({
       isDownbeat: stepIdx === 0,
       snareForteBuffer: snareForteRef.current,
       snareLeveBuffer: snareLeveRef.current,
+      scheduleTime,
     });
   };
 
-  // Playback scheduler with optional 1-bar audio count-in
+  // Sample-accurate Web Audio lookahead scheduler (immune to React/setTimeout jitter)
   useEffect(() => {
     if (!isPlaying) {
-      if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
       setCurrentStep(-1);
       return;
     }
 
-    let cancelled = false;
-    currentStepRef.current = 0;
+    const ctx = audioCtxRef.current;
+    if (!ctx) return;
 
-    const tick = () => {
+    let cancelled = false;
+    const uiTimeouts: number[] = [];
+    const totalCountBeats = rudimentRef.current.beats;
+    let countBeat = 0;
+    let stepIdx = 0;
+    let nextTime = ctx.currentTime + 0.06;
+
+    const lookaheadMs = 20;
+    const scheduleAheadSec = 0.12;
+
+    const scheduler = () => {
       if (cancelled) return;
       const r = rudimentRef.current;
       const total = r.steps.length;
-      const idx = currentStepRef.current % total;
-      setCurrentStep(idx);
-      triggerStep(idx);
-      currentStepRef.current = (idx + 1) % total;
 
-      const stepMs = (60 / bpmRef.current / r.stepsPerBeat) * 1000;
-      stepTimerRef.current = window.setTimeout(tick, stepMs);
+      while (nextTime < ctx.currentTime + scheduleAheadSec) {
+        if (countBeat < totalCountBeats) {
+          playMetronomeClick(ctx, nextTime, countBeat === 0);
+          nextTime += 60 / bpmRef.current;
+          countBeat += 1;
+        } else {
+          const idx = stepIdx % total;
+          const schedAt = nextTime;
+          triggerStep(idx, schedAt);
+
+          const delayMs = Math.max(0, (schedAt - ctx.currentTime) * 1000);
+          const tId = window.setTimeout(() => {
+            if (!cancelled) setCurrentStep(idx);
+          }, delayMs);
+          uiTimeouts.push(tId);
+          if (uiTimeouts.length > 96) {
+            uiTimeouts.splice(0, 48);
+          }
+
+          stepIdx = (idx + 1) % total;
+          nextTime += 60 / bpmRef.current / r.stepsPerBeat;
+        }
+      }
     };
 
-    let beat = 1;
-    const totalCountBeats = rudimentRef.current.beats;
-
-    const countTick = () => {
-      if (cancelled) return;
-      if (beat > totalCountBeats) {
-        tick();
-        return;
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx) {
-        playMetronomeClick(ctx, ctx.currentTime, beat === 1);
-      }
-      beat += 1;
-      const beatMs = (60 / bpmRef.current) * 1000;
-      stepTimerRef.current = window.setTimeout(countTick, beatMs);
-    };
-
-    countTick();
+    scheduler();
+    stepTimerRef.current = window.setInterval(scheduler, lookaheadMs);
 
     return () => {
       cancelled = true;
-      if (stepTimerRef.current) clearTimeout(stepTimerRef.current);
+      if (stepTimerRef.current) clearInterval(stepTimerRef.current);
+      uiTimeouts.forEach((t) => window.clearTimeout(t));
     };
   }, [isPlaying]);
 

@@ -596,10 +596,10 @@ function getRudimentHits(
 ): Array<{ offset: number; hitVal: CellValue }> {
   const mainVal: CellValue = accented ? 2 : 1;
   if (val === 4) {
-    // Flam: soft grace note followed closely by main hit
+    // Flam: one soft grace note followed closely by a strong main hit
     return [
       { offset: 0, hitVal: 3 },
-      { offset: 0.022, hitVal: mainVal },
+      { offset: 0.025, hitVal: 2 },
     ];
   }
   if (val === 5) {
@@ -812,7 +812,7 @@ export function triggerRudimentAudioStep({
 
   if (diddle === 1) {
     // Double stroke (diddle): 2 crisp hits evenly split across the step
-    const secondOffset = Math.max(0.03, Math.min(0.16, stepDurationSec * 0.5));
+    const secondOffset = Math.max(0.018, stepDurationSec * 0.5);
     playAcousticSnare(ctx, bus, now, effectiveVal, snareForteBuffer, snareLeveBuffer);
     playAcousticSnare(ctx, bus, now + secondOffset, effectiveVal, snareForteBuffer, snareLeveBuffer);
     return;

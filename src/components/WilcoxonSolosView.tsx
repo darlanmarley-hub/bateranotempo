@@ -286,7 +286,7 @@ export default function WilcoxonSolosView({
         triggerRudimentAudioStep({
           ctx,
           val: flat.note.val,
-          diddle: 2,
+          diddle: undefined,
           accented: Boolean(flat.note.acc),
           stepDurationSec: subSec,
           clickEnabled: k === 0 && clickRef.current,
