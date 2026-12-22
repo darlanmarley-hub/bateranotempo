@@ -2,12 +2,195 @@ export type CellValue = 0 | 1 | 2 | 3 | 4 | 5 | 6;
 export type DrumInstrumentId = 'kick' | 'hihat' | 'snare' | 'rim' | 'crash' | 'ride' | 'tom1' | 'tom2' | 'floortom' | 'hhfoot';
 export type GridState = Record<DrumInstrumentId, CellValue[]>;
 export type DrumTimbreId = 'rock' | 'jazz' | 'eletronica';
+export type AcousticStudyKitId = 'studio' | 'jazz' | 'fusion';
 
 export const DRUM_TIMBRES: Array<{ id: DrumTimbreId; label: string }> = [
   { id: 'rock', label: 'Rock' },
   { id: 'jazz', label: 'Jazz' },
   { id: 'eletronica', label: 'Eletrônica' },
 ];
+
+export const ACOUSTIC_STUDY_KITS: Array<{
+  id: AcousticStudyKitId;
+  label: string;
+  subtitle: string;
+  profile: TimbreProfile;
+}> = [
+  {
+    id: 'studio',
+    label: 'Estúdio Maple',
+    subtitle: 'Encorpado e natural',
+    profile: {
+      kickPitchMult: 1,
+      kickDecayMult: 1,
+      kickClickGain: 1,
+      snareRate: 1,
+      useSynthSnare: false,
+      snarePitchMult: 1,
+      tomPitchMult: 1,
+      tomDecayMult: 1,
+      cymbalFreqMult: 1,
+      roomGain: 0.12,
+    },
+  },
+  {
+    id: 'jazz',
+    label: 'Jazz Vintage',
+    subtitle: 'Aberto, quente e acústico',
+    profile: {
+      kickPitchMult: 1.24,
+      kickDecayMult: 1.25,
+      kickClickGain: 0.55,
+      snareRate: 1,
+      useSynthSnare: false,
+      snarePitchMult: 1.08,
+      tomPitchMult: 1.22,
+      tomDecayMult: 1.15,
+      cymbalFreqMult: 0.88,
+      roomGain: 0.2,
+    },
+  },
+  {
+    id: 'fusion',
+    label: 'Funk / Fusion',
+    subtitle: 'Seco, estalado e definido',
+    profile: {
+      kickPitchMult: 1.08,
+      kickDecayMult: 0.85,
+      kickClickGain: 1.2,
+      snareRate: 1,
+      useSynthSnare: false,
+      snarePitchMult: 1.12,
+      tomPitchMult: 1.08,
+      tomDecayMult: 0.85,
+      cymbalFreqMult: 1.12,
+      roomGain: 0.08,
+    },
+  },
+];
+
+const STUDY_KIT_STORAGE_KEY = 'batera_study_acoustic_kit';
+let activeAcousticKitId: AcousticStudyKitId = (() => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = window.localStorage.getItem(STUDY_KIT_STORAGE_KEY);
+      if (saved === 'studio' || saved === 'jazz' || saved === 'fusion') {
+        return saved;
+      }
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+  return 'studio';
+})();
+
+export function getActiveAcousticKit(): AcousticStudyKitId {
+  return activeAcousticKitId;
+}
+
+export function setActiveAcousticKit(kitId: AcousticStudyKitId): void {
+  activeAcousticKitId = kitId;
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(STUDY_KIT_STORAGE_KEY, kitId);
+    }
+  } catch {
+    // Ignore storage access errors
+  }
+}
+
+function getActiveAcousticKitProfile(): TimbreProfile {
+  return (
+    ACOUSTIC_STUDY_KITS.find((k) => k.id === activeAcousticKitId)?.profile ||
+    ACOUSTIC_STUDY_KITS[0].profile
+  );
+}
+
+interface KitSampleBuffers {
+  snareForte: AudioBuffer | null;
+  snareLeve: AudioBuffer | null;
+  hihat: AudioBuffer | null;
+  hihatAccent: AudioBuffer | null;
+  hihatOpen: AudioBuffer | null;
+}
+
+const kitBuffersMap = new WeakMap<AudioContext, Partial<Record<AcousticStudyKitId, KitSampleBuffers>>>();
+const kitLoadingMap = new WeakMap<AudioContext, Partial<Record<AcousticStudyKitId, Promise<void>>>>();
+
+async function fetchAndDecodeAudio(ctx: AudioContext, url: string): Promise<AudioBuffer | null> {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) return null;
+    const arr = await res.arrayBuffer();
+    return await ctx.decodeAudioData(arr);
+  } catch {
+    return null;
+  }
+}
+
+export async function preloadAcousticKitSamples(
+  ctx: AudioContext,
+  kitId: AcousticStudyKitId = activeAcousticKitId
+): Promise<void> {
+  let ctxKits = kitBuffersMap.get(ctx);
+  if (!ctxKits) {
+    ctxKits = {};
+    kitBuffersMap.set(ctx, ctxKits);
+  }
+  if (ctxKits[kitId]) return;
+
+  let ctxLoading = kitLoadingMap.get(ctx);
+  if (!ctxLoading) {
+    ctxLoading = {};
+    kitLoadingMap.set(ctx, ctxLoading);
+  }
+  if (ctxLoading[kitId]) {
+    await ctxLoading[kitId];
+    return;
+  }
+
+  const base = `/kits/${kitId}`;
+  const promise = (async () => {
+    const [snareForte, snareLeve, hihat, hihatAccent, hihatOpen] = await Promise.all([
+      fetchAndDecodeAudio(ctx, `${base}/snare-forte.wav`),
+      fetchAndDecodeAudio(ctx, `${base}/snare-leve.wav`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat.wav`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat-accent.wav`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat-open.wav`),
+    ]);
+    ctxKits![kitId] = { snareForte, snareLeve, hihat, hihatAccent, hihatOpen };
+  })();
+
+  ctxLoading[kitId] = promise;
+  await promise;
+}
+
+function getLoadedKitBuffers(
+  ctx: AudioContext,
+  kitId: AcousticStudyKitId = activeAcousticKitId
+): KitSampleBuffers | null {
+  const ctxKits = kitBuffersMap.get(ctx);
+  if (ctxKits?.[kitId]) return ctxKits[kitId]!;
+  void preloadAcousticKitSamples(ctx, kitId);
+  return null;
+}
+
+function playRecordedSample(
+  ctx: AudioContext,
+  bus: DrumBus,
+  now: number,
+  buffer: AudioBuffer,
+  gainVal: number
+) {
+  const src = ctx.createBufferSource();
+  const gain = ctx.createGain();
+  src.buffer = buffer;
+  gain.gain.setValueAtTime(gainVal, now);
+  src.connect(gain);
+  gain.connect(bus.input);
+  gain.connect(bus.roomSend);
+  src.start(now);
+}
 
 interface TimbreProfile {
   kickPitchMult: number;
@@ -268,32 +451,16 @@ function playAcousticSnare(
     const src = ctx.createBufferSource();
     const gain = ctx.createGain();
     src.buffer = sampleBuffer;
-    const rate = (val === 2 ? 1.04 : 1) * profile.snareRate;
+    const rate = (val === 2 ? 1.02 : 1) * profile.snareRate;
     if (rate !== 1) {
       src.playbackRate.setValueAtTime(rate, now);
     }
-    gain.gain.setValueAtTime(val === 2 ? 1.38 : val === 3 ? 0.28 : 0.54, now);
+    // Natural acoustic dynamics using the real recorded snare WAVs
+    gain.gain.setValueAtTime(val === 2 ? 1.28 : val === 3 ? 0.36 : 0.62, now);
     src.connect(gain);
     gain.connect(bus.input);
     gain.connect(bus.roomSend);
     src.start(now);
-
-    // Extra crisp stick-crack transient on accented hits so they cut through clearly
-    if (val === 2) {
-      const crack = ctx.createBufferSource();
-      crack.buffer = bus.noiseBuffer;
-      const hp = ctx.createBiquadFilter();
-      hp.type = 'highpass';
-      hp.frequency.setValueAtTime(2400, now);
-      const cGain = ctx.createGain();
-      cGain.gain.setValueAtTime(0.32, now);
-      cGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
-      crack.connect(hp);
-      hp.connect(cGain);
-      cGain.connect(bus.input);
-      crack.start(now);
-      crack.stop(now + 0.05);
-    }
     return;
   }
 
@@ -377,55 +544,73 @@ function playAcousticHiHat(
   const isOpen = hhVal === 2;
   const isAccented = hhVal === 6;
   const isFootOnly = hhVal === 0 && hhFootVal > 0;
-  const duration = isOpen ? 0.38 : isFootOnly ? 0.075 : isAccented ? 0.068 : 0.052;
-  const vol = isOpen ? 0.34 : isFootOnly ? 0.22 : isAccented ? 0.42 : 0.26;
+  const duration = isOpen ? 0.45 : isFootOnly ? 0.095 : isAccented ? 0.125 : 0.075;
+  const vol = isOpen ? 0.44 : isFootOnly ? 0.32 : isAccented ? 0.55 : 0.34;
 
-  // Bronze metallic partials
-  playMetallicBank(
-    ctx,
-    bus,
-    now,
-    [296, 412, 543, 678, 815, 1020].map((f) => f * freqMult),
-    (isFootOnly ? 4800 : 6800) * freqMult,
-    'highpass',
-    0.9,
-    duration,
-    vol * 0.48
-  );
+  // 1. Acoustic bronze body resonance (natural mid-low cymbal warmth, zero synth buzz)
+  const body = ctx.createBufferSource();
+  body.buffer = bus.noiseBuffer;
+  const bodyBp = ctx.createBiquadFilter();
+  bodyBp.type = 'bandpass';
+  bodyBp.frequency.setValueAtTime((isFootOnly ? 1450 : 1850) * freqMult, now);
+  bodyBp.Q.setValueAtTime(2.4, now);
+  const bodyGain = ctx.createGain();
+  bodyGain.gain.setValueAtTime(vol * (isAccented ? 0.48 : 0.28), now);
+  bodyGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.65);
+  body.connect(bodyBp);
+  bodyBp.connect(bodyGain);
+  bodyGain.connect(bus.input);
+  bodyGain.connect(bus.roomSend);
+  body.start(now);
+  body.stop(now + duration * 0.7);
 
-  // Bronze body + wood-tip stick transient
+  // 2. Wood-tip / shoulder stick transient on bronze cymbal
   if (!isFootOnly) {
     const tip = ctx.createBufferSource();
     tip.buffer = bus.noiseBuffer;
     const tipBp = ctx.createBiquadFilter();
     tipBp.type = 'bandpass';
-    tipBp.frequency.setValueAtTime(9200 * freqMult, now);
-    tipBp.Q.setValueAtTime(1.8, now);
+    tipBp.frequency.setValueAtTime((isAccented ? 3900 : 5100) * freqMult, now);
+    tipBp.Q.setValueAtTime(isAccented ? 1.5 : 2.2, now);
     const tipGain = ctx.createGain();
-    tipGain.gain.setValueAtTime(vol * 0.55, now);
-    tipGain.gain.exponentialRampToValueAtTime(0.001, now + 0.014);
+    tipGain.gain.setValueAtTime(vol * (isAccented ? 0.92 : 0.68), now);
+    tipGain.gain.exponentialRampToValueAtTime(0.001, now + (isAccented ? 0.022 : 0.013));
     tip.connect(tipBp);
     tipBp.connect(tipGain);
     tipGain.connect(bus.input);
+    tipGain.connect(bus.roomSend);
     tip.start(now);
-    tip.stop(now + 0.018);
+    tip.stop(now + 0.026);
   }
 
-  // Air / sizzle noise
-  const noise = ctx.createBufferSource();
-  noise.buffer = bus.noiseBuffer;
-  const hp = ctx.createBiquadFilter();
-  hp.type = 'highpass';
-  hp.frequency.setValueAtTime((isFootOnly ? 4400 : 6800) * freqMult, now);
-  const nGain = ctx.createGain();
-  nGain.gain.setValueAtTime(vol * 0.68, now);
-  nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
-  noise.connect(hp);
-  hp.connect(nGain);
-  nGain.connect(bus.input);
-  nGain.connect(bus.roomSend);
-  noise.start(now);
-  noise.stop(now + duration + 0.015);
+  // 3. Multi-band acoustic bronze shimmer & air
+  const sizzleBands = isAccented
+    ? [
+        { freq: 6200 * freqMult, q: 0.75, gain: 0.58 },
+        { freq: 9800 * freqMult, q: 0.7, gain: 0.46 },
+      ]
+    : [
+        { freq: (isFootOnly ? 4400 : 7000) * freqMult, q: 0.85, gain: 0.52 },
+        { freq: 10800 * freqMult, q: 0.75, gain: 0.36 },
+      ];
+
+  for (const band of sizzleBands) {
+    const noise = ctx.createBufferSource();
+    noise.buffer = bus.noiseBuffer;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.setValueAtTime(band.freq, now);
+    bp.Q.setValueAtTime(band.q, now);
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(vol * band.gain, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+    noise.connect(bp);
+    bp.connect(nGain);
+    nGain.connect(bus.input);
+    nGain.connect(bus.roomSend);
+    noise.start(now);
+    noise.stop(now + duration + 0.02);
+  }
 }
 
 function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: CellValue) {
@@ -719,12 +904,35 @@ export function triggerAcousticDrumStep({
 
   const hhVal = grid.hihat?.[stepIdx] || 0;
   const hhFootVal = grid.hhfoot?.[stepIdx] || 0;
+  const kitBufsForScore = getLoadedKitBuffers(ctx, activeAcousticKitId);
   if (hhVal === 4 || hhVal === 5) {
     for (const { offset, hitVal } of getRudimentHits(hhVal)) {
-      playAcousticHiHat(ctx, bus, now + offset, hitVal, offset === 0 ? hhFootVal : 0, profile.cymbalFreqMult);
+      const rec =
+        hitVal === 2
+          ? kitBufsForScore?.hihatOpen
+          : hitVal === 6
+            ? kitBufsForScore?.hihatAccent
+            : kitBufsForScore?.hihat;
+      if (rec) {
+        playRecordedSample(ctx, bus, now + offset, rec, hitVal === 3 ? 0.42 : hitVal === 6 ? 1.15 : 0.8);
+      } else {
+        playAcousticHiHat(ctx, bus, now + offset, hitVal, offset === 0 ? hhFootVal : 0, profile.cymbalFreqMult);
+      }
     }
   } else if (hhVal > 0 || hhFootVal > 0) {
-    playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
+    const rec =
+      hhVal === 2
+        ? kitBufsForScore?.hihatOpen
+        : hhVal === 6
+          ? kitBufsForScore?.hihatAccent
+          : hhVal > 0
+            ? kitBufsForScore?.hihat
+            : null;
+    if (rec && hhFootVal === 0) {
+      playRecordedSample(ctx, bus, now, rec, hhVal === 6 ? 1.15 : hhVal === 3 ? 0.42 : 0.82);
+    } else {
+      playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
+    }
   }
 
   const crashVal = grid.crash?.[stepIdx] || 0;
@@ -795,6 +1003,11 @@ export function triggerRudimentAudioStep({
 }: TriggerRudimentParams) {
   const now = scheduleTime ?? ctx.currentTime;
   const bus = getDrumBus(ctx);
+  const kitProfile = getActiveAcousticKitProfile();
+  const kitBuffers = getLoadedKitBuffers(ctx, activeAcousticKitId);
+  const resolvedForte = kitBuffers?.snareForte || snareForteBuffer;
+  const resolvedLeve = kitBuffers?.snareLeve || snareLeveBuffer;
+  bus.roomSend.gain.setTargetAtTime(kitProfile.roomGain, now, 0.01);
 
   if (clickEnabled && isBeatStart) {
     playMetronomeClick(ctx, now, isDownbeat);
@@ -806,15 +1019,20 @@ export function triggerRudimentAudioStep({
   const effectiveVal: CellValue = isAcc ? 2 : val === 2 ? 1 : val;
 
   if (instrument === 'hihat') {
-    playAcousticHiHat(ctx, bus, now, isAcc ? 6 : 1, 0);
+    const hhSample = isAcc ? kitBuffers?.hihatAccent || kitBuffers?.hihat : kitBuffers?.hihat;
+    if (hhSample) {
+      playRecordedSample(ctx, bus, now, hhSample, isAcc ? 1.18 : 0.72);
+    } else {
+      playAcousticHiHat(ctx, bus, now, isAcc ? 6 : 1, 0, kitProfile.cymbalFreqMult);
+    }
     return;
   }
 
   if (diddle === 1) {
     // Double stroke (diddle): 2 crisp hits evenly split across the step
     const secondOffset = Math.max(0.018, stepDurationSec * 0.5);
-    playAcousticSnare(ctx, bus, now, effectiveVal, snareForteBuffer, snareLeveBuffer);
-    playAcousticSnare(ctx, bus, now + secondOffset, effectiveVal, snareForteBuffer, snareLeveBuffer);
+    playAcousticSnare(ctx, bus, now, effectiveVal, resolvedForte, resolvedLeve, kitProfile);
+    playAcousticSnare(ctx, bus, now + secondOffset, effectiveVal, resolvedForte, resolvedLeve, kitProfile);
     return;
   }
 
@@ -827,15 +1045,16 @@ export function triggerRudimentAudioStep({
         bus,
         now + b * bounceGap,
         b === 0 ? (isAcc ? 2 : 1) : 3,
-        snareForteBuffer,
-        snareLeveBuffer
+        resolvedForte,
+        resolvedLeve,
+        kitProfile
       );
     });
     return;
   }
 
   for (const { offset, hitVal } of getRudimentHits(val, isAcc, stepDurationSec)) {
-    playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer);
+    playAcousticSnare(ctx, bus, now + offset, hitVal, resolvedForte, resolvedLeve, kitProfile);
   }
 }
 

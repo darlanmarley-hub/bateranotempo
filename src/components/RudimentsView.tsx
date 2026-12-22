@@ -1,11 +1,19 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity, Check, Loader2, Lock, Crown, ArrowUpRight, Sparkles, ArrowLeft } from 'lucide-react';
+import { Play, Square, BookOpen, Minus, Plus, Clock, ChevronDown, ChevronUp, Trash2, Edit2, X, Save, Download, Smartphone, Heart, CheckCircle2, Circle, Pause, Activity, Check, Loader2, Lock, Crown, ArrowUpRight, Sparkles, ArrowLeft, Volume2 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
 import { safeStorage } from '../utils/safeStorage';
 import { supabase, hasSupabaseConfig } from '../lib/supabase';
+import {
+  ACOUSTIC_STUDY_KITS,
+  getActiveAcousticKit,
+  preloadAcousticKitSamples,
+  setActiveAcousticKit,
+  triggerRudimentAudioStep,
+  type AcousticStudyKitId,
+} from '../utils/acousticDrumSynth';
 import BonusView from './BonusView';
 import ProlongedTrainingModal from './ProlongedTrainingModal';
 import SheetMusicViewer from './SheetMusicViewer';
@@ -904,6 +912,8 @@ export default function RudimentsView({
   const hasAnnualAccess = (featureKey?: string) =>
     isAnnualPro || (featureKey ? unlockedFeatures.includes(featureKey) : false);
   const [activeCategory, setActiveCategory] = useState<'rudiments' | 'warmup' | 'polyrhythms' | 'reading' | 'samba-endurance' | 'endurance' | 'paradiddles' | 'inward-paradiddles' | 'wilcoxon' | 'score-creator' | 'play-along' | 'pozzoli-library' | 'pozzoli-memory' | 'pozzoli-streak' | 'echo-playing' | 'favorites' | 'schedules' | 'goals'>('rudiments');
+  const [acousticKit, setAcousticKit] = useState<AcousticStudyKitId>(() => getActiveAcousticKit());
+  const [isKitMenuOpen, setIsKitMenuOpen] = useState(false);
 
   useEffect(() => {
     onHideBottomNavChange?.(activeCategory === 'wilcoxon');
@@ -1587,9 +1597,87 @@ export default function RudimentsView({
 
   return (
     <div className="absolute inset-0 flex flex-col bg-black p-4 sm:p-6 overflow-y-auto pb-32 sm:pb-40">
-      <div className="flex items-center space-x-3 mb-6">
-        <BookOpen className="text-yellow-500" size={28} />
-        <h2 className="text-2xl font-black text-white tracking-tight">Estudos</h2>
+      <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+        <div className="flex items-center space-x-3">
+          <BookOpen className="text-yellow-500" size={28} />
+          <h2 className="text-2xl font-black text-white tracking-tight">Estudos</h2>
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setIsKitMenuOpen((v) => !v)}
+            className="inline-flex items-center gap-2 px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700/80 text-xs sm:text-sm font-bold text-zinc-100 transition-colors active:scale-95"
+            title="Escolher kit de bateria acústica"
+          >
+            <Volume2 size={15} className="text-yellow-400 shrink-0" />
+            <span>
+              Kit: {ACOUSTIC_STUDY_KITS.find((k) => k.id === acousticKit)?.label || 'Estúdio Maple'}
+            </span>
+            <ChevronDown size={15} className={`text-zinc-400 transition-transform ${isKitMenuOpen ? 'rotate-180' : ''}`} />
+          </button>
+
+          {isKitMenuOpen && (
+            <>
+              <div
+                className="fixed inset-0 z-30"
+                onClick={() => setIsKitMenuOpen(false)}
+              />
+              <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-zinc-900 border border-zinc-700 shadow-2xl p-1.5 z-40 space-y-1">
+                <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                  Kit de Bateria Acústica
+                </div>
+                {ACOUSTIC_STUDY_KITS.map((kit) => {
+                  const selected = kit.id === acousticKit;
+                  return (
+                    <button
+                      key={kit.id}
+                      type="button"
+                      onClick={async () => {
+                        setAcousticKit(kit.id);
+                        setActiveAcousticKit(kit.id);
+                        setIsKitMenuOpen(false);
+                        try {
+                          const Ctx =
+                            window.AudioContext ||
+                            (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+                          if (Ctx) {
+                            const ctx = new Ctx();
+                            await preloadAcousticKitSamples(ctx, kit.id);
+                            triggerRudimentAudioStep({
+                              ctx,
+                              val: 2,
+                              accented: true,
+                              stepDurationSec: 0.15,
+                              clickEnabled: false,
+                              isBeatStart: false,
+                              isDownbeat: false,
+                              snareForteBuffer: null,
+                              snareLeveBuffer: null,
+                            });
+                          }
+                        } catch {
+                          // Ignore preview errors
+                        }
+                      }}
+                      className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${
+                        selected
+                          ? 'bg-yellow-500/15 border border-yellow-500/40 text-yellow-300'
+                          : 'hover:bg-zinc-800 text-zinc-200 border border-transparent'
+                      }`}
+                    >
+                      <div>
+                        <div className="text-xs font-black">{kit.label}</div>
+                        <div className="text-[11px] text-zinc-400">{kit.subtitle}</div>
+                      </div>
+                      {selected && <Check size={15} className="text-yellow-400 shrink-0" />}
+                    </button>
+                  );
+                })}
+              </div>
+            </>
+          )}
+        </div>
       </div>
 
       <audio

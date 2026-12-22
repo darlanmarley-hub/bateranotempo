@@ -657,7 +657,7 @@ export default function Rudiments40ScoreView({
         <div className="w-full md:max-w-3xl lg:max-w-4xl mx-auto overflow-x-auto pb-1">
           <svg
             viewBox={`0 0 ${svgWidth} ${svgHeight}`}
-            className="min-w-[560px] sm:min-w-0 w-full h-auto select-none"
+            className="w-full h-auto select-none"
           >
             {/* Staff lines */}
             {staffLinesY.map((y) => (
