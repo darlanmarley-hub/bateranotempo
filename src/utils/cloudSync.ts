@@ -199,14 +199,6 @@ export async function upsertCloudScore(score: CloudSavedGroovePayload): Promise<
   }
 }
 
-export async function saveDrumEqToCloud(eq: unknown): Promise<boolean> {
-  const current = await fetchUserStudyState();
-  const prevTunings = (current?.state?.drum_tunings || {}) as Record<string, unknown>;
-  return saveUserStudyStatePatch({
-    drum_tunings: { ...prevTunings, eq },
-  });
-}
-
 export async function deleteCloudScore(localId: string): Promise<boolean> {
   if (!hasSupabaseConfig) return false;
   try {
