@@ -5,7 +5,10 @@ import autoTable from 'jspdf-autotable';
 import { MetronomeEngine, MetronomeConfig } from '../lib/MetronomeEngine';
 import { saveAudioOffline, getPlayableAudioUrl, removeOfflineAudio, getAllDownloadedAudioIds, normalizeAudioUrl } from '../utils/offlineCache';
 import { safeStorage } from '../utils/safeStorage';
-import { supabase, hasSupabaseConfig } from '../lib/supabase';
+import {
+  fetchUserStudyState,
+  saveUserStudyStatePatch,
+} from '../utils/cloudSync';
 import {
   ACOUSTIC_STUDY_KITS,
   getActiveAcousticKit,
@@ -1040,53 +1043,93 @@ export default function RudimentsView({
     }
   });
 
-  const syncFavoritesToCloud = async (favs: string[]) => {
-    if (!hasSupabaseConfig) return;
-    try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-      await supabase.auth.updateUser({
-        data: { favorite_studies: favs },
-      });
-    } catch {
-      // Offline / network error: localStorage still keeps the change
-    }
-  };
+  const hasHydratedStudyCloudRef = useRef(false);
 
   useEffect(() => {
-    if (!hasSupabaseConfig) return;
     let cancelled = false;
     (async () => {
       try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (cancelled || !user) return;
-        const cloudRaw = user.user_metadata?.favorite_studies;
-        const cloudFavs: string[] = Array.isArray(cloudRaw)
-          ? cloudRaw.filter((x): x is string => typeof x === 'string')
-          : [];
-        const localRaw = safeStorage.getItem('favoriteStudies');
-        const localFavs: string[] = localRaw ? JSON.parse(localRaw) : [];
-        const alreadySynced = safeStorage.getItem('favoriteStudiesSynced') === '1';
+        const res = await fetchUserStudyState();
+        if (cancelled || !res) {
+          hasHydratedStudyCloudRef.current = true;
+          return;
+        }
+        const cloud = res.state;
+        const patchToUpload: Record<string, unknown> = {};
 
-        if (!alreadySynced) {
-          const merged = Array.from(new Set([...cloudFavs, ...localFavs]));
-          safeStorage.setItem('favoriteStudies', JSON.stringify(merged));
+        // 1. Favorite studies
+        const cloudFavs = Array.isArray(cloud?.favorite_studies)
+          ? cloud.favorite_studies.filter((x): x is string => typeof x === 'string')
+          : [];
+        const localFavRaw = safeStorage.getItem('favoriteStudies');
+        const localFavs: string[] = localFavRaw ? JSON.parse(localFavRaw) : [];
+        const favSynced = safeStorage.getItem('favoriteStudiesSynced') === '1';
+
+        if (!favSynced) {
+          const mergedFavs = Array.from(new Set([...cloudFavs, ...localFavs]));
+          safeStorage.setItem('favoriteStudies', JSON.stringify(mergedFavs));
           safeStorage.setItem('favoriteStudiesSynced', '1');
-          if (!cancelled) setFavoriteStudies(merged);
-          if (
-            merged.length !== cloudFavs.length ||
-            merged.some((id, i) => id !== cloudFavs[i])
-          ) {
-            await supabase.auth.updateUser({ data: { favorite_studies: merged } });
+          if (!cancelled) setFavoriteStudies(mergedFavs);
+          if (mergedFavs.length !== cloudFavs.length || mergedFavs.some((id, i) => id !== cloudFavs[i])) {
+            patchToUpload.favorite_studies = mergedFavs;
           }
         } else if (cloudFavs.length > 0 && localFavs.length === 0) {
           safeStorage.setItem('favoriteStudies', JSON.stringify(cloudFavs));
           if (!cancelled) setFavoriteStudies(cloudFavs);
         } else if (cloudFavs.length === 0 && localFavs.length > 0) {
-          await supabase.auth.updateUser({ data: { favorite_studies: localFavs } });
+          patchToUpload.favorite_studies = localFavs;
+        }
+
+        // 2. Studied exercises
+        const cloudStudied = Array.isArray(cloud?.studied_exercises)
+          ? cloud.studied_exercises.filter((x): x is string => typeof x === 'string')
+          : [];
+        const localStudiedRaw = safeStorage.getItem('studiedExercises');
+        const localStudied: string[] = localStudiedRaw ? JSON.parse(localStudiedRaw) : [];
+        const mergedStudied = Array.from(new Set([...cloudStudied, ...localStudied]));
+        if (mergedStudied.length > 0) {
+          safeStorage.setItem('studiedExercises', JSON.stringify(mergedStudied));
+          if (!cancelled) setStudiedExercises(mergedStudied);
+          if (mergedStudied.length !== cloudStudied.length) {
+            patchToUpload.studied_exercises = mergedStudied;
+          }
+        }
+
+        // 3. Custom schedules
+        const cloudSchedules = Array.isArray(cloud?.custom_schedules)
+          ? (cloud.custom_schedules as Schedule[])
+          : [];
+        const localSchedRaw = safeStorage.getItem('customSchedules');
+        const localSchedules: Schedule[] = localSchedRaw ? JSON.parse(localSchedRaw) : [];
+        if (cloudSchedules.length > 0 && localSchedules.length === 0) {
+          safeStorage.setItem('customSchedules', JSON.stringify(cloudSchedules));
+          if (!cancelled) setCustomSchedules(cloudSchedules);
+        } else if (localSchedules.length > 0 && cloudSchedules.length === 0) {
+          patchToUpload.custom_schedules = localSchedules;
+        }
+
+        // 4. Completed schedule items
+        const cloudComp = Array.isArray(cloud?.completed_schedule_items)
+          ? cloud.completed_schedule_items.filter((x): x is string => typeof x === 'string')
+          : [];
+        const localCompRaw = safeStorage.getItem('completedScheduleItems');
+        const localComp: string[] = localCompRaw ? JSON.parse(localCompRaw) : [];
+        const mergedComp = Array.from(new Set([...cloudComp, ...localComp]));
+        if (mergedComp.length > 0) {
+          safeStorage.setItem('completedScheduleItems', JSON.stringify(mergedComp));
+          if (!cancelled) setCompletedScheduleItems(mergedComp);
+          if (mergedComp.length !== cloudComp.length) {
+            patchToUpload.completed_schedule_items = mergedComp;
+          }
+        }
+
+        if (Object.keys(patchToUpload).length > 0) {
+          await saveUserStudyStatePatch(patchToUpload);
         }
       } catch {
         // Offline / ignore
+      } finally {
+        hasHydratedStudyCloudRef.current = true;
       }
     })();
     return () => {
@@ -1099,7 +1142,7 @@ export default function RudimentsView({
       const newFavs = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
       safeStorage.setItem('favoriteStudies', JSON.stringify(newFavs));
       safeStorage.setItem('favoriteStudiesSynced', '1');
-      void syncFavoritesToCloud(newFavs);
+      void saveUserStudyStatePatch({ favorite_studies: newFavs });
       return newFavs;
     });
   };
@@ -1137,6 +1180,9 @@ export default function RudimentsView({
 
   useEffect(() => {
     safeStorage.setItem('completedScheduleItems', JSON.stringify(completedScheduleItems));
+    if (hasHydratedStudyCloudRef.current) {
+      void saveUserStudyStatePatch({ completed_schedule_items: completedScheduleItems });
+    }
   }, [completedScheduleItems]);
 
   const toggleScheduleItemCompletion = (scheduleId: string, itemIndex: number) => {
@@ -1271,6 +1317,7 @@ export default function RudimentsView({
     setStudiedExercises(prev => {
       const newStudied = prev.includes(id) ? prev.filter(p => p !== id) : [...prev, id];
       safeStorage.setItem('studiedExercises', JSON.stringify(newStudied));
+      void saveUserStudyStatePatch({ studied_exercises: newStudied });
       return newStudied;
     });
   };
@@ -1386,6 +1433,9 @@ export default function RudimentsView({
 
   useEffect(() => {
     safeStorage.setItem('customSchedules', JSON.stringify(customSchedules));
+    if (hasHydratedStudyCloudRef.current) {
+      void saveUserStudyStatePatch({ custom_schedules: customSchedules });
+    }
   }, [customSchedules]);
 
   const applyMediaPitchPreservation = (el: HTMLMediaElement | null) => {
@@ -1612,7 +1662,7 @@ export default function RudimentsView({
           >
             <Volume2 size={15} className="text-yellow-400 shrink-0" />
             <span>
-              Kit: {ACOUSTIC_STUDY_KITS.find((k) => k.id === acousticKit)?.label || 'Estúdio Maple'}
+              Kit de Bateria: {ACOUSTIC_STUDY_KITS.find((k) => k.id === acousticKit)?.label || 'Estúdio Maple'}
             </span>
             <ChevronDown size={15} className={`text-zinc-400 transition-transform ${isKitMenuOpen ? 'rotate-180' : ''}`} />
           </button>

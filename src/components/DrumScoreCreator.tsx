@@ -15,15 +15,41 @@ import {
   Crown,
   ChevronLeft,
   ChevronRight,
+  ChevronDown,
   Monitor,
   Smartphone,
   ArrowLeft,
   Eraser,
   Copy,
+  SlidersHorizontal,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { safeStorage } from '../utils/safeStorage';
-import { playBpmStepBeep, triggerAcousticDrumStep } from '../utils/acousticDrumSynth';
+import {
+  deleteCloudScore,
+  fetchCloudScores,
+  fetchUserStudyState,
+  saveDrumEqToCloud,
+  upsertCloudScore,
+} from '../utils/cloudSync';
+import {
+  ACOUSTIC_STUDY_KITS,
+  getActiveAcousticKit,
+  getAllDrumEqByKit,
+  getDrumEq,
+  hydrateDrumEqByKit,
+  playBpmStepBeep,
+  preloadAcousticKitSamples,
+  resetDrumEq,
+  setActiveAcousticKit,
+  setPieceEq,
+  triggerAcousticDrumStep,
+  triggerRudimentAudioStep,
+  type AcousticStudyKitId,
+  type DrumEqByKitMap,
+  type DrumEqMap,
+  type DrumPieceEqKey,
+} from '../utils/acousticDrumSynth';
 
 export type SubdivisionType = 4 | 8 | 12 | 16 | 24 | 32;
 export type TimeSignatureId = '4/4' | '3/4' | '2/4' | '5/4' | '6/8' | '7/8';
@@ -425,6 +451,92 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     }
   });
   const [saveMessage, setSaveMessage] = useState<string>('');
+  const [isSavingGroove, setIsSavingGroove] = useState<boolean>(false);
+  const [acousticKit, setAcousticKit] = useState<AcousticStudyKitId>(() => getActiveAcousticKit());
+  const [isKitMenuOpen, setIsKitMenuOpen] = useState<boolean>(false);
+  const [showEqPanel, setShowEqPanel] = useState<boolean>(false);
+  const [drumEq, setDrumEq] = useState<DrumEqMap>(() => getDrumEq());
+  const eqSaveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await fetchUserStudyState();
+      const cloudEq = (
+        res?.state?.drum_tunings as
+          | { eq?: Partial<DrumEqByKitMap> | Partial<DrumEqMap> }
+          | undefined
+      )?.eq;
+      if (!cancelled && cloudEq) {
+        const hydrated = hydrateDrumEqByKit(cloudEq);
+        setDrumEq(hydrated);
+      }
+    })();
+    return () => {
+      cancelled = true;
+      if (eqSaveTimerRef.current !== null) {
+        window.clearTimeout(eqSaveTimerRef.current);
+      }
+    };
+  }, []);
+
+  const scheduleCloudEqSave = () => {
+    if (eqSaveTimerRef.current !== null) {
+      window.clearTimeout(eqSaveTimerRef.current);
+    }
+    eqSaveTimerRef.current = window.setTimeout(() => {
+      void saveDrumEqToCloud(getAllDrumEqByKit());
+    }, 350);
+  };
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      const res = await fetchCloudScores();
+      if (cancelled || !res.ok) return;
+
+      const cloudMap = new Map<string, SavedGroove>();
+      for (const s of res.scores) {
+        cloudMap.set(s.id, {
+          id: s.id,
+          name: s.name,
+          bpm: s.bpm,
+          timeSignature: s.timeSignature as TimeSignatureId,
+          subdivision: s.subdivision as SubdivisionType,
+          beatSubdivisions: s.beatSubdivisions as SubdivisionType[] | undefined,
+          measureCount: s.measureCount,
+          grid: s.grid as GridState,
+          sticking: s.sticking as Record<number, StickingVal>,
+          createdAt: s.createdAt,
+        });
+      }
+
+      // Upload any local-only grooves that are not yet in Supabase
+      let localList: SavedGroove[] = [];
+      try {
+        const raw = safeStorage.getItem('batera_custom_grooves');
+        localList = raw ? JSON.parse(raw) : [];
+      } catch {
+        localList = [];
+      }
+
+      for (const localItem of localList) {
+        if (!cloudMap.has(localItem.id)) {
+          cloudMap.set(localItem.id, localItem);
+          void upsertCloudScore(localItem);
+        }
+      }
+
+      const merged = Array.from(cloudMap.values());
+      if (!cancelled) {
+        setSavedGrooves(merged);
+        safeStorage.setItem('batera_custom_grooves', JSON.stringify(merged));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
   const [showSavedList, setShowSavedList] = useState<boolean>(false);
   const [gridMeasureIdx, setGridMeasureIdx] = useState<number>(0);
   const [paperMode, setPaperMode] = useState<'light' | 'dark'>('light');
@@ -1007,7 +1119,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     setGrooveTitle(preset.name);
   };
 
-  const handleSaveGroove = () => {
+  const handleSaveGroove = async () => {
+    if (isSavingGroove) return;
+    setIsSavingGroove(true);
     const cleanName = grooveTitle.trim() || `Groove ${savedGrooves.length + 1}`;
     const newItem: SavedGroove = {
       id: `groove-${Date.now()}`,
@@ -1024,14 +1138,21 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     const updated = [newItem, ...savedGrooves];
     setSavedGrooves(updated);
     safeStorage.setItem('batera_custom_grooves', JSON.stringify(updated));
-    setSaveMessage('Partitura salva com sucesso!');
-    setTimeout(() => setSaveMessage(''), 2500);
+    const savedToCloud = await upsertCloudScore(newItem);
+    setIsSavingGroove(false);
+    setSaveMessage(
+      savedToCloud
+        ? 'Partitura salva na nuvem!'
+        : 'Partitura salva no dispositivo!'
+    );
+    setTimeout(() => setSaveMessage(''), 3000);
   };
 
   const handleDeleteSavedGroove = (id: string) => {
     const updated = savedGrooves.filter((g) => g.id !== id);
     setSavedGrooves(updated);
     safeStorage.setItem('batera_custom_grooves', JSON.stringify(updated));
+    void deleteCloudScore(id);
   };
 
   const handleExportPDF = () => {
@@ -1961,7 +2082,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     >
       <div className="w-full max-w-full mx-auto space-y-1 sm:space-y-2">
         {/* 1. HEADER & COMPACT TOOLBAR */}
-        <div className="bg-gradient-to-br from-zinc-900 via-indigo-950/35 to-zinc-900 border border-indigo-500/30 rounded-xl p-1.5 sm:p-2.5 shadow-lg space-y-1.5 overflow-hidden">
+        <div className="relative z-40 bg-gradient-to-br from-zinc-900 via-indigo-950/35 to-zinc-900 border border-indigo-500/30 rounded-xl p-1.5 sm:p-2.5 shadow-lg space-y-1.5">
           <div className="flex flex-wrap items-center justify-between gap-1.5">
             <div className="flex items-center gap-1.5 flex-1 min-w-[180px]">
               {onClose && (
@@ -2015,6 +2136,91 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
               >
                 <Download size={14} />
                 <span>PDF</span>
+              </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsKitMenuOpen((v) => !v)}
+                  className="h-8 inline-flex items-center gap-1.5 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border border-zinc-700 font-bold text-xs px-2.5 rounded-lg transition-colors"
+                  title="Escolher kit de bateria acústica"
+                >
+                  <Volume2 size={14} className="text-yellow-400 shrink-0" />
+                  <span className="hidden sm:inline">
+                    Kit de Bateria: {ACOUSTIC_STUDY_KITS.find((k) => k.id === acousticKit)?.label || 'Estúdio Maple'}
+                  </span>
+                  <span className="sm:hidden">Kit de Bateria</span>
+                  <ChevronDown size={13} className={`text-zinc-400 transition-transform ${isKitMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isKitMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setIsKitMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-60 rounded-2xl bg-zinc-900 border border-zinc-700 shadow-2xl p-1.5 z-50 space-y-1">
+                      <div className="px-2.5 py-1 text-[10px] font-black uppercase tracking-wider text-zinc-400">
+                        Kit de Bateria Acústica
+                      </div>
+                      {ACOUSTIC_STUDY_KITS.map((kit) => {
+                        const selected = kit.id === acousticKit;
+                        return (
+                          <button
+                            key={kit.id}
+                            type="button"
+                            onClick={async () => {
+                              setAcousticKit(kit.id);
+                              setActiveAcousticKit(kit.id);
+                              setDrumEq(getDrumEq(kit.id));
+                              setIsKitMenuOpen(false);
+                              const ctx = await ensureAudioContext();
+                              if (ctx) {
+                                await preloadAcousticKitSamples(ctx, kit.id);
+                                triggerRudimentAudioStep({
+                                  ctx,
+                                  val: 2,
+                                  accented: true,
+                                  stepDurationSec: 0.15,
+                                  clickEnabled: false,
+                                  isBeatStart: false,
+                                  isDownbeat: false,
+                                  snareForteBuffer: null,
+                                  snareLeveBuffer: null,
+                                });
+                              }
+                            }}
+                            className={`w-full text-left px-3 py-2 rounded-xl flex items-center justify-between gap-2 transition-colors ${
+                              selected
+                                ? 'bg-yellow-500/15 border border-yellow-500/40 text-yellow-300'
+                                : 'hover:bg-zinc-800 text-zinc-200 border border-transparent'
+                            }`}
+                          >
+                            <div>
+                              <div className="text-xs font-black">{kit.label}</div>
+                              <div className="text-[11px] text-zinc-400">{kit.subtitle}</div>
+                            </div>
+                            {selected && <Check size={15} className="text-yellow-400 shrink-0" />}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setShowEqPanel((v) => !v)}
+                className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
+                  showEqPanel
+                    ? 'bg-yellow-500 text-black border-yellow-400'
+                    : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
+                }`}
+                title="Abrir Equalizador de Bateria (Bumbo, Caixa, Chimbal, Tons)"
+              >
+                <SlidersHorizontal size={14} className="shrink-0" />
+                <span>Equalizador</span>
               </button>
             </div>
           </div>
@@ -2099,6 +2305,146 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                   ))}
                 </div>
               )}
+            </div>
+          )}
+
+          {/* Drum Equalizer Drawer */}
+          {showEqPanel && (
+            <div className="bg-zinc-950 border border-indigo-500/35 rounded-2xl p-3 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <SlidersHorizontal size={15} className="text-yellow-400" />
+                  <span className="text-xs font-black uppercase tracking-wider text-white">
+                    Equalizador • {ACOUSTIC_STUDY_KITS.find((k) => k.id === acousticKit)?.label || 'Estúdio Maple'}
+                  </span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = resetDrumEq(acousticKit);
+                      setDrumEq(next);
+                      scheduleCloudEqSave();
+                    }}
+                    className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition-colors"
+                  >
+                    <RotateCcw size={12} />
+                    <span>Resetar EQ</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setShowEqPanel(false)}
+                    className="text-xs text-zinc-400 hover:text-white font-bold px-2 py-1"
+                  >
+                    Fechar
+                  </button>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                {(
+                  [
+                    { key: 'kick', label: 'Bumbo', testInst: 'kick' as const },
+                    { key: 'snare', label: 'Caixa', testInst: 'snare' as const },
+                    { key: 'hihat', label: 'Chimbal', testInst: 'hihat' as const },
+                    { key: 'toms', label: 'Tons & Pratos', testInst: 'tom1' as const },
+                  ] as Array<{ key: DrumPieceEqKey; label: string; testInst: 'kick' | 'snare' | 'hihat' | 'tom1' }>
+                ).map((piece) => {
+                  const s = drumEq[piece.key];
+                  const updateBand = (patch: Partial<typeof s>) => {
+                    const next = setPieceEq(piece.key, patch, acousticKit);
+                    setDrumEq(next);
+                    scheduleCloudEqSave();
+                  };
+                  return (
+                    <div
+                      key={piece.key}
+                      className="bg-zinc-900/90 border border-zinc-800 rounded-xl p-2.5 space-y-2"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-black text-yellow-400">{piece.label}</span>
+                        <button
+                          type="button"
+                          onClick={async () => {
+                            const ctx = await ensureAudioContext();
+                            if (!ctx) return;
+                            const testGrid = {
+                              ...gridRef.current,
+                              kick: [0],
+                              hihat: [0],
+                              snare: [0],
+                              rim: [0],
+                              crash: [0],
+                              ride: [0],
+                              tom1: [0],
+                              tom2: [0],
+                              floortom: [0],
+                              hhfoot: [0],
+                              [piece.testInst]: [1],
+                            };
+                            triggerAcousticDrumStep({
+                              ctx,
+                              grid: testGrid as GridState,
+                              stepIdx: 0,
+                              clickEnabled: false,
+                              isBeatStart: false,
+                              snareForteBuffer: snareForteBufferRef.current,
+                              snareLeveBuffer: snareLeveBufferRef.current,
+                            });
+                          }}
+                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-800 hover:bg-zinc-700 text-[10px] font-bold text-zinc-200"
+                          title={`Testar som de ${piece.label}`}
+                        >
+                          <Volume2 size={11} />
+                          <span>Testar</span>
+                        </button>
+                      </div>
+
+                      {[
+                        { id: 'lowGain' as const, label: 'Graves', val: s.lowGain },
+                        { id: 'midGain' as const, label: 'Médios', val: s.midGain },
+                        { id: 'highGain' as const, label: 'Agudos', val: s.highGain },
+                      ].map((band) => (
+                        <div key={band.id} className="space-y-0.5">
+                          <div className="flex justify-between text-[10px] font-bold text-zinc-400">
+                            <span>{band.label}</span>
+                            <span className="tabular-nums text-zinc-200">
+                              {band.val > 0 ? `+${band.val}` : band.val} dB
+                            </span>
+                          </div>
+                          <input
+                            type="range"
+                            min={-12}
+                            max={12}
+                            step={1}
+                            value={band.val}
+                            onChange={(e) => updateBand({ [band.id]: Number(e.target.value) })}
+                            className="w-full h-1.5 accent-yellow-400 cursor-pointer"
+                          />
+                        </div>
+                      ))}
+
+                      <div className="space-y-0.5 pt-0.5 border-t border-zinc-800/80">
+                        <div className="flex justify-between text-[10px] font-bold text-zinc-400">
+                          <span>Volume</span>
+                          <span className="tabular-nums text-emerald-300">
+                            {Math.round(s.volume * 100)}%
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.2}
+                          max={1.6}
+                          step={0.05}
+                          value={s.volume}
+                          onChange={(e) => updateBand({ volume: Number(e.target.value) })}
+                          className="w-full h-1.5 accent-emerald-400 cursor-pointer"
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           )}
 
@@ -2683,6 +3029,20 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                   </button>
                 )}
               </div>
+
+              <button
+                type="button"
+                onClick={() => setShowEqPanel((v) => !v)}
+                className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
+                  showEqPanel
+                    ? 'bg-yellow-500 text-black border-yellow-400'
+                    : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
+                }`}
+                title="Abrir Equalizador de Bateria (Bumbo, Caixa, Chimbal, Tons)"
+              >
+                <SlidersHorizontal size={14} className="shrink-0" />
+                <span>Equalizador</span>
+              </button>
             </div>
           </div>
         </div>

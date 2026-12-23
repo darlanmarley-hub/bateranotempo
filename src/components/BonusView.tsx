@@ -1,6 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { Target, CheckCircle2, Plus, Trash2, FolderLock, FolderCheck, ExternalLink, Clock, Sparkles, Loader2, AlertCircle, RefreshCw, ShieldCheck } from 'lucide-react';
 import { safeStorage } from '../utils/safeStorage';
+import {
+  fetchUserStudyState,
+  saveUserStudyStatePatch,
+} from '../utils/cloudSync';
 import { supabase } from '../lib/supabase';
 import EnduranceGoalsPanel from './EnduranceGoalsPanel';
 
@@ -96,6 +100,8 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
     }
   };
 
+  const hasHydratedCustomGoalsRef = React.useRef(false);
+
   useEffect(() => {
     try {
       const savedStudied = safeStorage.getItem('studiedExercises');
@@ -105,10 +111,39 @@ export default function BonusView({ onNavigateToStudies, embedded = true, mode =
     } catch (e) {
       console.error(e);
     }
+
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchUserStudyState();
+        if (cancelled || !res?.state) {
+          hasHydratedCustomGoalsRef.current = true;
+          return;
+        }
+        if (Array.isArray(res.state.studied_exercises) && res.state.studied_exercises.length > 0) {
+          setStudiedExercises(res.state.studied_exercises);
+        }
+        if (Array.isArray(res.state.custom_goals) && res.state.custom_goals.length > 0) {
+          const cloudGoals = res.state.custom_goals as CustomGoal[];
+          setCustomGoals(cloudGoals);
+          safeStorage.setItem('batera_custom_goals', JSON.stringify(cloudGoals));
+        }
+      } catch {
+        // Offline / ignore
+      } finally {
+        hasHydratedCustomGoalsRef.current = true;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   useEffect(() => {
     safeStorage.setItem('batera_custom_goals', JSON.stringify(customGoals));
+    if (hasHydratedCustomGoalsRef.current) {
+      void saveUserStudyStatePatch({ custom_goals: customGoals });
+    }
   }, [customGoals]);
 
   const totalStudied = studiedExercises.length;

@@ -19,6 +19,10 @@ import {
 } from '../data/enduranceStudies';
 import { playBpmStepBeep } from '../utils/acousticDrumSynth';
 import { safeStorage } from '../utils/safeStorage';
+import {
+  fetchUserStudyState,
+  saveUserStudyStatePatch,
+} from '../utils/cloudSync';
 
 function playGoalAchievedChime() {
   try {
@@ -144,13 +148,69 @@ export default function EnduranceGoalsPanel({
     });
   }, [selectedStudyNumber, goals, onTriggerStudy]);
 
+  const hasHydratedGoalsRef = useRef(false);
+  const cloudField =
+    storageKey === 'batera_samba_endurance_goals'
+      ? 'samba_endurance_goals'
+      : 'endurance_goals';
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchUserStudyState();
+        if (cancelled || !res?.state) {
+          hasHydratedGoalsRef.current = true;
+          return;
+        }
+        const cloudGoals = res.state[cloudField];
+        if (Array.isArray(cloudGoals) && cloudGoals.length > 0) {
+          const fixedDefaults = defaultGoals.map((def) => {
+            const existing = (cloudGoals as EnduranceGoal[]).find((g) => g.id === def.id);
+            if (!existing) return def;
+            const resolvedDur = existing.durationSec ?? def.durationSec ?? 120;
+            return {
+              ...def,
+              completed: Boolean(existing.completed),
+              level: existing.level ?? def.level ?? 1,
+              durationSec: resolvedDur,
+              targetBpm: existing.targetBpm ?? def.targetBpm,
+              target: existing.targetBpm
+                ? `${existing.targetBpm} BPM • ${Math.round(resolvedDur / 60)} min`
+                : def.target,
+              savedElapsedSec: existing.savedElapsedSec ?? 0,
+            };
+          });
+          const customOnes = (cloudGoals as EnduranceGoal[]).filter(
+            (g) => !defaultGoals.some((d) => d.id === g.id)
+          );
+          const merged = [...fixedDefaults, ...customOnes];
+          if (!cancelled) {
+            setGoals(merged);
+            safeStorage.setItem(storageKey, JSON.stringify(merged));
+          }
+        }
+      } catch {
+        // Offline / ignore
+      } finally {
+        hasHydratedGoalsRef.current = true;
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [cloudField, storageKey]);
+
   useEffect(() => {
     try {
       safeStorage.setItem(storageKey, JSON.stringify(goals));
+      if (hasHydratedGoalsRef.current) {
+        void saveUserStudyStatePatch({ [cloudField]: goals });
+      }
     } catch {
       // Ignore storage errors
     }
-  }, [goals, storageKey]);
+  }, [goals, storageKey, cloudField]);
 
   const activeGoal = goals.find((g) => g.id === activeGoalId) || null;
   const targetSec = activeGoal?.durationSec || 120;

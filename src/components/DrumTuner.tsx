@@ -1,6 +1,10 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Mic, MicOff, Settings, Info, Filter, Target, Plus } from 'lucide-react';
 import { safeStorage } from '../utils/safeStorage';
+import {
+  fetchUserStudyState,
+  saveUserStudyStatePatch,
+} from '../utils/cloudSync';
 
 interface DrumPreset {
   id: string;
@@ -84,6 +88,25 @@ export default function DrumTuner() {
       return saved ? JSON.parse(saved) : [];
     } catch (e) { return []; }
   });
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetchUserStudyState();
+        const cloudCustom = (res?.state?.drum_tunings as { custom?: any[] } | undefined)?.custom;
+        if (!cancelled && Array.isArray(cloudCustom) && cloudCustom.length > 0) {
+          setSavedTunings(cloudCustom);
+          safeStorage.setItem('drum_tunings', JSON.stringify(cloudCustom));
+        }
+      } catch {
+        // Offline / ignore
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   const allPresets = [...PRESETS, ...savedTunings];
   const [selectedPresetId, setSelectedPresetId] = useState(PRESETS[0].id);
@@ -180,6 +203,7 @@ export default function DrumTuner() {
       const updated = [...savedTunings, newTuning];
       setSavedTunings(updated);
       safeStorage.setItem('drum_tunings', JSON.stringify(updated));
+      void saveUserStudyStatePatch({ drum_tunings: { custom: updated } });
       setSelectedPresetId(newTuning.id);
     } else {
       alert("Frequências inválidas.");

@@ -3,6 +3,93 @@ export type DrumInstrumentId = 'kick' | 'hihat' | 'snare' | 'rim' | 'crash' | 'r
 export type GridState = Record<DrumInstrumentId, CellValue[]>;
 export type DrumTimbreId = 'rock' | 'jazz' | 'eletronica';
 export type AcousticStudyKitId = 'studio' | 'jazz' | 'fusion';
+export type DrumPieceEqKey = 'kick' | 'snare' | 'hihat' | 'toms';
+
+export interface PieceEqSettings {
+  lowGain: number;  // -12 to +12 dB
+  midGain: number;  // -12 to +12 dB
+  highGain: number; // -12 to +12 dB
+  volume: number;   // 0.2 to 1.6
+}
+
+export type DrumEqMap = Record<DrumPieceEqKey, PieceEqSettings>;
+
+export const DEFAULT_DRUM_EQ: DrumEqMap = {
+  kick: { lowGain: 0, midGain: 0, highGain: 0, volume: 1 },
+  snare: { lowGain: 0, midGain: 0, highGain: 0, volume: 1 },
+  hihat: { lowGain: 0, midGain: 0, highGain: 0, volume: 1 },
+  toms: { lowGain: 0, midGain: 0, highGain: 0, volume: 1 },
+};
+
+const DRUM_EQ_STORAGE_KEY = 'batera_drum_eq_by_kit_v1';
+const LEGACY_DRUM_EQ_STORAGE_KEY = 'batera_drum_eq_v1';
+
+export type DrumEqByKitMap = Record<AcousticStudyKitId, DrumEqMap>;
+
+function cloneDefaultEq(): DrumEqMap {
+  return {
+    kick: { ...DEFAULT_DRUM_EQ.kick },
+    snare: { ...DEFAULT_DRUM_EQ.snare },
+    hihat: { ...DEFAULT_DRUM_EQ.hihat },
+    toms: { ...DEFAULT_DRUM_EQ.toms },
+  };
+}
+
+function normalizeDrumEq(raw?: Partial<DrumEqMap> | null): DrumEqMap {
+  return {
+    kick: { ...DEFAULT_DRUM_EQ.kick, ...(raw?.kick || {}) },
+    snare: { ...DEFAULT_DRUM_EQ.snare, ...(raw?.snare || {}) },
+    hihat: { ...DEFAULT_DRUM_EQ.hihat, ...(raw?.hihat || {}) },
+    toms: { ...DEFAULT_DRUM_EQ.toms, ...(raw?.toms || {}) },
+  };
+}
+
+function loadInitialDrumEqByKit(): DrumEqByKitMap {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const rawByKit = window.localStorage.getItem(DRUM_EQ_STORAGE_KEY);
+      if (rawByKit) {
+        const parsed = JSON.parse(rawByKit) as Partial<Record<AcousticStudyKitId, Partial<DrumEqMap>>>;
+        return {
+          studio: normalizeDrumEq(parsed.studio),
+          jazz: normalizeDrumEq(parsed.jazz),
+          fusion: normalizeDrumEq(parsed.fusion),
+        };
+      }
+      // Migrate legacy single-kit EQ if present
+      const legacyRaw = window.localStorage.getItem(LEGACY_DRUM_EQ_STORAGE_KEY);
+      if (legacyRaw) {
+        const legacy = normalizeDrumEq(JSON.parse(legacyRaw) as Partial<DrumEqMap>);
+        return {
+          studio: legacy,
+          jazz: cloneDefaultEq(),
+          fusion: cloneDefaultEq(),
+        };
+      }
+    }
+  } catch {
+    // Ignore storage errors
+  }
+  return {
+    studio: cloneDefaultEq(),
+    jazz: cloneDefaultEq(),
+    fusion: cloneDefaultEq(),
+  };
+}
+
+let activeDrumEqByKit: DrumEqByKitMap = loadInitialDrumEqByKit();
+
+export function getDrumEq(kitId: AcousticStudyKitId = activeAcousticKitId): DrumEqMap {
+  return normalizeDrumEq(activeDrumEqByKit[kitId]);
+}
+
+export function getAllDrumEqByKit(): DrumEqByKitMap {
+  return {
+    studio: normalizeDrumEq(activeDrumEqByKit.studio),
+    jazz: normalizeDrumEq(activeDrumEqByKit.jazz),
+    fusion: normalizeDrumEq(activeDrumEqByKit.fusion),
+  };
+}
 
 export const DRUM_TIMBRES: Array<{ id: DrumTimbreId; label: string }> = [
   { id: 'rock', label: 'Rock' },
@@ -88,6 +175,22 @@ export function getActiveAcousticKit(): AcousticStudyKitId {
   return activeAcousticKitId;
 }
 
+function applyCurrentKitEqToLiveContexts() {
+  const eq = activeDrumEqByKit[activeAcousticKitId];
+  for (const ctx of liveAudioContexts) {
+    if (ctx.state === 'closed') {
+      liveAudioContexts.delete(ctx);
+      continue;
+    }
+    const bus = busMap.get(ctx);
+    if (bus) {
+      (['kick', 'snare', 'hihat', 'toms'] as DrumPieceEqKey[]).forEach((p) => {
+        applyEqToChannel(bus.eqChannels[p], eq[p], ctx.currentTime);
+      });
+    }
+  }
+}
+
 export function setActiveAcousticKit(kitId: AcousticStudyKitId): void {
   activeAcousticKitId = kitId;
   try {
@@ -97,6 +200,7 @@ export function setActiveAcousticKit(kitId: AcousticStudyKitId): void {
   } catch {
     // Ignore storage access errors
   }
+  applyCurrentKitEqToLiveContexts();
 }
 
 function getActiveAcousticKitProfile(): TimbreProfile {
@@ -107,6 +211,7 @@ function getActiveAcousticKitProfile(): TimbreProfile {
 }
 
 interface KitSampleBuffers {
+  kick: AudioBuffer | null;
   snareForte: AudioBuffer | null;
   snareLeve: AudioBuffer | null;
   hihat: AudioBuffer | null;
@@ -151,14 +256,15 @@ export async function preloadAcousticKitSamples(
 
   const base = `/kits/${kitId}`;
   const promise = (async () => {
-    const [snareForte, snareLeve, hihat, hihatAccent, hihatOpen] = await Promise.all([
-      fetchAndDecodeAudio(ctx, `${base}/snare-forte.wav`),
-      fetchAndDecodeAudio(ctx, `${base}/snare-leve.wav`),
-      fetchAndDecodeAudio(ctx, `${base}/hihat.wav`),
-      fetchAndDecodeAudio(ctx, `${base}/hihat-accent.wav`),
-      fetchAndDecodeAudio(ctx, `${base}/hihat-open.wav`),
+    const [kick, snareForte, snareLeve, hihat, hihatAccent, hihatOpen] = await Promise.all([
+      kitId === 'jazz' ? fetchAndDecodeAudio(ctx, `${base}/kick.wav?v=3`) : Promise.resolve(null),
+      fetchAndDecodeAudio(ctx, `${base}/snare-forte.wav?v=2`),
+      fetchAndDecodeAudio(ctx, `${base}/snare-leve.wav?v=2`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat.wav?v=2`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat-accent.wav?v=2`),
+      fetchAndDecodeAudio(ctx, `${base}/hihat-open.wav?v=2`),
     ]);
-    ctxKits![kitId] = { snareForte, snareLeve, hihat, hihatAccent, hihatOpen };
+    ctxKits![kitId] = { kick, snareForte, snareLeve, hihat, hihatAccent, hihatOpen };
   })();
 
   ctxLoading[kitId] = promise;
@@ -180,15 +286,15 @@ function playRecordedSample(
   bus: DrumBus,
   now: number,
   buffer: AudioBuffer,
-  gainVal: number
+  gainVal: number,
+  piece: DrumPieceEqKey = 'snare'
 ) {
   const src = ctx.createBufferSource();
   const gain = ctx.createGain();
   src.buffer = buffer;
   gain.gain.setValueAtTime(gainVal, now);
   src.connect(gain);
-  gain.connect(bus.input);
-  gain.connect(bus.roomSend);
+  gain.connect(bus.eqChannels[piece].input);
   src.start(now);
 }
 
@@ -244,14 +350,102 @@ const TIMBRE_PROFILES: Record<DrumTimbreId, TimbreProfile> = {
   },
 };
 
+interface EqChannelNodes {
+  input: BiquadFilterNode;
+  low: BiquadFilterNode;
+  mid: BiquadFilterNode;
+  high: BiquadFilterNode;
+  gain: GainNode;
+}
+
 interface DrumBus {
   input: GainNode;
   roomSend: GainNode;
   noiseBuffer: AudioBuffer;
   softClipCurve: Float32Array<ArrayBuffer>;
+  eqChannels: Record<DrumPieceEqKey, EqChannelNodes>;
 }
 
 const busMap = new WeakMap<AudioContext, DrumBus>();
+const liveAudioContexts = new Set<AudioContext>();
+
+const EQ_FREQS: Record<DrumPieceEqKey, { low: number; mid: number; high: number }> = {
+  kick: { low: 90, mid: 650, high: 3800 },
+  snare: { low: 180, mid: 1200, high: 4800 },
+  hihat: { low: 350, mid: 2600, high: 8000 },
+  toms: { low: 130, mid: 900, high: 4500 },
+};
+
+function applyEqToChannel(ch: EqChannelNodes, s: PieceEqSettings, now: number) {
+  ch.low.gain.setTargetAtTime(s.lowGain, now, 0.015);
+  ch.mid.gain.setTargetAtTime(s.midGain, now, 0.015);
+  ch.high.gain.setTargetAtTime(s.highGain, now, 0.015);
+  ch.gain.gain.setTargetAtTime(s.volume, now, 0.015);
+}
+
+function persistDrumEqByKit() {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      window.localStorage.setItem(DRUM_EQ_STORAGE_KEY, JSON.stringify(activeDrumEqByKit));
+    }
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function setPieceEq(
+  piece: DrumPieceEqKey,
+  patch: Partial<PieceEqSettings>,
+  kitId: AcousticStudyKitId = activeAcousticKitId
+): DrumEqMap {
+  activeDrumEqByKit = {
+    ...activeDrumEqByKit,
+    [kitId]: {
+      ...activeDrumEqByKit[kitId],
+      [piece]: { ...activeDrumEqByKit[kitId][piece], ...patch },
+    },
+  };
+  persistDrumEqByKit();
+  if (kitId === activeAcousticKitId) {
+    applyCurrentKitEqToLiveContexts();
+  }
+  return getDrumEq(kitId);
+}
+
+export function resetDrumEq(kitId: AcousticStudyKitId = activeAcousticKitId): DrumEqMap {
+  activeDrumEqByKit = {
+    ...activeDrumEqByKit,
+    [kitId]: cloneDefaultEq(),
+  };
+  persistDrumEqByKit();
+  if (kitId === activeAcousticKitId) {
+    applyCurrentKitEqToLiveContexts();
+  }
+  return getDrumEq(kitId);
+}
+
+export function hydrateDrumEqByKit(
+  raw: Partial<Record<AcousticStudyKitId, Partial<DrumEqMap>>> | Partial<DrumEqMap>
+): DrumEqMap {
+  const maybeByKit = raw as Partial<Record<AcousticStudyKitId, Partial<DrumEqMap>>>;
+  if (maybeByKit.studio || maybeByKit.jazz || maybeByKit.fusion) {
+    activeDrumEqByKit = {
+      studio: normalizeDrumEq(maybeByKit.studio),
+      jazz: normalizeDrumEq(maybeByKit.jazz),
+      fusion: normalizeDrumEq(maybeByKit.fusion),
+    };
+  } else {
+    // Legacy single-kit format from cloud
+    const single = normalizeDrumEq(raw as Partial<DrumEqMap>);
+    activeDrumEqByKit = {
+      ...activeDrumEqByKit,
+      [activeAcousticKitId]: single,
+    };
+  }
+  persistDrumEqByKit();
+  applyCurrentKitEqToLiveContexts();
+  return getDrumEq(activeAcousticKitId);
+}
 
 function createSoftClipCurve(amount = 2.2): Float32Array<ArrayBuffer> {
   const samples = 1024;
@@ -319,13 +513,52 @@ function getDrumBus(ctx: AudioContext): DrumBus {
   roomFilter.connect(compressor);
   compressor.connect(ctx.destination);
 
+  const createEqChannel = (piece: DrumPieceEqKey): EqChannelNodes => {
+    const freqs = EQ_FREQS[piece];
+    const s = activeDrumEqByKit[activeAcousticKitId][piece];
+
+    const low = ctx.createBiquadFilter();
+    low.type = 'lowshelf';
+    low.frequency.value = freqs.low;
+    low.gain.value = s.lowGain;
+
+    const mid = ctx.createBiquadFilter();
+    mid.type = 'peaking';
+    mid.frequency.value = freqs.mid;
+    mid.Q.value = 1.0;
+    mid.gain.value = s.midGain;
+
+    const high = ctx.createBiquadFilter();
+    high.type = 'highshelf';
+    high.frequency.value = freqs.high;
+    high.gain.value = s.highGain;
+
+    const gain = ctx.createGain();
+    gain.gain.value = s.volume;
+
+    low.connect(mid);
+    mid.connect(high);
+    high.connect(gain);
+    gain.connect(input);
+    gain.connect(roomSend);
+
+    return { input: low, low, mid, high, gain };
+  };
+
   const bus: DrumBus = {
     input,
     roomSend,
     noiseBuffer: createNoiseBuffer(ctx),
     softClipCurve: createSoftClipCurve(2.0),
+    eqChannels: {
+      kick: createEqChannel('kick'),
+      snare: createEqChannel('snare'),
+      hihat: createEqChannel('hihat'),
+      toms: createEqChannel('toms'),
+    },
   };
   busMap.set(ctx, bus);
+  liveAudioContexts.add(ctx);
   return bus;
 }
 
@@ -353,8 +586,7 @@ function playMetallicBank(
 
   sum.connect(filter);
   filter.connect(env);
-  env.connect(bus.input);
-  env.connect(bus.roomSend);
+  env.connect(bus.eqChannels.toms.input);
 
   freqs.forEach((f) => {
     const osc = ctx.createOscillator();
@@ -397,8 +629,7 @@ function playAcousticKick(
 
   bodyOsc.connect(shaper);
   shaper.connect(bodyGain);
-  bodyGain.connect(bus.input);
-  bodyGain.connect(bus.roomSend);
+  bodyGain.connect(bus.eqChannels.kick.input);
   bodyOsc.start(now);
   bodyOsc.stop(now + 0.28 * kDecay);
 
@@ -415,8 +646,7 @@ function playAcousticKick(
   slapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.042 * kDecay);
   slapOsc.connect(slapLp);
   slapLp.connect(slapGain);
-  slapGain.connect(bus.input);
-  slapGain.connect(bus.roomSend);
+  slapGain.connect(bus.eqChannels.kick.input);
   slapOsc.start(now);
   slapOsc.stop(now + 0.045 * kDecay);
 
@@ -432,7 +662,7 @@ function playAcousticKick(
   clickGain.gain.exponentialRampToValueAtTime(0.001, now + 0.018);
   clickNoise.connect(clickFilter);
   clickFilter.connect(clickGain);
-  clickGain.connect(bus.input);
+  clickGain.connect(bus.eqChannels.kick.input);
   clickNoise.start(now);
   clickNoise.stop(now + 0.022);
 }
@@ -458,8 +688,7 @@ function playAcousticSnare(
     // Natural acoustic dynamics using the real recorded snare WAVs
     gain.gain.setValueAtTime(val === 2 ? 1.28 : val === 3 ? 0.36 : 0.62, now);
     src.connect(gain);
-    gain.connect(bus.input);
-    gain.connect(bus.roomSend);
+    gain.connect(bus.eqChannels.snare.input);
     src.start(now);
     return;
   }
@@ -475,8 +704,7 @@ function playAcousticSnare(
   bodyGain.gain.setValueAtTime(vol * 0.65, now);
   bodyGain.gain.exponentialRampToValueAtTime(0.001, now + 0.11);
   body.connect(bodyGain);
-  bodyGain.connect(bus.input);
-  bodyGain.connect(bus.roomSend);
+  bodyGain.connect(bus.eqChannels.snare.input);
   body.start(now);
   body.stop(now + 0.12);
 
@@ -490,8 +718,7 @@ function playAcousticSnare(
   nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
   noise.connect(hp);
   hp.connect(nGain);
-  nGain.connect(bus.input);
-  nGain.connect(bus.roomSend);
+  nGain.connect(bus.eqChannels.snare.input);
   noise.start(now);
   noise.stop(now + 0.17);
 }
@@ -509,8 +736,7 @@ function playAcousticRim(ctx: AudioContext, bus: DrumBus, now: number, val: Cell
     gain.gain.setValueAtTime(vol * (idx === 0 ? 0.45 : 0.22), now);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.038);
     osc.connect(gain);
-    gain.connect(bus.input);
-    gain.connect(bus.roomSend);
+    gain.connect(bus.eqChannels.snare.input);
     osc.start(now);
     osc.stop(now + 0.042);
   });
@@ -527,8 +753,7 @@ function playAcousticRim(ctx: AudioContext, bus: DrumBus, now: number, val: Cell
   nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.025);
   noise.connect(bp);
   bp.connect(nGain);
-  nGain.connect(bus.input);
-  nGain.connect(bus.roomSend);
+  nGain.connect(bus.eqChannels.snare.input);
   noise.start(now);
   noise.stop(now + 0.03);
 }
@@ -559,8 +784,7 @@ function playAcousticHiHat(
   bodyGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.65);
   body.connect(bodyBp);
   bodyBp.connect(bodyGain);
-  bodyGain.connect(bus.input);
-  bodyGain.connect(bus.roomSend);
+  bodyGain.connect(bus.eqChannels.hihat.input);
   body.start(now);
   body.stop(now + duration * 0.7);
 
@@ -577,8 +801,7 @@ function playAcousticHiHat(
     tipGain.gain.exponentialRampToValueAtTime(0.001, now + (isAccented ? 0.022 : 0.013));
     tip.connect(tipBp);
     tipBp.connect(tipGain);
-    tipGain.connect(bus.input);
-    tipGain.connect(bus.roomSend);
+    tipGain.connect(bus.eqChannels.hihat.input);
     tip.start(now);
     tip.stop(now + 0.026);
   }
@@ -606,8 +829,7 @@ function playAcousticHiHat(
     nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
     noise.connect(bp);
     bp.connect(nGain);
-    nGain.connect(bus.input);
-    nGain.connect(bus.roomSend);
+    nGain.connect(bus.eqChannels.hihat.input);
     noise.start(now);
     noise.stop(now + duration + 0.02);
   }
@@ -641,8 +863,7 @@ function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: Ce
   nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
   noise.connect(bp);
   bp.connect(nGain);
-  nGain.connect(bus.input);
-  nGain.connect(bus.roomSend);
+  nGain.connect(bus.eqChannels.toms.input);
   noise.start(now);
   noise.stop(now + duration + 0.02);
 
@@ -659,8 +880,7 @@ function playAcousticCrash(ctx: AudioContext, bus: DrumBus, now: number, val: Ce
   bodyGain.gain.exponentialRampToValueAtTime(0.001, now + duration * 0.85);
   bodyNoise.connect(bodyBp);
   bodyBp.connect(bodyGain);
-  bodyGain.connect(bus.input);
-  bodyGain.connect(bus.roomSend);
+  bodyGain.connect(bus.eqChannels.toms.input);
   bodyNoise.start(now);
   bodyNoise.stop(now + duration);
 }
@@ -678,8 +898,7 @@ function playAcousticRide(ctx: AudioContext, bus: DrumBus, now: number, val: Cel
     pingGain.gain.setValueAtTime(vol * (isAccent ? 0.45 : 0.3) * (idx === 0 ? 1 : 0.6), now);
     pingGain.gain.exponentialRampToValueAtTime(0.001, now + 0.18);
     ping.connect(pingGain);
-    pingGain.connect(bus.input);
-    pingGain.connect(bus.roomSend);
+    pingGain.connect(bus.eqChannels.toms.input);
     ping.start(now);
     ping.stop(now + 0.2);
   });
@@ -707,8 +926,7 @@ function playAcousticRide(ctx: AudioContext, bus: DrumBus, now: number, val: Cel
   nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
   noise.connect(hp);
   hp.connect(nGain);
-  nGain.connect(bus.input);
-  nGain.connect(bus.roomSend);
+  nGain.connect(bus.eqChannels.toms.input);
   noise.start(now);
   noise.stop(now + 0.47);
 }
@@ -739,8 +957,7 @@ function playAcousticTom(
   gain1.gain.exponentialRampToValueAtTime(0.001, now + decay);
   osc1.connect(shaper);
   shaper.connect(gain1);
-  gain1.connect(bus.input);
-  gain1.connect(bus.roomSend);
+  gain1.connect(bus.eqChannels.toms.input);
   osc1.start(now);
   osc1.stop(now + decay + 0.02);
 
@@ -753,7 +970,7 @@ function playAcousticTom(
   gain2.gain.setValueAtTime(vol * 0.24, now);
   gain2.gain.exponentialRampToValueAtTime(0.001, now + decay * 0.45);
   osc2.connect(gain2);
-  gain2.connect(bus.input);
+  gain2.connect(bus.eqChannels.toms.input);
   osc2.start(now);
   osc2.stop(now + decay * 0.5);
 
@@ -769,7 +986,7 @@ function playAcousticTom(
   nGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
   noise.connect(bp);
   bp.connect(nGain);
-  nGain.connect(bus.input);
+  nGain.connect(bus.eqChannels.toms.input);
   noise.start(now);
   noise.stop(now + 0.025);
 }
@@ -867,11 +1084,16 @@ export function triggerAcousticDrumStep({
   isBeatStart,
   snareForteBuffer,
   snareLeveBuffer,
-  timbre = 'rock',
+  timbre,
 }: TriggerDrumParams) {
   const now = ctx.currentTime;
   const bus = getDrumBus(ctx);
-  const profile = TIMBRE_PROFILES[timbre] || TIMBRE_PROFILES.rock;
+  const profile = timbre
+    ? TIMBRE_PROFILES[timbre] || TIMBRE_PROFILES.rock
+    : getActiveAcousticKitProfile();
+  const kitBufsForScore = getLoadedKitBuffers(ctx, activeAcousticKitId);
+  const resolvedSnareForte = kitBufsForScore?.snareForte || snareForteBuffer;
+  const resolvedSnareLeve = kitBufsForScore?.snareLeve || snareLeveBuffer;
   bus.roomSend.gain.setTargetAtTime(profile.roomGain, now, 0.01);
 
   // 1. Metronome Click (woodblock-style)
@@ -882,16 +1104,38 @@ export function triggerAcousticDrumStep({
   const kickVal = grid.kick?.[stepIdx] || 0;
   if (kickVal === 4 || kickVal === 5) {
     for (const { offset, hitVal } of getRudimentHits(kickVal)) {
-      playAcousticKick(ctx, bus, now + offset, hitVal, profile);
+      if (kitBufsForScore?.kick) {
+        playRecordedSample(
+          ctx,
+          bus,
+          now + offset,
+          kitBufsForScore.kick,
+          hitVal === 2 ? 1.22 : hitVal === 3 ? 0.42 : 0.92,
+          'kick'
+        );
+      } else {
+        playAcousticKick(ctx, bus, now + offset, hitVal, profile);
+      }
     }
   } else if (kickVal > 0) {
-    playAcousticKick(ctx, bus, now, kickVal, profile);
+    if (kitBufsForScore?.kick) {
+      playRecordedSample(
+        ctx,
+        bus,
+        now,
+        kitBufsForScore.kick,
+        kickVal === 2 ? 1.22 : kickVal === 3 ? 0.42 : 0.92,
+        'kick'
+      );
+    } else {
+      playAcousticKick(ctx, bus, now, kickVal, profile);
+    }
   }
 
   const snareVal = grid.snare?.[stepIdx] || 0;
   if (snareVal > 0) {
     for (const { offset, hitVal } of getRudimentHits(snareVal)) {
-      playAcousticSnare(ctx, bus, now + offset, hitVal, snareForteBuffer, snareLeveBuffer, profile);
+      playAcousticSnare(ctx, bus, now + offset, hitVal, resolvedSnareForte, resolvedSnareLeve, profile);
     }
   }
 
@@ -904,7 +1148,6 @@ export function triggerAcousticDrumStep({
 
   const hhVal = grid.hihat?.[stepIdx] || 0;
   const hhFootVal = grid.hhfoot?.[stepIdx] || 0;
-  const kitBufsForScore = getLoadedKitBuffers(ctx, activeAcousticKitId);
   if (hhVal === 4 || hhVal === 5) {
     for (const { offset, hitVal } of getRudimentHits(hhVal)) {
       const rec =
@@ -914,7 +1157,7 @@ export function triggerAcousticDrumStep({
             ? kitBufsForScore?.hihatAccent
             : kitBufsForScore?.hihat;
       if (rec) {
-        playRecordedSample(ctx, bus, now + offset, rec, hitVal === 3 ? 0.42 : hitVal === 6 ? 1.15 : 0.8);
+        playRecordedSample(ctx, bus, now + offset, rec, hitVal === 3 ? 0.42 : hitVal === 6 ? 1.15 : 0.8, 'hihat');
       } else {
         playAcousticHiHat(ctx, bus, now + offset, hitVal, offset === 0 ? hhFootVal : 0, profile.cymbalFreqMult);
       }
@@ -929,7 +1172,7 @@ export function triggerAcousticDrumStep({
             ? kitBufsForScore?.hihat
             : null;
     if (rec && hhFootVal === 0) {
-      playRecordedSample(ctx, bus, now, rec, hhVal === 6 ? 1.15 : hhVal === 3 ? 0.42 : 0.82);
+      playRecordedSample(ctx, bus, now, rec, hhVal === 6 ? 1.15 : hhVal === 3 ? 0.42 : 0.82, 'hihat');
     } else {
       playAcousticHiHat(ctx, bus, now, hhVal, hhFootVal, profile.cymbalFreqMult);
     }
@@ -1021,7 +1264,7 @@ export function triggerRudimentAudioStep({
   if (instrument === 'hihat') {
     const hhSample = isAcc ? kitBuffers?.hihatAccent || kitBuffers?.hihat : kitBuffers?.hihat;
     if (hhSample) {
-      playRecordedSample(ctx, bus, now, hhSample, isAcc ? 1.18 : 0.72);
+      playRecordedSample(ctx, bus, now, hhSample, isAcc ? 1.18 : 0.72, 'hihat');
     } else {
       playAcousticHiHat(ctx, bus, now, isAcc ? 6 : 1, 0, kitProfile.cymbalFreqMult);
     }
