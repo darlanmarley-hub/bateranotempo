@@ -23,6 +23,8 @@ import {
   Copy,
   SlidersHorizontal,
   Repeat,
+  BookOpen,
+  X,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { safeStorage } from '../utils/safeStorage';
@@ -169,6 +171,113 @@ export interface SavedGroove {
   sticking: string[];
   createdAt: string;
 }
+
+interface ScoreManualTopic {
+  id: string;
+  title: string;
+  subtitle: string;
+  steps: string[];
+  tip?: string;
+}
+
+const SCORE_MANUAL_TOPICS: ScoreManualTopic[] = [
+  {
+    id: 'copy-paste',
+    title: 'Selecionar, Copiar e Colar na Pauta',
+    subtitle: 'Duplique frases, viradas e compassos em segundos',
+    steps: [
+      'Arraste direto na pauta: clique em um espaço em branco da pauta, segure o botão do mouse e arraste formando um retângulo em volta das notas que deseja copiar.',
+      'Com as notas selecionadas, clique em qualquer espaço ou compasso em branco da pauta para colar a cópia (as notas originais permanecem intactas).',
+      'Você também pode usar o botão "Copiar" na barra de ferramentas: clique em "Copiar", arraste em volta das notas de um compasso e depois clique no compasso de destino para colar mantendo a posição nos tempos.',
+      'Para apagar todas as notas selecionadas de uma vez, aperte a tecla Delete (ou Backspace) ou clique em "Deletar selecionadas".',
+    ],
+    tip: 'Para cancelar a seleção, clique fora da área de notas ou clique no botão "Cancelar".',
+  },
+  {
+    id: 'notes-edit',
+    title: 'Inserir, Mover e Apagar Notas',
+    subtitle: 'Escreva diretamente no pentagrama ou no Drum Grid',
+    steps: [
+      'Inserir nota: passe o mouse sobre qualquer linha ou espaço da pauta e clique para escrever a nota no tempo desejado.',
+      'Mover nota: clique sobre uma nota já escrita, segure e arraste até outra posição horizontal (tempo) ou vertical (outra peça da bateria).',
+      'Apagar nota individual: clique em uma nota para selecioná-la e aperte Delete/Backspace, ou clique novamente para removê-la.',
+    ],
+    tip: 'Se quiser editar apenas uma linha específica sem errar a peça, mude "Peça na Pauta" de Automático para a peça desejada.',
+  },
+  {
+    id: 'eraser-clear',
+    title: 'Borracha e Limpar',
+    subtitle: 'Remova notas rapidamente ou recomece do zero',
+    steps: [
+      'Borracha: ative o botão "Borracha" e clique (ou arraste) sobre qualquer nota da pauta ou letra R/L para apagar instantaneamente.',
+      'Limpar peça no Grid: no Drum Grid, passe o mouse no nome da peça e clique no ícone de lixeira para limpar apenas aquela peça.',
+      'Limpar tudo: o botão "Limpar" apaga todas as notas, manulações (R/L) e marcações de barras da partitura atual.',
+    ],
+  },
+  {
+    id: 'details-pieces',
+    title: 'Detalhes (Acento, Ghost, Flam, Drag) e Peça',
+    subtitle: 'Controle a dinâmica, articulação e posição na pauta',
+    steps: [
+      'Em "Detalhes", escolha o tipo de nota antes de clicar na pauta: Normal, > Acento (ou Chimbal Aberto), (o) Ghost Note (nota fantasma), Flam (apojatura simples) ou Drag (duas notas fracas antes da principal).',
+      'Em "Peça na Pauta (Linha/Espaço)", deixe em "Automático" para identificar a peça pela linha/espaço clicado, ou trave em Bumbo, Caixa, Chimbal, Aro, Crash, Condução, Tons ou Chimbal no Pé.',
+    ],
+    tip: 'O som reproduzido pelo player já respeita automaticamente acentos, ghost notes, chimbal aberto, flam e drag.',
+  },
+  {
+    id: 'sticking',
+    title: 'Mãos (R / L na Pauta)',
+    subtitle: 'Adicione manulação R (Direita) e L (Esquerda) acima das notas',
+    steps: [
+      'Em "Mão (R / L na Pauta)", escolha "R (Mão Direita)", "L (Mão Esquerda)" ou "Alternar R / L".',
+      'Com o modo ativo, clique na pauta no tempo desejado para colocar ou alternar a letra R / L acima do pentagrama.',
+      'Para voltar a escrever notas normalmente, mude o seletor de volta para "Desativado (Editar notas)". Use o ícone de lixeira ao lado para remover todas as letras R / L.',
+    ],
+  },
+  {
+    id: 'measures-grid',
+    title: 'Compassos, Subdivisões e Drum Grid',
+    subtitle: 'Configure fórmula de compasso, figuras rítmicas e grade visual',
+    steps: [
+      'Fórmula de compasso: alterne entre 4/4, 3/4, 2/4, 6/8 e 7/8 no seletor da barra superior.',
+      'Subdivisão: escolha Semínimas, Colcheias, Tercinas, Semicolcheias, Sextinas ou Fusas. Você também pode clicar no número de cada tempo no Drum Grid para usar subdivisões diferentes dentro do mesmo compasso.',
+      'Compassos (+ / -): use os botões "-" e "+" ao lado de "Compasso" para adicionar ou remover compassos.',
+      'Drum Grid: use os botões coloridos por peça e tempo para programar grooves rapidamente, ou clique em "Ocultar Grid" para focar apenas na partitura.',
+    ],
+  },
+  {
+    id: 'barlines-return',
+    title: 'Barras de Compasso e Sinais de Retorno',
+    subtitle: 'Personalize ritornellos, barra final, D.C., D.S., Segno, Coda e Fine',
+    steps: [
+      'Clique no botão "Barras / Retorno" na barra superior (ao lado de Equalizador).',
+      'Escolha o compasso desejado (Compasso 1, Compasso 2, etc.).',
+      'Defina a Barra Inicial (Padrão ou Início Ritornello ||:), a Barra Final (Automática, Simples |, Dupla ||, Barra Final 𝄂 ou Fim Ritornello :||) e o Sinal de Retorno (D.C., D.S., Segno 𝄋, Coda ⊕ ou Fine).',
+    ],
+    tip: 'Todas as barras e sinais aparecem automaticamente na pauta e também saem impressos ao baixar o PDF.',
+  },
+  {
+    id: 'kits-eq',
+    title: 'Kits de Bateria e Equalizador',
+    subtitle: 'Troque o timbre acústico e ajuste cada peça ao seu gosto',
+    steps: [
+      'Kit de Bateria: clique no menu do kit no topo para alternar entre Estúdio Maple, Jazz Vintage e Funk Fusion.',
+      'Equalizador: clique em "Equalizador" ao lado do Kit de Bateria para ajustar Graves, Médios, Agudos e Volume de Bumbo, Caixa, Chimbal e Tons.',
+      'Cada kit mantém sua própria equalização salva automaticamente na sua conta.',
+    ],
+  },
+  {
+    id: 'player-save-pdf',
+    title: 'Player, Salvar na Nuvem, PDF e Papel Branco',
+    subtitle: 'Estude com metrônomo, salve seus grooves e exporte partituras',
+    steps: [
+      'Tocar / BPM / Click: use "Tocar" para ouvir sua partitura em loop, ajuste o andamento no controle de BPM e ative ou desative o metrônomo em "Click".',
+      'Salvar e Pasta: clique em "Salvar" para guardar sua partitura na nuvem (acessível no computador e no celular) e clique no ícone da pasta para abrir ou excluir partituras salvas.',
+      'PDF: clique em "PDF" para gerar e baixar a partitura completa com todos os compassos em alta qualidade.',
+      'Papel Branco / Modo Escuro: alterne o fundo da partitura no botão no canto superior direito da pauta.',
+    ],
+  },
+];
 
 interface InstrumentRowConfig {
   id: DrumInstrumentId;
@@ -472,6 +581,8 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
   const [measureDecorations, setMeasureDecorations] = useState<Record<number, MeasureDecoration>>({});
   const [showBarlinesPanel, setShowBarlinesPanel] = useState<boolean>(false);
   const [barlineTargetMeasure, setBarlineTargetMeasure] = useState<number>(0);
+  const [isManualMenuOpen, setIsManualMenuOpen] = useState<boolean>(false);
+  const [activeManualTopicId, setActiveManualTopicId] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -2360,8 +2471,163 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                 <SlidersHorizontal size={14} className="shrink-0" />
                 <span>Equalizador</span>
               </button>
+
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setIsManualMenuOpen((v) => !v)}
+                  className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
+                    isManualMenuOpen || activeManualTopicId
+                      ? 'bg-sky-500 text-black border-sky-400'
+                      : 'bg-zinc-800 hover:bg-zinc-700 text-sky-300 border-sky-500/30'
+                  }`}
+                  title="Manual de uso do Criador de Partitura"
+                >
+                  <BookOpen size={14} className="shrink-0" />
+                  <span>Manual</span>
+                  <ChevronDown size={13} className={`transition-transform ${isManualMenuOpen ? 'rotate-180' : ''}`} />
+                </button>
+
+                {isManualMenuOpen && (
+                  <>
+                    <div
+                      className="fixed inset-0 z-40"
+                      onClick={() => setIsManualMenuOpen(false)}
+                    />
+                    <div className="absolute right-0 mt-2 w-72 sm:w-80 bg-zinc-950 border border-zinc-700 rounded-2xl shadow-2xl p-2 z-50 space-y-1">
+                      <div className="px-2.5 py-1.5 border-b border-zinc-800/80 flex items-center justify-between">
+                        <span className="text-[11px] font-black uppercase tracking-wider text-sky-400">
+                          Manual • Recursos da Partitura
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => setIsManualMenuOpen(false)}
+                          className="text-zinc-400 hover:text-white p-0.5"
+                        >
+                          <X size={14} />
+                        </button>
+                      </div>
+                      <div className="max-h-80 overflow-y-auto space-y-1 pr-0.5">
+                        {SCORE_MANUAL_TOPICS.map((topic, idx) => (
+                          <button
+                            key={topic.id}
+                            type="button"
+                            onClick={() => {
+                              setActiveManualTopicId(topic.id);
+                              setIsManualMenuOpen(false);
+                            }}
+                            className="w-full text-left px-2.5 py-2 rounded-xl hover:bg-zinc-800/90 border border-transparent hover:border-sky-500/30 transition-colors"
+                          >
+                            <div className="text-xs font-bold text-zinc-100">
+                              {idx + 1}. {topic.title}
+                            </div>
+                            <div className="text-[11px] text-zinc-400 line-clamp-1">
+                              {topic.subtitle}
+                            </div>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </>
+                )}
+              </div>
             </div>
           </div>
+
+          {activeManualTopicId && (() => {
+            const topicIdx = SCORE_MANUAL_TOPICS.findIndex((t) => t.id === activeManualTopicId);
+            const topic = topicIdx >= 0 ? SCORE_MANUAL_TOPICS[topicIdx] : SCORE_MANUAL_TOPICS[0];
+            const prevTopic = topicIdx > 0 ? SCORE_MANUAL_TOPICS[topicIdx - 1] : null;
+            const nextTopic =
+              topicIdx >= 0 && topicIdx < SCORE_MANUAL_TOPICS.length - 1
+                ? SCORE_MANUAL_TOPICS[topicIdx + 1]
+                : null;
+
+            return (
+              <div
+                className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4"
+                onClick={() => setActiveManualTopicId(null)}
+              >
+                <div
+                  className="w-full max-w-lg bg-zinc-950 border border-sky-500/40 rounded-2xl shadow-2xl overflow-hidden"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="px-4 py-3 bg-zinc-900/90 border-b border-zinc-800 flex items-start justify-between gap-3">
+                    <div className="flex items-start gap-2.5">
+                      <div className="w-8 h-8 rounded-xl bg-sky-500/15 border border-sky-500/30 text-sky-400 flex items-center justify-center shrink-0 mt-0.5">
+                        <BookOpen size={16} />
+                      </div>
+                      <div>
+                        <p className="text-[11px] font-black uppercase tracking-wider text-sky-400">
+                          Manual do Criador de Partitura ({topicIdx + 1}/{SCORE_MANUAL_TOPICS.length})
+                        </p>
+                        <h3 className="text-sm sm:text-base font-black text-white">
+                          {topic.title}
+                        </h3>
+                        <p className="text-xs text-zinc-400">{topic.subtitle}</p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setActiveManualTopicId(null)}
+                      className="text-zinc-400 hover:text-white p-1 rounded-lg hover:bg-zinc-800 transition-colors"
+                      aria-label="Fechar manual"
+                    >
+                      <X size={16} />
+                    </button>
+                  </div>
+
+                  <div className="p-4 space-y-3 max-h-[65vh] overflow-y-auto">
+                    <ol className="space-y-2.5">
+                      {topic.steps.map((step, sIdx) => (
+                        <li key={sIdx} className="flex items-start gap-2.5 text-xs sm:text-sm text-zinc-200 leading-relaxed">
+                          <span className="w-5 h-5 rounded-full bg-sky-500/20 border border-sky-500/40 text-sky-300 text-[11px] font-black flex items-center justify-center shrink-0 mt-0.5">
+                            {sIdx + 1}
+                          </span>
+                          <span>{step}</span>
+                        </li>
+                      ))}
+                    </ol>
+
+                    {topic.tip && (
+                      <div className="bg-yellow-500/10 border border-yellow-500/30 rounded-xl px-3 py-2 text-xs text-yellow-200">
+                        <span className="font-black text-yellow-400">Dica: </span>
+                        {topic.tip}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="px-4 py-3 bg-zinc-900/70 border-t border-zinc-800 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      disabled={!prevTopic}
+                      onClick={() => prevTopic && setActiveManualTopicId(prevTopic.id)}
+                      className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 transition-colors"
+                    >
+                      <ChevronLeft size={14} />
+                      <span>Anterior</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setActiveManualTopicId(null)}
+                      className="text-xs font-black px-4 py-1.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-black transition-colors"
+                    >
+                      Entendi
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!nextTopic}
+                      onClick={() => nextTopic && setActiveManualTopicId(nextTopic.id)}
+                      className="inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 disabled:opacity-40 disabled:pointer-events-none text-zinc-200 transition-colors"
+                    >
+                      <span>Próximo</span>
+                      <ChevronRight size={14} />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {saveMessage && (
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-xl">
