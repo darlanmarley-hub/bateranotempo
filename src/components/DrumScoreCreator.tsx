@@ -22,6 +22,7 @@ import {
   Eraser,
   Copy,
   SlidersHorizontal,
+  Repeat,
 } from 'lucide-react';
 import jsPDF from 'jspdf';
 import { safeStorage } from '../utils/safeStorage';
@@ -145,6 +146,16 @@ export type CellValue = 0 | 1 | 2 | 3 | 4 | 5;
 
 export type GridState = Record<DrumInstrumentId, CellValue[]>;
 
+export type MeasureStartBarline = 'default' | 'repeat-start';
+export type MeasureEndBarline = 'auto' | 'single' | 'double' | 'final' | 'repeat-end';
+export type MeasureReturnSign = 'none' | 'D.C.' | 'D.S.' | 'Segno' | 'Coda' | 'Fine';
+
+export interface MeasureDecoration {
+  startBarline?: MeasureStartBarline;
+  endBarline?: MeasureEndBarline;
+  returnSign?: MeasureReturnSign;
+}
+
 export interface SavedGroove {
   id: string;
   name: string;
@@ -153,6 +164,7 @@ export interface SavedGroove {
   subdivision: SubdivisionType;
   beatSubdivisions?: SubdivisionType[];
   measureCount?: number;
+  measureDecorations?: Record<number, MeasureDecoration>;
   grid: GridState;
   sticking: string[];
   createdAt: string;
@@ -457,6 +469,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
   const [showEqPanel, setShowEqPanel] = useState<boolean>(false);
   const [drumEq, setDrumEq] = useState<DrumEqMap>(() => getDrumEq());
   const eqSaveTimerRef = useRef<number | null>(null);
+  const [measureDecorations, setMeasureDecorations] = useState<Record<number, MeasureDecoration>>({});
+  const [showBarlinesPanel, setShowBarlinesPanel] = useState<boolean>(false);
+  const [barlineTargetMeasure, setBarlineTargetMeasure] = useState<number>(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -1091,6 +1106,24 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     setGrid(empty);
     gridRef.current = empty;
     setSticking(Array(totalSteps).fill(''));
+    setMeasureDecorations({});
+  };
+
+  const updateMeasureDecoration = (mIdx: number, patch: Partial<MeasureDecoration>) => {
+    setMeasureDecorations((prev) => {
+      const current = prev[mIdx] || {};
+      const nextDec: MeasureDecoration = { ...current, ...patch };
+      if (nextDec.startBarline === 'default') delete nextDec.startBarline;
+      if (nextDec.endBarline === 'auto') delete nextDec.endBarline;
+      if (nextDec.returnSign === 'none') delete nextDec.returnSign;
+      const next = { ...prev };
+      if (!nextDec.startBarline && !nextDec.endBarline && !nextDec.returnSign) {
+        delete next[mIdx];
+      } else {
+        next[mIdx] = nextDec;
+      }
+      return next;
+    });
   };
 
   const handleClearInstrument = (instId: DrumInstrumentId) => {
@@ -1131,6 +1164,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       subdivision,
       beatSubdivisions: resolvedBeatSubs,
       measureCount,
+      measureDecorations,
       grid,
       sticking,
       createdAt: new Date().toLocaleDateString('pt-BR'),
@@ -2291,6 +2325,30 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
 
               <button
                 type="button"
+                onClick={() => {
+                  setBarlineTargetMeasure(Math.max(0, Math.min(measureCount - 1, gridMeasureIdx)));
+                  setShowBarlinesPanel((v) => !v);
+                }}
+                className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
+                  showBarlinesPanel
+                    ? 'bg-yellow-500 text-black border-yellow-400'
+                    : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
+                }`}
+                title="Escolher barras de compasso, ritornello e sinais de retorno (D.C., D.S., Segno, Coda, Fine)"
+              >
+                <Repeat size={14} className="shrink-0" />
+                <span>Barras / Retorno</span>
+                {Object.keys(measureDecorations).length > 0 && (
+                  <span
+                    className={`w-2 h-2 rounded-full ${
+                      showBarlinesPanel ? 'bg-black' : 'bg-yellow-400'
+                    }`}
+                  />
+                )}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setShowEqPanel((v) => !v)}
                 className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
                   showEqPanel
@@ -2361,6 +2419,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                           setSubdivision(item.subdivision);
                           setMeasureCount(loadedMeasures);
                           setBeatSubdivisions(loadedBeatSubs);
+                          setMeasureDecorations(item.measureDecorations || {});
                           setGrid(resizeGrid(item.grid, loadedTotal));
                           setSticking(item.sticking || Array(loadedTotal).fill(''));
                           setShowSavedList(false);
@@ -2387,6 +2446,189 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
               )}
             </div>
           )}
+
+          {/* Barlines & Return Signs Drawer */}
+          {showBarlinesPanel && (() => {
+            const safeTarget = Math.max(0, Math.min(measureCount - 1, barlineTargetMeasure));
+            const currentDec = measureDecorations[safeTarget] || {};
+            const currentStart: MeasureStartBarline = currentDec.startBarline || 'default';
+            const currentEnd: MeasureEndBarline = currentDec.endBarline || 'auto';
+            const currentReturn: MeasureReturnSign = currentDec.returnSign || 'none';
+
+            return (
+              <div className="bg-zinc-950 border border-yellow-500/35 rounded-2xl p-3 space-y-3">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <Repeat size={15} className="text-yellow-400" />
+                    <span className="text-xs font-black uppercase tracking-wider text-white">
+                      Barras de Compasso & Retorno na Pauta
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        updateMeasureDecoration(safeTarget, {
+                          startBarline: 'default',
+                          endBarline: 'auto',
+                          returnSign: 'none',
+                        })
+                      }
+                      className="inline-flex items-center gap-1 text-[11px] font-bold text-zinc-300 hover:text-white bg-zinc-800 hover:bg-zinc-700 px-2.5 py-1 rounded-lg transition-colors"
+                    >
+                      <RotateCcw size={12} />
+                      <span>Limpar Compasso {safeTarget + 1}</span>
+                    </button>
+                    {Object.keys(measureDecorations).length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => setMeasureDecorations({})}
+                        className="text-[11px] font-bold text-red-300 hover:text-red-200 bg-red-500/15 hover:bg-red-500/25 px-2.5 py-1 rounded-lg transition-colors"
+                      >
+                        Limpar Todos
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setShowBarlinesPanel(false)}
+                      className="text-[11px] font-bold text-zinc-400 hover:text-white px-2 py-1"
+                    >
+                      Fechar
+                    </button>
+                  </div>
+                </div>
+
+                {/* Measure selector */}
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[11px] font-bold text-zinc-400 mr-1">Aplicar no compasso:</span>
+                  {Array.from({ length: measureCount }, (_, mIdx) => {
+                    const isSelected = mIdx === safeTarget;
+                    const hasCustom = Boolean(measureDecorations[mIdx]);
+                    return (
+                      <button
+                        key={mIdx}
+                        type="button"
+                        onClick={() => setBarlineTargetMeasure(mIdx)}
+                        className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-extrabold border transition-colors ${
+                          isSelected
+                            ? 'bg-yellow-500 text-black border-yellow-400'
+                            : 'bg-zinc-900 hover:bg-zinc-800 text-zinc-200 border-zinc-700'
+                        }`}
+                      >
+                        <span>Compasso {mIdx + 1}</span>
+                        {hasCustom && (
+                          <span
+                            className={`w-1.5 h-1.5 rounded-full ${
+                              isSelected ? 'bg-black' : 'bg-yellow-400'
+                            }`}
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                  {/* Start Barline */}
+                  <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-2.5 space-y-2">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                      Barra Inicial (Esquerda)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'default', label: 'Padrão' },
+                          { id: 'repeat-start', label: 'Início Ritornello (||:)' },
+                        ] as { id: MeasureStartBarline; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateMeasureDecoration(safeTarget, { startBarline: opt.id })
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                            currentStart === opt.id
+                              ? 'bg-yellow-500/20 border-yellow-400 text-yellow-300'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* End Barline */}
+                  <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-2.5 space-y-2">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                      Barra Final (Direita)
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'auto', label: 'Automática' },
+                          { id: 'single', label: 'Simples (|)' },
+                          { id: 'double', label: 'Dupla (||)' },
+                          { id: 'final', label: 'Barra Final (𝄂)' },
+                          { id: 'repeat-end', label: 'Fim Ritornello (:||)' },
+                        ] as { id: MeasureEndBarline; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateMeasureDecoration(safeTarget, { endBarline: opt.id })
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                            currentEnd === opt.id
+                              ? 'bg-yellow-500/20 border-yellow-400 text-yellow-300'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Return Sign */}
+                  <div className="bg-zinc-900/70 border border-zinc-800 rounded-xl p-2.5 space-y-2">
+                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-zinc-400">
+                      Sinal de Retorno / Forma
+                    </div>
+                    <div className="flex flex-wrap gap-1.5">
+                      {(
+                        [
+                          { id: 'none', label: 'Nenhum' },
+                          { id: 'D.C.', label: 'D.C.' },
+                          { id: 'D.S.', label: 'D.S.' },
+                          { id: 'Segno', label: 'Segno (𝄋)' },
+                          { id: 'Coda', label: 'Coda (⊕)' },
+                          { id: 'Fine', label: 'Fine' },
+                        ] as { id: MeasureReturnSign; label: string }[]
+                      ).map((opt) => (
+                        <button
+                          key={opt.id}
+                          type="button"
+                          onClick={() =>
+                            updateMeasureDecoration(safeTarget, { returnSign: opt.id })
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border transition-colors ${
+                            currentReturn === opt.id
+                              ? 'bg-yellow-500/20 border-yellow-400 text-yellow-300'
+                              : 'bg-zinc-950 border-zinc-800 text-zinc-300 hover:bg-zinc-800'
+                          }`}
+                        >
+                          {opt.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Drum Equalizer Drawer */}
           {showEqPanel && (
@@ -3109,20 +3351,6 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                   </button>
                 )}
               </div>
-
-              <button
-                type="button"
-                onClick={() => setShowEqPanel((v) => !v)}
-                className={`h-8 inline-flex items-center gap-1.5 border font-bold text-xs px-2.5 rounded-lg transition-colors ${
-                  showEqPanel
-                    ? 'bg-yellow-500 text-black border-yellow-400'
-                    : 'bg-zinc-800 hover:bg-zinc-700 text-zinc-100 border-zinc-700'
-                }`}
-                title="Abrir Equalizador de Bateria (Bumbo, Caixa, Chimbal, Tons)"
-              >
-                <SlidersHorizontal size={14} className="shrink-0" />
-                <span>Equalizador</span>
-              </button>
             </div>
           </div>
         </div>
@@ -3468,9 +3696,31 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                     ))}
 
                     {/* Start Barline + Percussion Clef & Time Signature (Measure 1) or Measure Number */}
-                    {!connectsFromLeft && (
-                      <line x1={staffLeft} y1={35} x2={staffLeft} y2={127} stroke="#f4f4f5" strokeWidth="2.5" />
-                    )}
+                    {(() => {
+                      const dec = measureDecorations[measureIdx] || {};
+                      const startBar = dec.startBarline || 'default';
+                      const rsX = isFirstMeasure
+                        ? staffLeft + 54
+                        : connectsFromLeft
+                        ? 2
+                        : staffLeft;
+
+                      return (
+                        <>
+                          {!connectsFromLeft && (
+                            <line x1={staffLeft} y1={35} x2={staffLeft} y2={127} stroke="#f4f4f5" strokeWidth="2.5" />
+                          )}
+                          {startBar === 'repeat-start' && (
+                            <>
+                              <rect x={rsX} y={35} width="4" height="92" fill="#f4f4f5" />
+                              <line x1={rsX + 7} y1={35} x2={rsX + 7} y2={127} stroke="#f4f4f5" strokeWidth="1.6" />
+                              <circle cx={rsX + 13} cy={69.5} r="2.7" fill="#f4f4f5" />
+                              <circle cx={rsX + 13} cy={92.5} r="2.7" fill="#f4f4f5" />
+                            </>
+                          )}
+                        </>
+                      );
+                    })()}
                     {isFirstMeasure ? (
                       <>
                         <rect x={staffLeft + 10} y={58} width="4" height="46" fill="#f4f4f5" />
@@ -3510,6 +3760,63 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                       </text>
                     )}
 
+                    {/* Return / Form Sign above staff */}
+                    {(() => {
+                      const sign = measureDecorations[measureIdx]?.returnSign || 'none';
+                      if (sign === 'none') return null;
+                      if (sign === 'D.C.' || sign === 'D.S.' || sign === 'Fine') {
+                        return (
+                          <text
+                            x={staffRight - 8}
+                            y={-12}
+                            textAnchor="end"
+                            fontSize="15"
+                            fontWeight="900"
+                            fontStyle="italic"
+                            fontFamily="serif"
+                            fill="#f4f4f5"
+                          >
+                            {sign}
+                          </text>
+                        );
+                      }
+                      if (sign === 'Coda') {
+                        const cx = staffRight - 18;
+                        const cy = -16;
+                        return (
+                          <g>
+                            <circle cx={cx} cy={cy} r="7" fill="none" stroke="#f4f4f5" strokeWidth="1.8" />
+                            <line x1={cx} y1={cy - 10} x2={cx} y2={cy + 10} stroke="#f4f4f5" strokeWidth="1.8" />
+                            <line x1={cx - 10} y1={cy} x2={cx + 10} y2={cy} stroke="#f4f4f5" strokeWidth="1.8" />
+                          </g>
+                        );
+                      }
+                      if (sign === 'Segno') {
+                        const sx = isFirstMeasure ? staffLeft + 64 : staffLeft + 34;
+                        const sy = -11;
+                        return (
+                          <g>
+                            <text
+                              x={sx}
+                              y={sy}
+                              textAnchor="middle"
+                              fontSize="18"
+                              fontWeight="900"
+                              fontStyle="italic"
+                              fontFamily="serif"
+                              fill="#f4f4f5"
+                            >
+                              S
+                            </text>
+                            <line x1={sx - 7} y1={sy + 2} x2={sx + 7} y2={sy - 14} stroke="#f4f4f5" strokeWidth="1.6" />
+                            <circle cx={sx - 6} cy={sy - 7} r="1.6" fill="#f4f4f5" />
+                            <circle cx={sx + 6} cy={sy - 5} r="1.6" fill="#f4f4f5" />
+                          </g>
+                        );
+                      }
+                      return null;
+                    })()}
+
                     {/* Subtle beat divider guide lines */}
                     {Array.from({ length: beatsPerMeasure }).slice(1).map((_, bIdx) => {
                       const x = mFirstX + (bIdx + 1) * beatWidth - 10;
@@ -3527,18 +3834,44 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                       );
                     })}
 
-                    {/* End Barline (Double on final measure, single connecting barline on intermediate measures) */}
-                    {isLastMeasure && (
-                      <line x1={staffRight - 6} y1={35} x2={staffRight - 6} y2={127} stroke="#f4f4f5" strokeWidth="1.5" />
-                    )}
-                    <line
-                      x1={connectsToRight ? svgWidth - 1 : staffRight}
-                      y1={35}
-                      x2={connectsToRight ? svgWidth - 1 : staffRight}
-                      y2={127}
-                      stroke="#f4f4f5"
-                      strokeWidth={isLastMeasure ? '4' : '2'}
-                    />
+                    {/* End Barline (Customizable per measure: single, double, final, repeat-end) */}
+                    {(() => {
+                      const endPref = measureDecorations[measureIdx]?.endBarline || 'auto';
+                      const effectiveEnd =
+                        endPref === 'auto' ? (isLastMeasure ? 'final' : 'single') : endPref;
+                      const endX =
+                        connectsToRight && effectiveEnd === 'single' ? svgWidth - 1 : staffRight;
+
+                      if (effectiveEnd === 'repeat-end') {
+                        return (
+                          <>
+                            <circle cx={endX - 13} cy={69.5} r="2.7" fill="#f4f4f5" />
+                            <circle cx={endX - 13} cy={92.5} r="2.7" fill="#f4f4f5" />
+                            <line x1={endX - 7} y1={35} x2={endX - 7} y2={127} stroke="#f4f4f5" strokeWidth="1.6" />
+                            <rect x={endX - 4} y={35} width="4" height="92" fill="#f4f4f5" />
+                          </>
+                        );
+                      }
+                      if (effectiveEnd === 'final') {
+                        return (
+                          <>
+                            <line x1={endX - 6} y1={35} x2={endX - 6} y2={127} stroke="#f4f4f5" strokeWidth="1.5" />
+                            <line x1={endX} y1={35} x2={endX} y2={127} stroke="#f4f4f5" strokeWidth="4" />
+                          </>
+                        );
+                      }
+                      if (effectiveEnd === 'double') {
+                        return (
+                          <>
+                            <line x1={endX - 5} y1={35} x2={endX - 5} y2={127} stroke="#f4f4f5" strokeWidth="1.8" />
+                            <line x1={endX} y1={35} x2={endX} y2={127} stroke="#f4f4f5" strokeWidth="1.8" />
+                          </>
+                        );
+                      }
+                      return (
+                        <line x1={endX} y1={35} x2={endX} y2={127} stroke="#f4f4f5" strokeWidth="2" />
+                      );
+                    })()}
 
                     {/* BEAMS & STEMS PER BEAT GROUP (each beat uses its own subdivision!) */}
                     {Array.from({ length: beatsPerMeasure }).map((_, localBeatIdx) => {
