@@ -635,7 +635,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     return end - start;
   });
 
-  const svgRef = useRef<SVGSVGElement | null>(null);
+  const measureSvgRefs = useRef<Array<SVGSVGElement | null>>([]);
   const audioCtxRef = useRef<AudioContext | null>(null);
   const snareForteBufferRef = useRef<AudioBuffer | null>(null);
   const snareLeveBufferRef = useRef<AudioBuffer | null>(null);
@@ -1155,44 +1155,124 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     void deleteCloudScore(id);
   };
 
-  const handleExportPDF = () => {
-    if (!svgRef.current) return;
-    const svgElement = svgRef.current;
+  const handleExportPDF = async () => {
+    const svgs = measureSvgRefs.current
+      .slice(0, measureCount)
+      .filter((el): el is SVGSVGElement => Boolean(el));
+    if (svgs.length === 0) return;
+
     const serializer = new XMLSerializer();
-    let svgString = serializer.serializeToString(svgElement);
 
-    svgString = svgString
-      .replace(/#f4f4f5/g, '#111111')
-      .replace(/#ffffff/g, '#111111')
-      .replace(/#71717a/g, '#444444')
-      .replace(/#a1a1aa/g, '#333333');
+    const renderMeasureToImage = (svgElement: SVGSVGElement) =>
+      new Promise<{ dataUrl: string; aspect: number }>((resolve, reject) => {
+        const vb = (svgElement.getAttribute('viewBox') || '0 0 800 180')
+          .trim()
+          .split(/\s+/)
+          .map(Number);
+        const vbW = vb[2] && vb[2] > 0 ? vb[2] : 800;
+        const vbH = vb[3] && vb[3] > 0 ? vb[3] : 180;
+        const aspect = vbH / vbW;
 
-    const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
-    const url = URL.createObjectURL(svgBlob);
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      canvas.width = 1600;
-      canvas.height = 380;
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.fillStyle = '#ffffff';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-        const imgData = canvas.toDataURL('image/png');
+        let svgString = serializer.serializeToString(svgElement);
+        // Ensure crisp black-on-white notation for PDF printing regardless of light/dark mode
+        svgString = svgString
+          .replace(/style="[^"]*filter:[^"]*"/gi, '')
+          .replace(/#ffffff/gi, '#111111')
+          .replace(/#f4f4f5/gi, '#111111')
+          .replace(/#e4e4e7/gi, '#111111')
+          .replace(/#d4d4d8/gi, '#222222')
+          .replace(/#a1a1aa/gi, '#444444')
+          .replace(/#71717a/gi, '#555555')
+          .replace(/#52525b/gi, '#666666')
+          .replace(/#3f3f46/gi, '#888888')
+          .replace(/#27272a/gi, '#bbbbbb');
 
-        const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
-        pdf.setFontSize(18);
-        pdf.text(grooveTitle || 'Partitura de Bateria - Batera no Tempo', 15, 20);
+        const svgBlob = new Blob([svgString], {
+          type: 'image/svg+xml;charset=utf-8',
+        });
+        const url = URL.createObjectURL(svgBlob);
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          canvas.width = 1600;
+          canvas.height = Math.max(220, Math.round(1600 * aspect));
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve({ dataUrl: canvas.toDataURL('image/png'), aspect });
+          } else {
+            reject(new Error('Canvas context unavailable'));
+          }
+          URL.revokeObjectURL(url);
+        };
+        img.onerror = () => {
+          URL.revokeObjectURL(url);
+          reject(new Error('Failed to render measure SVG'));
+        };
+        img.src = url;
+      });
+
+    try {
+      const rendered = await Promise.all(svgs.map(renderMeasureToImage));
+      const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageWidth = 297;
+      const pageHeight = 210;
+      const marginX = 12;
+      const usableWidth = pageWidth - marginX * 2; // 273mm
+      const cols = rendered.length === 1 ? 1 : 2;
+      const colGap = cols === 2 ? 5 : 0;
+      const colWidth = (usableWidth - colGap) / cols;
+      const rowGap = 5;
+
+      const drawHeader = (isFirstPage: boolean) => {
+        pdf.setTextColor(20, 20, 20);
+        if (isFirstPage) {
+          pdf.setFontSize(17);
+          pdf.text(grooveTitle || 'Partitura de Bateria - Batera no Tempo', marginX, 16);
+          pdf.setFontSize(10);
+          pdf.setTextColor(100, 100, 100);
+          pdf.text(
+            `Andamento: ${bpm} BPM  |  Compasso: ${timeSignature}  |  ${measureCount} ${measureCount === 1 ? 'Compasso' : 'Compassos'}  |  Batera no Tempo`,
+            marginX,
+            23
+          );
+          return 29;
+        }
         pdf.setFontSize(11);
-        pdf.setTextColor(100);
-        pdf.text(`Andamento: ${bpm} BPM  |  Compasso: ${timeSignature}  |  Batera no Tempo`, 15, 28);
-        pdf.addImage(imgData, 'PNG', 12, 36, 273, 65);
-        pdf.save(`${(grooveTitle || 'partitura-bateria').toLowerCase().replace(/\s+/g, '-')}.pdf`);
+        pdf.setTextColor(90, 90, 90);
+        pdf.text(`${grooveTitle || 'Partitura de Bateria'} (continuação)`, marginX, 13);
+        return 18;
+      };
+
+      let cursorY = drawHeader(true);
+
+      for (let i = 0; i < rendered.length; i += cols) {
+        const rowItems = rendered.slice(i, i + cols);
+        const rowHeights = rowItems.map((item) => colWidth * item.aspect);
+        const rowH = Math.max(...rowHeights);
+
+        if (cursorY + rowH > pageHeight - 10) {
+          pdf.addPage();
+          cursorY = drawHeader(false);
+        }
+
+        rowItems.forEach((item, colIdx) => {
+          const x = marginX + colIdx * (colWidth + colGap);
+          const h = colWidth * item.aspect;
+          pdf.addImage(item.dataUrl, 'PNG', x, cursorY, colWidth, h);
+        });
+
+        cursorY += rowH + rowGap;
       }
-      URL.revokeObjectURL(url);
-    };
-    img.src = url;
+
+      pdf.save(
+        `${(grooveTitle || 'partitura-bateria').toLowerCase().replace(/\s+/g, '-')}.pdf`
+      );
+    } catch (err) {
+      console.error('Erro ao exportar PDF:', err);
+    }
   };
 
   const getBeatIndexForStep = (idx: number) => {
@@ -3333,7 +3413,9 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                 return (
                   <svg
                     key={`measure-svg-${measureIdx}`}
-                    ref={isFirstMeasure ? svgRef : undefined}
+                    ref={(el) => {
+                      measureSvgRefs.current[measureIdx] = el;
+                    }}
                     viewBox={`0 ${svgMinY} ${svgWidth} ${svgViewHeight}`}
                     preserveAspectRatio="xMidYMid meet"
                     onPointerDown={(e) => handleStaffPointerDown(e, measureIdx)}
