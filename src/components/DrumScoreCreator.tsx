@@ -186,8 +186,8 @@ const SCORE_MANUAL_TOPICS: ScoreManualTopic[] = [
     title: 'Selecionar, Copiar e Colar na Pauta',
     subtitle: 'Duplique frases, viradas e compassos em segundos',
     steps: [
-      'Arraste direto na pauta: clique em um espaço em branco da pauta, segure o botão do mouse e arraste formando um retângulo em volta das notas que deseja copiar.',
-      'Com as notas selecionadas, clique em qualquer espaço ou compasso em branco da pauta para colar a cópia (as notas originais permanecem intactas).',
+      'Botão direito + arrastar na pauta: segure o botão direito do mouse em qualquer ponto da pauta e arraste por cima das notas que deseja copiar (ou arraste com o botão esquerdo a partir de um espaço em branco).',
+      'Depois de copiar, clique com o botão esquerdo em qualquer espaço ou compasso em branco da pauta para colar exatamente o que você selecionou (incluindo pausas, acentos e subdivisões).',
       'Você também pode usar o botão "Copiar" na barra de ferramentas: clique em "Copiar", arraste em volta das notas de um compasso e depois clique no compasso de destino para colar mantendo a posição nos tempos.',
       'Para apagar todas as notas selecionadas de uma vez, aperte a tecla Delete (ou Backspace) ou clique em "Deletar selecionadas".',
     ],
@@ -699,6 +699,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     measureIdx: number;
     x: number;
     y: number;
+    isRightDrag?: boolean;
   } | null>(null);
   const [selectionBox, setSelectionBox] = useState<{
     measureIdx: number;
@@ -707,19 +708,25 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     x2: number;
     y2: number;
   } | null>(null);
-  const [copiedNotes, setCopiedNotes] = useState<{
+  type CopiedBeatPayload = {
     notes: Array<{
       instId: DrumInstrumentId;
-      localStepInMeasure: number;
-      beatInMeasure: number;
+      relBeat: number;
       stepInBeat: number;
       val: CellValue;
     }>;
+    stickings: Array<{
+      relBeat: number;
+      stepInBeat: number;
+      hand: string;
+    }>;
+    beatSubs: SubdivisionType[];
     sourceMeasureIdx: number;
-    sourceMeasureStepCount: number;
     anchorBeatInMeasure: number;
     beatSpan: number;
-  } | null>(null);
+  };
+  const [selectedPastePayload, setSelectedPastePayload] = useState<CopiedBeatPayload | null>(null);
+  const [copiedNotes, setCopiedNotes] = useState<CopiedBeatPayload | null>(null);
   const [hoverStaffSlot, setHoverStaffSlot] = useState<{
     stepIdx: number;
     inst: InstrumentRowConfig;
@@ -1610,6 +1617,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       return next;
     });
     setSelectedNotes([]);
+    setSelectedPastePayload(null);
     setSelectedNoteSlot(null);
   };
 
@@ -1620,6 +1628,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       if (tag === 'INPUT' || tag === 'TEXTAREA') return;
       if (e.key === 'Escape') {
         setSelectedNotes([]);
+        setSelectedPastePayload(null);
         setSelectedNoteSlot(null);
         return;
       }
@@ -1648,6 +1657,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
         return;
       }
       setSelectedNotes([]);
+      setSelectedPastePayload(null);
       setSelectedNoteSlot(null);
     };
     window.addEventListener('pointerdown', handleOutsidePointerDown);
@@ -1663,53 +1673,212 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     };
   };
 
+  const captureSelectionPayload = (
+    measureIdx: number,
+    minX: number,
+    maxX: number,
+    minY: number,
+    maxY: number
+  ): {
+    payload: CopiedBeatPayload | null;
+    picked: Array<{ instId: DrumInstrumentId; stepIdx: number }>;
+  } => {
+    const mOffset = measureOffsets[measureIdx] ?? 0;
+    const mStepCount = measureStepCounts[measureIdx] ?? 0;
+    const picked: Array<{ instId: DrumInstrumentId; stepIdx: number }> = [];
+    const rawNotes: Array<{
+      instId: DrumInstrumentId;
+      beatInMeasure: number;
+      stepInBeat: number;
+      val: CellValue;
+    }> = [];
+    let minBeatInMeasure = Infinity;
+    let maxBeatInMeasure = -1;
+
+    for (let s = mOffset; s < mOffset + mStepCount; s++) {
+      const sx = getGlobalStepX(s);
+      if (sx < minX - 10 || sx > maxX + 10) continue;
+      const gBeat = getBeatIndexForStep(s);
+      const beatInMeasure = gBeat % beatsPerMeasure;
+      const stepInBeat = s - (beatOffsets[gBeat] ?? 0);
+      for (const inst of INSTRUMENTS) {
+        const val = (grid[inst.id]?.[s] || 0) as CellValue;
+        if (val > 0 && inst.staffY >= minY - 12 && inst.staffY <= maxY + 12) {
+          picked.push({ instId: inst.id, stepIdx: s });
+          minBeatInMeasure = Math.min(minBeatInMeasure, beatInMeasure);
+          maxBeatInMeasure = Math.max(maxBeatInMeasure, beatInMeasure);
+          rawNotes.push({ instId: inst.id, beatInMeasure, stepInBeat, val });
+        }
+      }
+    }
+
+    if (rawNotes.length === 0) {
+      return { payload: null, picked };
+    }
+
+    const firstX = getMeasureFirstNoteX(measureIdx);
+    const beatWidth = (lastNoteX - firstX + 26) / Math.max(1, beatsPerMeasure);
+    const boxStartBeat = Math.max(
+      0,
+      Math.min(beatsPerMeasure - 1, Math.floor((minX - firstX + 10) / beatWidth))
+    );
+    const boxEndBeat = Math.max(
+      0,
+      Math.min(beatsPerMeasure - 1, Math.floor((maxX - firstX + 10) / beatWidth))
+    );
+
+    const anchorBeatInMeasure = Math.min(minBeatInMeasure, boxStartBeat);
+    const endBeatInMeasure = Math.max(maxBeatInMeasure, boxEndBeat);
+    const beatSpan = endBeatInMeasure - anchorBeatInMeasure + 1;
+
+    const beatSubs: SubdivisionType[] = Array.from({ length: beatSpan }, (_, r) => {
+      const gBeat = measureIdx * beatsPerMeasure + anchorBeatInMeasure + r;
+      return resolvedBeatSubs[gBeat] ?? subdivision;
+    });
+
+    const capturedStickings: Array<{ relBeat: number; stepInBeat: number; hand: string }> = [];
+    for (let r = 0; r < beatSpan; r++) {
+      const gBeat = measureIdx * beatsPerMeasure + anchorBeatInMeasure + r;
+      const bStart = beatOffsets[gBeat] ?? 0;
+      const bLen = beatGroups[gBeat] || 1;
+      for (let sb = 0; sb < bLen; sb++) {
+        const hand = sticking[bStart + sb];
+        if (hand) {
+          capturedStickings.push({ relBeat: r, stepInBeat: sb, hand });
+        }
+      }
+    }
+
+    return {
+      picked,
+      payload: {
+        notes: rawNotes.map((n) => ({
+          instId: n.instId,
+          relBeat: n.beatInMeasure - anchorBeatInMeasure,
+          stepInBeat: n.stepInBeat,
+          val: n.val,
+        })),
+        stickings: capturedStickings,
+        beatSubs,
+        sourceMeasureIdx: measureIdx,
+        anchorBeatInMeasure,
+        beatSpan,
+      },
+    };
+  };
+
   const pasteCopiedNotesToMeasure = (
     targetMeasureIdx: number,
-    clickedBeatInMeasure: number
+    clickedBeatInMeasure: number,
+    payloadOverride?: CopiedBeatPayload | null
   ) => {
-    if (!copiedNotes) return;
-    const targetOffset = measureOffsets[targetMeasureIdx] ?? 0;
-    const targetStepCount = measureStepCounts[targetMeasureIdx] ?? 0;
-    if (targetStepCount <= 0) return;
+    const payload = payloadOverride ?? copiedNotes;
+    if (!payload) return;
 
-    const useBeatOffset =
-      targetMeasureIdx === copiedNotes.sourceMeasureIdx || copiedNotes.beatSpan <= 1;
-    const beatDelta = useBeatOffset
-      ? clickedBeatInMeasure - copiedNotes.anchorBeatInMeasure
-      : 0;
+    const startDestBeat =
+      payload.beatSpan >= beatsPerMeasure
+        ? 0
+        : Math.max(0, Math.min(beatsPerMeasure - payload.beatSpan, clickedBeatInMeasure));
+
+    const nextBeatSubs: SubdivisionType[] = Array.from(
+      { length: totalBeats },
+      (_, i) => resolvedBeatSubs[i] ?? subdivision
+    );
+    for (let r = 0; r < payload.beatSpan; r++) {
+      const destBeatInMeasure = startDestBeat + r;
+      if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
+      const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
+      nextBeatSubs[destGlobalBeat] = payload.beatSubs[r] ?? subdivision;
+    }
+
+    const nextBeatGroups = nextBeatSubs.map((sub, idx) =>
+      getStepsCountForSub(sub, isEighthMeter, eighthBaseGroups[idx % beatsPerMeasure] ?? 3)
+    );
+    const nextBeatOffsets: number[] = [];
+    let accSteps = 0;
+    for (const gLen of nextBeatGroups) {
+      nextBeatOffsets.push(accSteps);
+      accSteps += gLen;
+    }
+
+    const remapArrByBeat = <T,>(oldArr: T[], fillVal: T): T[] => {
+      const out = Array<T>(accSteps).fill(fillVal);
+      for (let b = 0; b < totalBeats; b++) {
+        const oldStart = beatOffsets[b] ?? 0;
+        const oldLen = beatGroups[b] || 1;
+        const newStart = nextBeatOffsets[b] ?? 0;
+        const newLen = nextBeatGroups[b] || 1;
+        const copyLen = Math.min(oldLen, newLen);
+        for (let k = 0; k < copyLen; k++) {
+          if (oldStart + k < oldArr.length) {
+            out[newStart + k] = oldArr[oldStart + k];
+          }
+        }
+      }
+      return out;
+    };
+
+    setBeatSubdivisions(nextBeatSubs);
 
     setGrid((prev) => {
       const next = { ...prev };
       (Object.keys(next) as DrumInstrumentId[]).forEach((key) => {
-        next[key] = [...(prev[key] || [])];
+        next[key] = remapArrByBeat(prev[key] || [], 0 as CellValue);
       });
-      for (const note of copiedNotes.notes) {
-        let destStep = -1;
-        if (useBeatOffset) {
-          const destBeatInMeasure = note.beatInMeasure + beatDelta;
-          if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
-          const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
-          const destBeatOffset = beatOffsets[destGlobalBeat] ?? 0;
-          const destBeatLen = beatGroups[destGlobalBeat] || 1;
-          const clampedSub = Math.max(0, Math.min(destBeatLen - 1, note.stepInBeat));
-          destStep = destBeatOffset + clampedSub;
-        } else {
-          const mappedLocal =
-            targetStepCount === copiedNotes.sourceMeasureStepCount
-              ? note.localStepInMeasure
-              : Math.round(
-                (note.localStepInMeasure / Math.max(1, copiedNotes.sourceMeasureStepCount)) *
-                targetStepCount
-              );
-          const clampedLocal = Math.max(0, Math.min(targetStepCount - 1, mappedLocal));
-          destStep = targetOffset + clampedLocal;
-        }
+
+      for (let r = 0; r < payload.beatSpan; r++) {
+        const destBeatInMeasure = startDestBeat + r;
+        if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
+        const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
+        const destStart = nextBeatOffsets[destGlobalBeat] ?? 0;
+        const destLen = nextBeatGroups[destGlobalBeat] || 1;
+
+        (Object.keys(next) as DrumInstrumentId[]).forEach((key) => {
+          for (let k = 0; k < destLen; k++) {
+            next[key][destStart + k] = 0;
+          }
+        });
+      }
+
+      for (const note of payload.notes) {
+        const destBeatInMeasure = startDestBeat + note.relBeat;
+        if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
+        const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
+        const destStart = nextBeatOffsets[destGlobalBeat] ?? 0;
+        const destLen = nextBeatGroups[destGlobalBeat] || 1;
+        const clampedSub = Math.max(0, Math.min(destLen - 1, note.stepInBeat));
+        const destStep = destStart + clampedSub;
         if (destStep >= 0 && next[note.instId]) {
           next[note.instId][destStep] = note.val;
         }
       }
+
       gridRef.current = next;
       return next;
+    });
+
+    setSticking((prev) => {
+      const nextStick = remapArrByBeat(prev, '');
+      for (let r = 0; r < payload.beatSpan; r++) {
+        const destBeatInMeasure = startDestBeat + r;
+        if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
+        const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
+        const destStart = nextBeatOffsets[destGlobalBeat] ?? 0;
+        const destLen = nextBeatGroups[destGlobalBeat] || 1;
+        for (let k = 0; k < destLen; k++) {
+          nextStick[destStart + k] = '';
+        }
+      }
+      for (const st of payload.stickings) {
+        const destBeatInMeasure = startDestBeat + st.relBeat;
+        if (destBeatInMeasure < 0 || destBeatInMeasure >= beatsPerMeasure) continue;
+        const destGlobalBeat = targetMeasureIdx * beatsPerMeasure + destBeatInMeasure;
+        const destStart = nextBeatOffsets[destGlobalBeat] ?? 0;
+        const destLen = nextBeatGroups[destGlobalBeat] || 1;
+        const clampedSub = Math.max(0, Math.min(destLen - 1, st.stepInBeat));
+        nextStick[destStart + clampedSub] = st.hand;
+      }
+      return nextStick;
     });
   };
 
@@ -1726,20 +1895,44 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isSelectCopyMode, copiedNotes]);
 
+  const getClickedBeatInMeasure = (e: React.PointerEvent<SVGSVGElement>, measureIdx: number) => {
+    const pt = getSvgPoint(e);
+    if (!pt) return 0;
+    const firstX = getMeasureFirstNoteX(measureIdx);
+    const beatWidth = (lastNoteX - firstX + 26) / Math.max(1, beatsPerMeasure);
+    return Math.max(
+      0,
+      Math.min(beatsPerMeasure - 1, Math.floor((pt.x - firstX + 10) / beatWidth))
+    );
+  };
+
   const handleStaffPointerDown = (e: React.PointerEvent<SVGSVGElement>, measureIdx: number) => {
     e.stopPropagation();
-    if (copiedNotes) {
+    if (e.button === 2) {
+      e.preventDefault();
       const pt = getSvgPoint(e);
-      let clickedBeatInMeasure = 0;
-      if (pt) {
-        const firstX = getMeasureFirstNoteX(measureIdx);
-        const beatWidth = (lastNoteX - firstX + 26) / Math.max(1, beatsPerMeasure);
-        clickedBeatInMeasure = Math.max(
-          0,
-          Math.min(beatsPerMeasure - 1, Math.floor((pt.x - firstX + 10) / beatWidth))
-        );
+      if (!pt) return;
+      setSelectedNoteSlot(null);
+      setSelectedNotes([]);
+      setSelectedPastePayload(null);
+      dragSelectOriginRef.current = { measureIdx, x: pt.x, y: pt.y, isRightDrag: true };
+      try {
+        e.currentTarget.setPointerCapture?.(e.pointerId);
+      } catch {
+        // ignore capture errors
       }
+      return;
+    }
+    if (copiedNotes) {
+      const clickedBeatInMeasure = getClickedBeatInMeasure(e, measureIdx);
       pasteCopiedNotesToMeasure(measureIdx, clickedBeatInMeasure);
+      return;
+    }
+    if (selectedNotes.length > 0 && selectedPastePayload) {
+      const clickedBeatInMeasure = getClickedBeatInMeasure(e, measureIdx);
+      pasteCopiedNotesToMeasure(measureIdx, clickedBeatInMeasure, selectedPastePayload);
+      setSelectedNotes([]);
+      setSelectedPastePayload(null);
       return;
     }
     if (isSelectCopyMode) {
@@ -1963,25 +2156,21 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       const maxX = Math.max(selectionBox.x1, selectionBox.x2);
       const minY = Math.min(selectionBox.y1, selectionBox.y2);
       const maxY = Math.max(selectionBox.y1, selectionBox.y2);
-      const mOffset = measureOffsets[measureIdx] ?? 0;
-      const mStepCount = measureStepCounts[measureIdx] ?? 0;
-      const picked: Array<{ instId: DrumInstrumentId; stepIdx: number }> = [];
-      for (let s = mOffset; s < mOffset + mStepCount; s++) {
-        const sx = getGlobalStepX(s);
-        if (sx < minX - 8 || sx > maxX + 8) continue;
-        for (const inst of INSTRUMENTS) {
-          const val = (grid[inst.id]?.[s] || 0) as CellValue;
-          if (val > 0 && inst.staffY >= minY - 10 && inst.staffY <= maxY + 10) {
-            picked.push({ instId: inst.id, stepIdx: s });
-          }
-        }
-      }
+      const wasRightDrag = Boolean(dragSelectOriginRef.current?.isRightDrag);
+      const { payload, picked } = captureSelectionPayload(measureIdx, minX, maxX, minY, maxY);
       setSelectionBox(null);
       dragSelectOriginRef.current = null;
       dragNoteRef.current = null;
       setHoverStaffSlot(null);
       setIsDraggingNote(false);
-      setSelectedNotes(picked);
+      if (wasRightDrag) {
+        if (payload) {
+          setCopiedNotes(payload);
+        }
+      } else {
+        setSelectedNotes(picked);
+        setSelectedPastePayload(payload);
+      }
       return;
     }
     dragSelectOriginRef.current = null;
@@ -1990,48 +2179,10 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
       const maxX = Math.max(selectionBox.x1, selectionBox.x2);
       const minY = Math.min(selectionBox.y1, selectionBox.y2);
       const maxY = Math.max(selectionBox.y1, selectionBox.y2);
-      const mOffset = measureOffsets[measureIdx] ?? 0;
-      const mStepCount = measureStepCounts[measureIdx] ?? 0;
-
-      const captured: Array<{
-        instId: DrumInstrumentId;
-        localStepInMeasure: number;
-        beatInMeasure: number;
-        stepInBeat: number;
-        val: CellValue;
-      }> = [];
-      let minBeatInMeasure = Infinity;
-      let maxBeatInMeasure = -1;
-      for (let s = mOffset; s < mOffset + mStepCount; s++) {
-        const sx = getGlobalStepX(s);
-        if (sx < minX - 8 || sx > maxX + 8) continue;
-        const gBeat = getBeatIndexForStep(s);
-        const beatInMeasure = gBeat % beatsPerMeasure;
-        const stepInBeat = s - (beatOffsets[gBeat] ?? 0);
-        for (const inst of INSTRUMENTS) {
-          const val = (grid[inst.id]?.[s] || 0) as CellValue;
-          if (val > 0 && inst.staffY >= minY - 10 && inst.staffY <= maxY + 10) {
-            minBeatInMeasure = Math.min(minBeatInMeasure, beatInMeasure);
-            maxBeatInMeasure = Math.max(maxBeatInMeasure, beatInMeasure);
-            captured.push({
-              instId: inst.id,
-              localStepInMeasure: s - mOffset,
-              beatInMeasure,
-              stepInBeat,
-              val,
-            });
-          }
-        }
-      }
+      const { payload } = captureSelectionPayload(measureIdx, minX, maxX, minY, maxY);
       setSelectionBox(null);
-      if (captured.length > 0) {
-        setCopiedNotes({
-          notes: captured,
-          sourceMeasureIdx: measureIdx,
-          sourceMeasureStepCount: mStepCount,
-          anchorBeatInMeasure: minBeatInMeasure === Infinity ? 0 : minBeatInMeasure,
-          beatSpan: maxBeatInMeasure >= minBeatInMeasure ? maxBeatInMeasure - minBeatInMeasure + 1 : 1,
-        });
+      if (payload) {
+        setCopiedNotes(payload);
       }
       return;
     }
@@ -3916,6 +4067,7 @@ export default function DrumScoreCreator({ onClose }: DrumScoreCreatorProps = {}
                     onPointerMove={(e) => handleStaffPointerMove(e, measureIdx)}
                     onPointerUp={(e) => void handleStaffPointerUp(e, measureIdx)}
                     onPointerCancel={handleStaffPointerCancel}
+                    onContextMenu={(e) => e.preventDefault()}
                     onMouseLeave={() => {
                       if (!dragNoteRef.current) setHoverStaffSlot(null);
                     }}
